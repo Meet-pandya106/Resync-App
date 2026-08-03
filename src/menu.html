@@ -135,6 +135,169 @@
         background: var(--yellow);
         box-shadow: 0 0 10px var(--yellow);
       }
+
+      .operator-tag {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: inherit;
+}
+
+/* =========================
+   HEADER
+========================= */
+
+header {
+    height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 0 56px;
+
+    border-bottom: 1px solid #f4d900;
+    background: rgba(10, 10, 10, .85);
+    backdrop-filter: blur(10px);
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.logo a {
+    text-decoration: none;
+    color: var(--accent);
+}
+
+.dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+
+    box-shadow:
+        0 0 8px var(--accent),
+        0 0 16px var(--accent);
+}
+
+/* =========================
+   NAVIGATION
+========================= */
+
+.main-nav {
+    display: flex;
+    align-items: center;
+    gap: 36px;
+}
+
+.main-nav a {
+    position: relative;
+
+    text-decoration: none;
+    color: rgba(255,255,255,.72);
+
+    font-size: .82rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+
+    transition: .25s ease;
+}
+
+.main-nav a:hover {
+    color: #f4d900;
+    text-shadow: 0 0 8px #f4d900;
+}
+
+/* underline animation */
+
+.main-nav a::after {
+    content: "";
+    position: absolute;
+
+    left: 0;
+    bottom: -8px;
+
+    width: 0;
+    height: 2px;
+
+    background: #f4d900;
+
+    transition: width .25s;
+}
+
+.main-nav a:hover::after {
+    width: 100%;
+}
+
+/* =========================
+   UPGRADE
+========================= */
+
+.upgrade-link {
+    color: var(--accent) !important;
+}
+
+.upgrade-link span {
+    margin-left: 4px;
+}
+
+.upgrade-link:hover {
+    text-shadow:
+        0 0 10px var(--accent),
+        0 0 20px var(--accent);
+}
+
+/* =========================
+   PROFILE
+========================= */
+
+.operator-tag {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    text-decoration: none;
+    color: var(--cyan);
+
+    transition: .25s;
+}
+
+.operator-tag:hover {
+    opacity: .9;
+}
+
+.operator-avatar {
+    width: 38px;
+    height: 38px;
+
+    border-radius: 50%;
+    object-fit: cover;
+
+    border: 2px solid rgba(255,255,255,.18);
+
+    background: #202020;
+
+    transition: .25s;
+}
+
+.operator-tag:hover .operator-avatar {
+    border-color: var(--accent);
+
+    box-shadow:
+        0 0 10px rgba(255,214,0,.5);
+}
+
+#operatorName {
+    font-size: .9rem;
+    letter-spacing: .12em;
+}  
+
       .header-right {
         display: flex;
         align-items: center;
@@ -427,22 +590,49 @@
         header { padding: 16px 5vw; }
         .info-body { padding: 24px 20px 22px; }
       }
+    
+      ::-webkit-scrollbar { width: 8px; height: 8px; }
+      ::-webkit-scrollbar-track { background: var(--black); }
+      ::-webkit-scrollbar-thumb {
+        background: var(--yellow-dim);
+        border: 1px solid var(--black);
+      }
+      ::-webkit-scrollbar-thumb:hover { background: var(--yellow); }
+      ::-webkit-scrollbar-corner { background: var(--black); }
+      * { scrollbar-width: thin; scrollbar-color: var(--yellow-dim) var(--black); }
     </style>
   </head>
   <body>
     <div class="scanline"></div>
 
-    <header>
-      <div class="logo"><span class="dot"></span>Re-Sync</div>
-      <div class="header-right">
-        <a href="profile.html">
-          <div class="operator-tag mono">
-            OPERATOR :: <span id="operatorName">—</span>
-          </div>
+<header>
+    <div class="logo">
+        <span class="dot"></span>
+        <a href="#">Re-Sync</a>
+    </div>
+
+    <nav class="main-nav">
+        <a href="#">LEADERBOARD</a>
+        <a href="community.html">COMMUNITY</a>
+        <a href="#">DOCS</a>
+        <a href="#">ABOUT</a>
+        <a href="#" class="upgrade-link">
+            UPGRADE <span>★</span>
         </a>
-        <button class="logout-btn" id="logoutBtn">Log Out</button>
-      </div>
-    </header>
+    </nav>
+
+    <div class="header-right">
+        <a href="profile.html" class="operator-tag mono" id="operatorLink">
+            <img
+                id="operatorAvatar"
+                src="assets/images/default-avatar.png"
+                alt="Profile"
+                class="operator-avatar"
+            >
+            <span id="operatorName">Meet-pandya106</span>
+        </a>
+    </div>
+</header>   
 
     <main>
       <div class="page-head">
@@ -475,6 +665,7 @@
           window.location.href = "login.html?redirect=" + encodeURIComponent("menu.html");
           return;
         }
+        
 
         const user = session.user;
         const displayName =
@@ -487,13 +678,30 @@
           "operator";
 
         document.getElementById("operatorName").textContent = displayName;
+
+         const avatarUrl = user.user_metadata?.avatar_url || user.user_metadata?.picture || null;
+
+
+         const avatarImg = document.getElementById("operatorAvatar");
+          const avatarFallback = document.getElementById("avatarFallback");
+          if (avatarUrl) {
+            avatarImg.src = avatarUrl;
+            avatarImg.style.display = "block";
+            avatarFallback.style.display = "none";
+          } else {
+            avatarFallback.textContent = displayName.charAt(0).toUpperCase();
+          }
+        
+
       });
 
-      document.getElementById("logoutBtn").addEventListener("click", function () {
-        ResyncAuth.signOut().then(function () {
-          window.location.href = "login.html";
-        });
-      });
+      
+
+      // document.getElementById("logoutBtn").addEventListener("click", function () {
+      //   ResyncAuth.signOut().then(function () {
+      //     window.location.href = "init.html";
+      //   });
+      // });
 
       // ===== Scenario data =====
       const scenarios = [

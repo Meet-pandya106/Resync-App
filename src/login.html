@@ -335,11 +335,21 @@
           padding: 28px 22px 24px;
         }
       }
+    
+      ::-webkit-scrollbar { width: 8px; height: 8px; }
+      ::-webkit-scrollbar-track { background: var(--black); }
+      ::-webkit-scrollbar-thumb {
+        background: var(--yellow-dim);
+        border: 1px solid var(--black);
+      }
+      ::-webkit-scrollbar-thumb:hover { background: var(--yellow); }
+      ::-webkit-scrollbar-corner { background: var(--black); }
+      * { scrollbar-width: thin; scrollbar-color: var(--yellow-dim) var(--black); }
     </style>
   </head>
   <body>
     <div class="scanline"></div>
-    <a href="index.html" class="back-link mono">&lt; back to terminal</a>
+    <a href="init.html" class="back-link mono">&lt; back to terminal</a>
 
     <div class="auth-wrap">
       <div class="logo">
@@ -397,13 +407,17 @@
             Continue with Google
           </button>
 
-          
+          <div class="divider mono">system</div>
 
           <div class="status-line" id="statusLine">
             <span class="spinner" id="statusSpinner"></span>
             <span id="statusText"></span>
           </div>
 
+          <p class="fine-print">
+            You'll be routed to your browser to authenticate, then
+            returned here automatically.
+          </p>
         </div>
       </div>
     </div>

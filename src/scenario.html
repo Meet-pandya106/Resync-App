@@ -429,6 +429,7 @@
         overflow: hidden;
         flex-shrink: 0;
         min-width: 42px;
+        white-space: pre;
       }
       .code-scroll {
         flex: 1;
@@ -628,6 +629,16 @@
         .editor-panel.open { width: 100vw; min-width: 0; }
         .editor-inner { width: 100vw; min-width: 0; }
       }
+    
+      ::-webkit-scrollbar { width: 8px; height: 8px; }
+      ::-webkit-scrollbar-track { background: var(--black); }
+      ::-webkit-scrollbar-thumb {
+        background: var(--yellow-dim);
+        border: 1px solid var(--black);
+      }
+      ::-webkit-scrollbar-thumb:hover { background: var(--yellow); }
+      ::-webkit-scrollbar-corner { background: var(--black); }
+      * { scrollbar-width: thin; scrollbar-color: var(--yellow-dim) var(--black); }
     </style>
   </head>
   <body>

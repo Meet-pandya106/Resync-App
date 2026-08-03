@@ -1,0 +1,1165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Re-Sync // PROFILE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --black: #0a0a0a;
+        --black-2: #121210;
+        --yellow: #f4d900;
+        --yellow-soft: #ffe873;
+        --yellow-dim: #8a7d10;
+        --cyan: #28f0d8;
+        --magenta: #ff2e6c;
+        --line: rgba(244, 217, 0, 0.18);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html, body {
+        height: 100%;
+      }
+      body {
+        background: var(--black);
+        color: var(--yellow-soft);
+        font-family: "Rajdhani", sans-serif;
+        overflow-x: hidden;
+        min-height: 100vh;
+        position: relative;
+      }
+      h1, h2, h3 {
+        font-family: "Orbitron", sans-serif;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .mono { font-family: "Share Tech Mono", monospace; }
+      a { color: inherit; text-decoration: none; }
+      button { font-family: inherit; }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: repeating-linear-gradient(
+          0deg,
+          rgba(244, 217, 0, 0.035) 0px,
+          rgba(244, 217, 0, 0.035) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      @keyframes scan {
+        0% { transform: translateY(-100%); }
+        100% { transform: translateY(100vh); }
+      }
+      @keyframes flicker {
+        0%, 100% { opacity: 1; }
+        92% { opacity: 1; }
+        93% { opacity: 0.4; }
+        94% { opacity: 1; }
+        96% { opacity: 0.6; }
+        97% { opacity: 1; }
+      }
+      @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(16px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes pulseGlow {
+        0%, 100% { text-shadow: 0 0 6px rgba(244, 217, 0, 0.5), 0 0 18px rgba(244, 217, 0, 0.2); }
+        50% { text-shadow: 0 0 14px rgba(244, 217, 0, 0.9), 0 0 36px rgba(244, 217, 0, 0.4); }
+      }
+      @keyframes denyShake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-8px); }
+        40% { transform: translateX(8px); }
+        60% { transform: translateX(-5px); }
+        80% { transform: translateX(5px); }
+      }
+
+      .scanline {
+        position: fixed;
+        left: 0; right: 0;
+        height: 120px;
+        background: linear-gradient(
+          180deg, transparent,
+          rgba(244, 217, 0, 0.05) 45%,
+          rgba(244, 217, 0, 0.09) 50%,
+          rgba(244, 217, 0, 0.05) 55%,
+          transparent
+        );
+        animation: scan 7s linear infinite;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      header {
+        position: relative;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 5vw;
+        background: rgba(10, 10, 10, 0.75);
+        backdrop-filter: blur(6px);
+        border-bottom: 1px solid var(--line);
+      }
+      .logo {
+        font-family: "Orbitron", sans-serif;
+        font-weight: 900;
+        font-size: 1.15rem;
+        color: var(--yellow);
+        animation: flicker 6s infinite;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .logo .dot {
+        width: 9px; height: 9px;
+        background: var(--yellow);
+        box-shadow: 0 0 10px var(--yellow);
+      }
+      .back-btn {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--yellow-dim);
+        border: 1px solid var(--line);
+        padding: 8px 14px;
+        cursor: pointer;
+        background: transparent;
+        transition: all 0.25s ease;
+      }
+      .back-btn:hover {
+        color: var(--yellow);
+        border-color: var(--yellow-dim);
+      }
+
+      main {
+        position: relative;
+        z-index: 3;
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 44px 5vw 80px;
+      }
+
+      /* ===== identity card ===== */
+      .identity-card {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        border: 1px solid var(--yellow-dim);
+        background: var(--black-2);
+        padding: 26px 28px;
+        margin-bottom: 34px;
+        box-shadow: 0 0 40px rgba(244, 217, 0, 0.06);
+        animation: fadeUp 0.6s ease forwards;
+      }
+      .avatar {
+        width: 72px;
+        height: 72px;
+        border: 2px solid var(--yellow);
+        object-fit: cover;
+        flex-shrink: 0;
+        background: var(--black);
+      }
+      .avatar-fallback {
+        width: 72px;
+        height: 72px;
+        border: 2px solid var(--yellow);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: "Orbitron", sans-serif;
+        font-size: 1.6rem;
+        color: var(--yellow);
+        background: var(--black);
+        flex-shrink: 0;
+      }
+      .identity-info {
+        flex: 1;
+        min-width: 0;
+      }
+      .identity-name {
+        font-size: 1.5rem;
+        color: var(--yellow);
+        animation: pulseGlow 4s ease-in-out infinite;
+        margin-bottom: 4px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .identity-meta {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.8rem;
+        color: #a89f78;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .provider-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid var(--line);
+        padding: 3px 9px;
+        color: var(--cyan);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-size: 0.72rem;
+      }
+      .provider-badge svg { width: 12px; height: 12px; }
+
+      /* ===== layout: tabs + content ===== */
+      .settings-layout {
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        gap: 30px;
+        align-items: start;
+      }
+      @media (max-width: 800px) {
+        .settings-layout { grid-template-columns: 1fr; }
+      }
+
+      .tab-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        border: 1px solid var(--line);
+        background: var(--black-2);
+        padding: 10px;
+        position: sticky;
+        top: 20px;
+      }
+      .tab-nav button {
+        text-align: left;
+        background: transparent;
+        border: none;
+        color: var(--yellow-dim);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.82rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        padding: 11px 14px;
+        cursor: pointer;
+        border-left: 2px solid transparent;
+        transition: all 0.2s ease;
+      }
+      .tab-nav button:hover {
+        color: var(--yellow-soft);
+        background: rgba(244, 217, 0, 0.03);
+      }
+      .tab-nav button.active {
+        color: var(--yellow);
+        border-left-color: var(--yellow);
+        background: rgba(244, 217, 0, 0.05);
+      }
+      .tab-nav button.danger-tab.active {
+        color: var(--magenta);
+        border-left-color: var(--magenta);
+        background: rgba(255, 46, 108, 0.05);
+      }
+      .tab-nav button.danger-tab:hover {
+        color: var(--magenta);
+      }
+
+      .panel {
+        border: 1px solid var(--yellow-dim);
+        background: var(--black-2);
+        box-shadow: 0 0 40px rgba(244, 217, 0, 0.06);
+        min-height: 420px;
+      }
+      .panel-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--line);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.75rem;
+        color: var(--yellow-dim);
+      }
+      .panel-bar .tdot {
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        background: var(--yellow-dim);
+      }
+      .panel-body {
+        padding: 30px 32px;
+      }
+      .panel-body.hidden { display: none; }
+
+      .section-title {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.72rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        margin-bottom: 4px;
+      }
+      .panel-body h2 {
+        font-size: 1.4rem;
+        color: var(--yellow);
+        margin-bottom: 24px;
+      }
+
+      .setting-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 16px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .setting-row:last-child { border-bottom: none; }
+      .setting-label {
+        font-size: 0.95rem;
+        color: var(--yellow-soft);
+        margin-bottom: 3px;
+      }
+      .setting-desc {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.76rem;
+        color: #a89f78;
+        line-height: 1.5;
+      }
+
+      /* toggle switch */
+      .toggle {
+        position: relative;
+        width: 44px;
+        height: 24px;
+        flex-shrink: 0;
+        cursor: pointer;
+      }
+      .toggle input { display: none; }
+      .toggle-track {
+        position: absolute;
+        inset: 0;
+        background: var(--line);
+        border: 1px solid var(--yellow-dim);
+        transition: all 0.2s ease;
+      }
+      .toggle-thumb {
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 16px;
+        height: 16px;
+        background: var(--yellow-dim);
+        transition: all 0.2s ease;
+      }
+      .toggle input:checked + .toggle-track {
+        border-color: var(--yellow);
+        background: rgba(244, 217, 0, 0.15);
+      }
+      .toggle input:checked + .toggle-track .toggle-thumb {
+        left: 22px;
+        background: var(--yellow);
+        box-shadow: 0 0 8px var(--yellow);
+      }
+
+      /* select-style pills */
+      .pill-group {
+        display: flex;
+        gap: 8px;
+      }
+      .pill {
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--yellow-dim);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.76rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 8px 14px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .pill:hover { color: var(--yellow-soft); }
+      .pill.active {
+        color: var(--black);
+        background: var(--yellow);
+        border-color: var(--yellow);
+      }
+
+      /* usage stats */
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-bottom: 30px;
+      }
+      @media (max-width: 600px) {
+        .stats-grid { grid-template-columns: 1fr; }
+      }
+      .stat-card {
+        border: 1px solid var(--line);
+        padding: 18px 20px;
+        background: var(--black);
+      }
+      .stat-value {
+        font-family: "Orbitron", sans-serif;
+        font-size: 1.8rem;
+        color: var(--yellow);
+        margin-bottom: 4px;
+      }
+      .stat-label {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.7rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--yellow-dim);
+      }
+      .bar-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 14px;
+      }
+      .bar-label {
+        width: 110px;
+        flex-shrink: 0;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.78rem;
+        color: #a89f78;
+      }
+      .bar-track {
+        flex: 1;
+        height: 8px;
+        background: var(--line);
+        position: relative;
+        overflow: hidden;
+      }
+      .bar-fill {
+        height: 100%;
+        background: var(--cyan);
+        box-shadow: 0 0 8px rgba(40, 240, 216, 0.5);
+      }
+      .bar-pct {
+        width: 40px;
+        text-align: right;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.78rem;
+        color: var(--yellow-dim);
+      }
+
+      /* account / logout */
+      .account-field {
+        margin-bottom: 18px;
+      }
+      .account-field label {
+        display: block;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.7rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--yellow-dim);
+        margin-bottom: 6px;
+      }
+      .account-value {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.9rem;
+        color: var(--yellow-soft);
+        border: 1px solid var(--line);
+        padding: 10px 14px;
+        background: var(--black);
+      }
+      .logout-section {
+        margin-top: 28px;
+        padding-top: 22px;
+        border-top: 1px solid var(--line);
+      }
+      .logout-btn-full {
+        width: 100%;
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 13px 20px;
+        cursor: pointer;
+        border: 1px solid var(--yellow-dim);
+        background: transparent;
+        color: var(--yellow-soft);
+        transition: all 0.2s ease;
+      }
+      .logout-btn-full:hover {
+        border-color: var(--magenta);
+        color: var(--magenta);
+      }
+
+      /* danger zone */
+      .danger-box {
+        border: 1px solid rgba(255, 46, 108, 0.35);
+        background: rgba(255, 46, 108, 0.03);
+        padding: 20px 22px;
+        margin-bottom: 16px;
+      }
+      .danger-box:last-child { margin-bottom: 0; }
+      .danger-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+      .danger-label {
+        font-size: 0.98rem;
+        color: var(--magenta);
+        margin-bottom: 4px;
+      }
+      .danger-desc {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.78rem;
+        color: #b98080;
+        line-height: 1.5;
+        max-width: 440px;
+      }
+      .danger-btn {
+        flex-shrink: 0;
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.76rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 11px 18px;
+        cursor: pointer;
+        border: 1px solid var(--magenta);
+        background: transparent;
+        color: var(--magenta);
+        transition: all 0.2s ease;
+      }
+      .danger-btn:hover {
+        background: var(--magenta);
+        color: var(--black);
+      }
+
+      /* confirm overlay */
+      .confirm-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(10, 10, 10, 0.9);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+      }
+      .confirm-overlay.show { display: flex; }
+      .confirm-card {
+        border: 1px solid var(--magenta);
+        background: var(--black-2);
+        box-shadow: 0 0 50px rgba(255, 46, 108, 0.15);
+        padding: 34px 36px;
+        max-width: 420px;
+        width: 90%;
+        animation: fadeUp 0.4s ease forwards;
+      }
+      .confirm-card .tag {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.72rem;
+        letter-spacing: 0.12em;
+        color: var(--magenta);
+        margin-bottom: 10px;
+      }
+      .confirm-card h3 {
+        font-size: 1.3rem;
+        color: var(--magenta);
+        margin-bottom: 14px;
+      }
+      .confirm-card p {
+        color: #d8cf9e;
+        font-size: 0.88rem;
+        line-height: 1.6;
+        margin-bottom: 20px;
+      }
+      .confirm-card input[type="text"] {
+        width: 100%;
+        background: var(--black);
+        border: 1px solid var(--line);
+        color: var(--yellow-soft);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.88rem;
+        padding: 11px 14px;
+        margin-bottom: 20px;
+        outline: none;
+      }
+      .confirm-card input[type="text"]:focus {
+        border-color: var(--magenta);
+      }
+      .confirm-actions {
+        display: flex;
+        gap: 10px;
+      }
+      .confirm-actions button {
+        flex: 1;
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.78rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 12px 16px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .confirm-cancel {
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--yellow-dim);
+      }
+      .confirm-cancel:hover {
+        color: var(--yellow-soft);
+        border-color: var(--yellow-dim);
+      }
+      .confirm-delete {
+        border: 1px solid var(--magenta);
+        background: var(--magenta);
+        color: var(--black);
+      }
+      .confirm-delete:hover {
+        animation: denyShake 0.4s ease;
+      }
+      .confirm-delete:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+        animation: none;
+      }
+
+      .toast {
+        position: fixed;
+        top: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 150;
+        border: 1px solid #8bff9a;
+        background: var(--black-2);
+        color: #8bff9a;
+        padding: 12px 22px;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.85rem;
+        display: none;
+      }
+      .toast.show { display: block; }
+    
+      ::-webkit-scrollbar { width: 8px; height: 8px; }
+      ::-webkit-scrollbar-track { background: var(--black); }
+      ::-webkit-scrollbar-thumb {
+        background: var(--yellow-dim);
+        border: 1px solid var(--black);
+      }
+      ::-webkit-scrollbar-thumb:hover { background: var(--yellow); }
+      ::-webkit-scrollbar-corner { background: var(--black); }
+      * { scrollbar-width: thin; scrollbar-color: var(--yellow-dim) var(--black); }
+    </style>
+  </head>
+  <body>
+    <div class="scanline"></div>
+
+    <header>
+      <div class="logo"><span class="dot"></span>Re-Sync</div>
+      <button class="back-btn" id="backBtn">&lt; Back to Menu</button>
+    </header>
+
+    <main>
+      <div class="identity-card">
+        <img class="avatar" id="avatarImg" style="display: none;" alt="avatar" />
+        <div class="avatar-fallback" id="avatarFallback">?</div>
+        <div class="identity-info">
+          <div class="identity-name" id="identityName">—</div>
+          <div class="identity-meta">
+            <span class="provider-badge" id="providerBadge">— </span>
+            <span id="identityEmail">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-layout">
+        <div class="tab-nav">
+          <button class="tab-btn active" data-tab="account">Account</button>
+          <button class="tab-btn" data-tab="general">General</button>
+          <button class="tab-btn" data-tab="privacy">Privacy</button>
+          <button class="tab-btn" data-tab="appearance">Appearance</button>
+          <button class="tab-btn" data-tab="usage">Usage Statistics</button>
+          <button class="tab-btn danger-tab" data-tab="danger">Danger Zone</button>
+        </div>
+
+        <div class="panel">
+          <div class="panel-bar">
+            <span class="tdot"></span><span class="tdot"></span><span class="tdot"></span>
+            &nbsp;&nbsp;profile_settings.dat
+          </div>
+
+          <!-- ACCOUNT -->
+          <div class="panel-body" id="tab-account">
+            <div class="section-title mono">// Account</div>
+            <h2>Identity &amp; Session</h2>
+
+            <div class="account-field">
+              <label>Display Name</label>
+              <div class="account-value" id="acctName">—</div>
+            </div>
+            <div class="account-field">
+              <label>Email</label>
+              <div class="account-value" id="acctEmail">—</div>
+            </div>
+            <div class="account-field">
+              <label>Connected Provider</label>
+              <div class="account-value" id="acctProvider">—</div>
+            </div>
+            <div class="account-field">
+              <label>User ID</label>
+              <div class="account-value" id="acctId">—</div>
+            </div>
+
+            <div class="logout-section">
+              <button class="logout-btn-full" id="logoutBtn">Log Out</button>
+            </div>
+          </div>
+
+          <!-- GENERAL -->
+          <div class="panel-body hidden" id="tab-general">
+            <div class="section-title mono">// General</div>
+            <h2>Preferences</h2>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Startup Behavior</div>
+                <div class="setting-desc">Launch Re-Sync automatically when your system starts.</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Auto-save Progress</div>
+                <div class="setting-desc">Save node progress automatically while editing code.</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" checked />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Language</div>
+                <div class="setting-desc">Interface display language.</div>
+              </div>
+              <div class="pill-group">
+                <button class="pill active">EN</button>
+                <button class="pill">ES</button>
+                <button class="pill">FR</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Desktop Notifications</div>
+                <div class="setting-desc">Notify when a scenario node unlocks or completes.</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" checked />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- PRIVACY -->
+          <div class="panel-body hidden" id="tab-privacy">
+            <div class="section-title mono">// Privacy</div>
+            <h2>Data &amp; Visibility</h2>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Public Profile</div>
+                <div class="setting-desc">Allow other operators to see your scenario progress.</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Usage Analytics</div>
+                <div class="setting-desc">Share anonymized usage data to help improve Re-Sync.</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" checked />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Discord Rich Presence</div>
+                <div class="setting-desc">Show your current activity on your Discord profile.</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" checked />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Session Persistence</div>
+                <div class="setting-desc">Stay signed in between app restarts.</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" checked />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- APPEARANCE -->
+          <div class="panel-body hidden" id="tab-appearance">
+            <div class="section-title mono">// Appearance</div>
+            <h2>Interface</h2>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Theme</div>
+                <div class="setting-desc">Visual theme for the entire application.</div>
+              </div>
+              <div class="pill-group">
+                <button class="pill active">Terminal Amber</button>
+                <button class="pill">Cyan Drift</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Scanline Effect</div>
+                <div class="setting-desc">CRT-style scanline overlay across the app.</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" checked />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Editor Font Size</div>
+                <div class="setting-desc">Code editor text size.</div>
+              </div>
+              <div class="pill-group">
+                <button class="pill">S</button>
+                <button class="pill active">M</button>
+                <button class="pill">L</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">Reduced Motion</div>
+                <div class="setting-desc">Minimize animations and glow effects.</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- USAGE STATISTICS -->
+          <div class="panel-body hidden" id="tab-usage">
+            <div class="section-title mono">// Usage Statistics</div>
+            <h2>Activity Overview</h2>
+
+            <div class="stats-grid">
+              <div class="stat-card">
+                <div class="stat-value">14</div>
+                <div class="stat-label mono">Nodes Completed</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value">6h 42m</div>
+                <div class="stat-label mono">Time in Editor</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value">3</div>
+                <div class="stat-label mono">Scenarios Started</div>
+              </div>
+            </div>
+
+            <div class="bar-row">
+              <div class="bar-label mono">C Language</div>
+              <div class="bar-track"><div class="bar-fill" style="width: 100%;"></div></div>
+              <div class="bar-pct mono">100%</div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label mono">Python</div>
+              <div class="bar-track"><div class="bar-fill" style="width: 50%;"></div></div>
+              <div class="bar-pct mono">50%</div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label mono">Validation Rate</div>
+              <div class="bar-track"><div class="bar-fill" style="width: 78%;"></div></div>
+              <div class="bar-pct mono">78%</div>
+            </div>
+          </div>
+
+          <!-- DANGER ZONE -->
+          <div class="panel-body hidden" id="tab-danger">
+            <div class="section-title mono">// Danger Zone</div>
+            <h2>Irreversible Actions</h2>
+
+            <div class="danger-box">
+              <div class="danger-row">
+                <div>
+                  <div class="danger-label">Reset Scenario Progress</div>
+                  <div class="danger-desc">Clear all node completions and saved code for every scenario. Your account itself is unaffected.</div>
+                </div>
+                <button class="danger-btn" id="resetProgressBtn">Reset Progress</button>
+              </div>
+            </div>
+
+            <div class="danger-box">
+              <div class="danger-row">
+                <div>
+                  <div class="danger-label">Delete Account Data</div>
+                  <div class="danger-desc">Permanently erase locally stored data: progress, node positions, and preferences. Your login itself remains active.</div>
+                </div>
+                <button class="danger-btn" id="deleteDataBtn">Delete Data</button>
+              </div>
+            </div>
+
+            <div class="danger-box">
+              <div class="danger-row">
+                <div>
+                  <div class="danger-label">Delete Account</div>
+                  <div class="danger-desc">Permanently sign out and remove all local account data from this device. This cannot be undone.</div>
+                </div>
+                <button class="danger-btn" id="deleteAccountBtn">Delete Account</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- confirm modal (reused for all destructive actions) -->
+    <div class="confirm-overlay" id="confirmOverlay">
+      <div class="confirm-card">
+        <div class="tag mono">// Confirmation Required</div>
+        <h3 id="confirmTitle">Are you sure?</h3>
+        <p id="confirmText">This action cannot be undone.</p>
+        <input type="text" id="confirmInput" placeholder="type DELETE to confirm" autocomplete="off" />
+        <div class="confirm-actions">
+          <button class="confirm-cancel" id="confirmCancel">Cancel</button>
+          <button class="confirm-delete" id="confirmSubmit" disabled>Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="js/supabase-auth.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        const backBtn = document.getElementById("backBtn");
+        const logoutBtn = document.getElementById("logoutBtn");
+        const toast = document.getElementById("toast");
+
+        backBtn.addEventListener("click", function () {
+          window.location.href = "menu.html";
+        });
+
+        function showToast(text) {
+          toast.textContent = text;
+          toast.className = "toast show";
+          setTimeout(function () {
+            toast.className = "toast";
+          }, 2400);
+        }
+
+        // ---------------- identity ----------------
+
+        ResyncAuth.getValidSession().then(function (session) {
+          if (!session || !session.user) {
+            window.location.href = "login.html?redirect=" + encodeURIComponent("profile.html");
+            return;
+          }
+
+          const user = session.user;
+          const meta = user.user_metadata || {};
+          const identity = (user.identities && user.identities[0]) || {};
+          const provider = identity.provider || "unknown";
+
+          const displayName =
+            meta.user_name || meta.preferred_username || meta.full_name || meta.name || user.email || "operator";
+          const avatarUrl = meta.avatar_url || meta.picture || null;
+          const email = user.email || "— no email on file —";
+
+          document.getElementById("identityName").textContent = displayName;
+          document.getElementById("identityEmail").textContent = email;
+          document.getElementById("acctName").textContent = displayName;
+          document.getElementById("acctEmail").textContent = email;
+          document.getElementById("acctProvider").textContent =
+            provider.charAt(0).toUpperCase() + provider.slice(1);
+          document.getElementById("acctId").textContent = user.id;
+
+          const providerBadge = document.getElementById("providerBadge");
+          providerBadge.textContent = provider.charAt(0).toUpperCase() + provider.slice(1);
+
+          const avatarImg = document.getElementById("avatarImg");
+          const avatarFallback = document.getElementById("avatarFallback");
+          if (avatarUrl) {
+            avatarImg.src = avatarUrl;
+            avatarImg.style.display = "block";
+            avatarFallback.style.display = "none";
+          } else {
+            avatarFallback.textContent = displayName.charAt(0).toUpperCase();
+          }
+        });
+
+        logoutBtn.addEventListener("click", function () {
+          ResyncAuth.signOut().then(function () {
+            window.location.href = "init.html";
+          });
+        });
+
+        // ---------------- tabs ----------------
+
+        const tabBtns = document.querySelectorAll(".tab-btn");
+        const panels = document.querySelectorAll(".panel-body");
+
+        tabBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            tabBtns.forEach(function (b) {
+              b.classList.remove("active");
+            });
+            btn.classList.add("active");
+
+            panels.forEach(function (p) {
+              p.classList.add("hidden");
+            });
+            document.getElementById("tab-" + btn.dataset.tab).classList.remove("hidden");
+          });
+        });
+
+        // ---------------- pill groups (visual only, static) ----------------
+
+        document.querySelectorAll(".pill-group").forEach(function (group) {
+          const pills = group.querySelectorAll(".pill");
+          pills.forEach(function (pill) {
+            pill.addEventListener("click", function () {
+              pills.forEach(function (p) {
+                p.classList.remove("active");
+              });
+              pill.classList.add("active");
+            });
+          });
+        });
+
+        // ---------------- danger zone ----------------
+
+        const confirmOverlay = document.getElementById("confirmOverlay");
+        const confirmTitle = document.getElementById("confirmTitle");
+        const confirmText = document.getElementById("confirmText");
+        const confirmInput = document.getElementById("confirmInput");
+        const confirmSubmit = document.getElementById("confirmSubmit");
+        const confirmCancel = document.getElementById("confirmCancel");
+
+        let pendingAction = null;
+
+        function openConfirm(title, text, keyword, action) {
+          confirmTitle.textContent = title;
+          confirmText.textContent = text;
+          confirmInput.value = "";
+          confirmInput.placeholder = "type " + keyword + " to confirm";
+          confirmSubmit.disabled = true;
+          pendingAction = { keyword: keyword, action: action };
+          confirmOverlay.className = "confirm-overlay show";
+          setTimeout(function () {
+            confirmInput.focus();
+          }, 100);
+        }
+
+        function closeConfirm() {
+          confirmOverlay.className = "confirm-overlay";
+          pendingAction = null;
+        }
+
+        confirmInput.addEventListener("input", function () {
+          if (!pendingAction) return;
+          confirmSubmit.disabled = confirmInput.value.trim() !== pendingAction.keyword;
+        });
+
+        confirmCancel.addEventListener("click", closeConfirm);
+
+        confirmSubmit.addEventListener("click", function () {
+          if (!pendingAction || confirmSubmit.disabled) return;
+          pendingAction.action();
+          closeConfirm();
+        });
+
+        document.getElementById("resetProgressBtn").addEventListener("click", function () {
+          openConfirm(
+            "Reset Scenario Progress",
+            "This clears all node completions and saved code for every scenario. This cannot be undone.",
+            "RESET",
+            function () {
+              Object.keys(localStorage)
+                .filter(function (k) {
+                  return k.startsWith("resync_progress_") || k.startsWith("resync_positions_");
+                })
+                .forEach(function (k) {
+                  localStorage.removeItem(k);
+                });
+              showToast("Scenario progress reset.");
+            },
+          );
+        });
+
+        document.getElementById("deleteDataBtn").addEventListener("click", function () {
+          openConfirm(
+            "Delete Account Data",
+            "This permanently erases locally stored progress, node positions, and preferences on this device. Your login stays active.",
+            "DELETE",
+            function () {
+              Object.keys(localStorage)
+                .filter(function (k) {
+                  return k.startsWith("resync_") && k !== "resync_supabase_session";
+                })
+                .forEach(function (k) {
+                  localStorage.removeItem(k);
+                });
+              showToast("Local account data deleted.");
+            },
+          );
+        });
+
+        document.getElementById("deleteAccountBtn").addEventListener("click", function () {
+          openConfirm(
+            "Delete Account",
+            "This signs you out and removes all local account data from this device. This cannot be undone.",
+            "DELETE",
+            function () {
+              Object.keys(localStorage)
+                .filter(function (k) {
+                  return k.startsWith("resync_");
+                })
+                .forEach(function (k) {
+                  localStorage.removeItem(k);
+                });
+              ResyncAuth.signOut().then(function () {
+                window.location.href = "init.html";
+              });
+            },
+          );
+        });
+      })();
+    </script>
+  </body>
+</html>
