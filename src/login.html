@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Re-Sync // AUTH GATEWAY</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --black: #0a0a0a;
+        --black-2: #121210;
+        --yellow: #f4d900;
+        --yellow-soft: #ffe873;
+        --yellow-dim: #8a7d10;
+        --cyan: #28f0d8;
+        --magenta: #ff2e6c;
+        --line: rgba(244, 217, 0, 0.18);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html, body {
+        height: 100%;
+      }
+      body {
+        background: var(--black);
+        color: var(--yellow-soft);
+        font-family: "Rajdhani", sans-serif;
+        overflow-x: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 24px;
+        position: relative;
+      }
+      h1, h2, h3 {
+        font-family: "Orbitron", sans-serif;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .mono {
+        font-family: "Share Tech Mono", monospace;
+      }
+      a { color: inherit; text-decoration: none; }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: repeating-linear-gradient(
+          0deg,
+          rgba(244, 217, 0, 0.035) 0px,
+          rgba(244, 217, 0, 0.035) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      @keyframes scan {
+        0% { transform: translateY(-100%); }
+        100% { transform: translateY(100vh); }
+      }
+      @keyframes pulseGlow {
+        0%, 100% {
+          text-shadow: 0 0 6px rgba(244, 217, 0, 0.5), 0 0 18px rgba(244, 217, 0, 0.2);
+        }
+        50% {
+          text-shadow: 0 0 14px rgba(244, 217, 0, 0.9), 0 0 36px rgba(244, 217, 0, 0.4);
+        }
+      }
+      @keyframes blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0; }
+      }
+      @keyframes flicker {
+        0%, 100% { opacity: 1; }
+        92% { opacity: 1; }
+        93% { opacity: 0.4; }
+        94% { opacity: 1; }
+        96% { opacity: 0.6; }
+        97% { opacity: 1; }
+      }
+      @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(18px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes denyShake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-8px); }
+        40% { transform: translateX(8px); }
+        60% { transform: translateX(-5px); }
+        80% { transform: translateX(5px); }
+      }
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+
+      .scanline {
+        position: fixed;
+        left: 0; right: 0;
+        height: 120px;
+        background: linear-gradient(
+          180deg, transparent,
+          rgba(244, 217, 0, 0.05) 45%,
+          rgba(244, 217, 0, 0.09) 50%,
+          rgba(244, 217, 0, 0.05) 55%,
+          transparent
+        );
+        animation: scan 7s linear infinite;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .back-link {
+        position: fixed;
+        top: 24px;
+        left: 24px;
+        z-index: 10;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.8rem;
+        color: var(--yellow-dim);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        border: 1px solid var(--line);
+        padding: 8px 14px;
+        transition: all 0.25s ease;
+      }
+      .back-link:hover {
+        color: var(--yellow);
+        border-color: var(--yellow);
+      }
+
+      .auth-wrap {
+        position: relative;
+        z-index: 3;
+        width: 100%;
+        max-width: 440px;
+        animation: fadeUp 0.7s ease forwards;
+      }
+
+      .logo {
+        font-weight: 900;
+        font-size: 1.3rem;
+        color: var(--yellow);
+        animation: flicker 6s infinite;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-bottom: 36px;
+      }
+      .logo .dot {
+        width: 9px; height: 9px;
+        background: var(--yellow);
+        box-shadow: 0 0 10px var(--yellow);
+      }
+
+      .panel {
+        border: 1px solid var(--yellow-dim);
+        background: var(--black-2);
+        box-shadow: 0 0 40px rgba(244, 217, 0, 0.06);
+      }
+      .panel-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--line);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.75rem;
+        color: var(--yellow-dim);
+      }
+      .panel-bar .tdot {
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        background: var(--yellow-dim);
+      }
+      .panel-body {
+        padding: 34px 32px 30px;
+      }
+
+      .eyebrow {
+        font-family: "Share Tech Mono", monospace;
+        color: var(--cyan);
+        font-size: 0.75rem;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+      }
+      .panel h2 {
+        font-size: 1.5rem;
+        color: var(--yellow);
+        animation: pulseGlow 4s ease-in-out infinite;
+        margin-bottom: 10px;
+      }
+      .panel-sub {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.82rem;
+        color: #a89f78;
+        line-height: 1.6;
+        margin-bottom: 30px;
+      }
+
+      .oauth-btn {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin-bottom: 14px;
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.82rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 15px 20px;
+        cursor: pointer;
+        border: 1px solid var(--yellow-dim);
+        background: transparent;
+        color: var(--yellow-soft);
+        transition: all 0.2s ease;
+      }
+      .oauth-btn:hover {
+        border-color: var(--yellow);
+        color: var(--yellow);
+        transform: translate(-2px, -2px);
+        box-shadow: 6px 6px 0 var(--magenta);
+      }
+      .oauth-btn:active {
+        transform: translate(0, 0);
+        box-shadow: none;
+      }
+      .oauth-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+      }
+      .oauth-btn svg {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+      }
+      .oauth-btn.github {
+        border-color: var(--yellow-dim);
+      }
+      .oauth-btn.google:hover {
+        box-shadow: 6px 6px 0 var(--cyan);
+      }
+
+      .divider {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 24px 0;
+        color: var(--yellow-dim);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.7rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .divider::before,
+      .divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--line);
+      }
+
+      .status-line {
+        display: none;
+        align-items: center;
+        gap: 10px;
+        margin-top: 22px;
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.82rem;
+      }
+      .status-line.show {
+        display: flex;
+      }
+      .status-line.pending {
+        color: var(--cyan);
+        border-color: rgba(40, 240, 216, 0.35);
+      }
+      .status-line.error {
+        color: var(--magenta);
+        border-color: rgba(255, 46, 108, 0.4);
+        animation: denyShake 0.5s ease;
+      }
+      .status-line.ok {
+        color: #8bff9a;
+        border-color: rgba(139, 255, 154, 0.4);
+      }
+      .spinner {
+        width: 12px;
+        height: 12px;
+        border: 2px solid currentColor;
+        border-top-color: transparent;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        flex-shrink: 0;
+      }
+
+      .fine-print {
+        margin-top: 26px;
+        text-align: center;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.72rem;
+        color: #5c552c;
+        line-height: 1.6;
+      }
+
+      .cursor-blink {
+        display: inline-block;
+        width: 8px; height: 14px;
+        background: var(--yellow);
+        animation: blink 1s steps(2) infinite;
+        vertical-align: -2px;
+        margin-left: 4px;
+      }
+
+      @media (max-width: 480px) {
+        .panel-body {
+          padding: 28px 22px 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scanline"></div>
+    <a href="index.html" class="back-link mono">&lt; back to terminal</a>
+
+    <div class="auth-wrap">
+      <div class="logo">
+        <span class="dot"></span>Re-Sync
+      </div>
+
+      <div class="panel">
+        <div class="panel-bar">
+          <span class="tdot"></span><span class="tdot"></span
+          ><span class="tdot"></span>&nbsp;&nbsp;Re-Sync_auth.exe
+        </div>
+        <div class="panel-body">
+          <div class="eyebrow">[ identity verification ]</div>
+          <h2>Access Gateway<span class="cursor-blink"></span></h2>
+          <p class="panel-sub">
+            Authenticate with an external identity provider to establish
+            an operator session.
+          </p>
+
+          <button class="oauth-btn github" id="githubBtn" type="button">
+            <svg viewBox="0 0 16 16" fill="currentColor">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38
+                0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13
+                -.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66
+                .07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15
+                -.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0
+                1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82
+                1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01
+                1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"
+              />
+            </svg>
+            Continue with GitHub
+          </button>
+
+          <button class="oauth-btn google" id="googleBtn" type="button">
+            <svg viewBox="0 0 18 18">
+              <path
+                fill="#4285F4"
+                d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"
+              />
+              <path
+                fill="#34A853"
+                d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.81.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"
+              />
+              <path
+                fill="#EA4335"
+                d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.59-2.59C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"
+              />
+            </svg>
+            Continue with Google
+          </button>
+
+          
+
+          <div class="status-line" id="statusLine">
+            <span class="spinner" id="statusSpinner"></span>
+            <span id="statusText"></span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <script src="js/supabase-auth.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        const params = new URLSearchParams(window.location.search);
+        const redirectTarget = params.get("redirect") || "menu.html";
+
+        const githubBtn = document.getElementById("githubBtn");
+        const googleBtn = document.getElementById("googleBtn");
+        const statusLine = document.getElementById("statusLine");
+        const statusText = document.getElementById("statusText");
+        const statusSpinner = document.getElementById("statusSpinner");
+
+        function setStatus(type, text, showSpinner) {
+          statusLine.className = "status-line show " + type;
+          statusText.textContent = text;
+          statusSpinner.style.display = showSpinner ? "inline-block" : "none";
+        }
+
+        function setButtonsDisabled(disabled) {
+          githubBtn.disabled = disabled;
+          googleBtn.disabled = disabled;
+        }
+
+        githubBtn.addEventListener("click", function () {
+          setButtonsDisabled(true);
+          setStatus("pending", "Opening browser for GitHub authentication…", true);
+          ResyncAuth.signInWithProvider("github");
+        });
+
+        googleBtn.addEventListener("click", function () {
+          setButtonsDisabled(true);
+          setStatus("pending", "Opening browser for Google authentication…", true);
+          ResyncAuth.signInWithProvider("google");
+        });
+
+        // fires when main.js forwards a resync://auth-callback url
+        ResyncAuth.listenForAuthCallback(function (result) {
+          if (result.ok) {
+            setStatus("ok", "[OK] Access granted — redirecting…", false);
+            setTimeout(function () {
+              window.location.href = redirectTarget;
+            }, 700);
+          } else {
+            setButtonsDisabled(false);
+            setStatus("error", "[ERROR] " + (result.error || "Authentication failed."), false);
+          }
+        });
+
+        // already have a valid session? skip straight through
+        ResyncAuth.getValidSession().then(function (session) {
+          if (session) {
+            window.location.href = redirectTarget;
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

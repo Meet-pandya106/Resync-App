@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Re-Sync // INITIALIZE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --black: #0a0a0a;
+        --black-2: #121210;
+        --yellow: #f4d900;
+        --yellow-soft: #ffe873;
+        --yellow-dim: #8a7d10;
+        --cyan: #28f0d8;
+        --magenta: #ff2e6c;
+        --line: rgba(244, 217, 0, 0.18);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html, body {
+        height: 100%;
+      }
+      body {
+        background: var(--black);
+        color: var(--yellow-soft);
+        font-family: "Rajdhani", sans-serif;
+        overflow-x: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 24px;
+        position: relative;
+      }
+      h1, h2, h3 {
+        font-family: "Orbitron", sans-serif;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .mono {
+        font-family: "Share Tech Mono", monospace;
+      }
+      a { color: inherit; text-decoration: none; }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: repeating-linear-gradient(
+          0deg,
+          rgba(244, 217, 0, 0.035) 0px,
+          rgba(244, 217, 0, 0.035) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      @keyframes scan {
+        0% { transform: translateY(-100%); }
+        100% { transform: translateY(100vh); }
+      }
+      @keyframes flicker {
+        0%, 100% { opacity: 1; }
+        92% { opacity: 1; }
+        93% { opacity: 0.4; }
+        94% { opacity: 1; }
+        96% { opacity: 0.6; }
+        97% { opacity: 1; }
+      }
+      @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(18px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0; }
+      }
+      @keyframes grantPulse {
+        0%, 100% { box-shadow: 0 0 20px rgba(139, 255, 154, 0.2); }
+        50% { box-shadow: 0 0 60px rgba(139, 255, 154, 0.6); }
+      }
+      @keyframes denyShake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-8px); }
+        40% { transform: translateX(8px); }
+        60% { transform: translateX(-5px); }
+        80% { transform: translateX(5px); }
+      }
+
+      .scanline {
+        position: fixed;
+        left: 0; right: 0;
+        height: 120px;
+        background: linear-gradient(
+          180deg, transparent,
+          rgba(244, 217, 0, 0.05) 45%,
+          rgba(244, 217, 0, 0.09) 50%,
+          rgba(244, 217, 0, 0.05) 55%,
+          transparent
+        );
+        animation: scan 7s linear infinite;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .wrap {
+        position: relative;
+        z-index: 3;
+        width: 100%;
+        max-width: 620px;
+        animation: fadeUp 0.7s ease forwards;
+      }
+
+      .logo {
+        font-weight: 900;
+        font-size: 1.3rem;
+        color: var(--yellow);
+        animation: flicker 6s infinite;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .logo .dot {
+        width: 9px; height: 9px;
+        background: var(--yellow);
+        box-shadow: 0 0 10px var(--yellow);
+      }
+
+      .hint {
+        text-align: center;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.82rem;
+        color: #a89f78;
+        margin-bottom: 30px;
+        line-height: 1.7;
+      }
+      .hint span {
+        color: var(--yellow);
+      }
+
+      /* ===== terminal (reused from index.html) ===== */
+      .terminal {
+        border: 1px solid var(--yellow-dim);
+        background: var(--black-2);
+        box-shadow: 0 0 40px rgba(244, 217, 0, 0.06);
+        display: flex;
+        flex-direction: column;
+      }
+      .terminal-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--line);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.75rem;
+        color: var(--yellow-dim);
+        flex-shrink: 0;
+      }
+      .terminal-bar .tdot {
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        background: var(--yellow-dim);
+      }
+      .terminal-body {
+        padding: 26px 24px;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.9rem;
+        line-height: 1.9;
+        color: var(--cyan);
+        max-height: 320px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        scroll-behavior: smooth;
+      }
+      .terminal-body::-webkit-scrollbar { width: 6px; }
+      .terminal-body::-webkit-scrollbar-track { background: transparent; }
+      .terminal-body::-webkit-scrollbar-thumb {
+        background: var(--yellow-dim);
+        border-radius: 3px;
+      }
+      .terminal-body .prompt { color: var(--yellow); user-select: none; }
+      .terminal-body .ok { color: #8bff9a; }
+      .terminal-body .error { color: var(--magenta); }
+      .terminal-body .granted {
+        color: #8bff9a;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+      }
+      .terminal-body .denied {
+        color: var(--magenta);
+        font-weight: 700;
+        letter-spacing: 0.05em;
+      }
+
+      .terminal-prompt-line {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 4px;
+        flex-shrink: 0;
+      }
+      .terminal-prompt-line .prompt {
+        color: var(--yellow);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.9rem;
+        user-select: none;
+      }
+      .terminal-input {
+        background: transparent;
+        border: none;
+        color: var(--cyan);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.9rem;
+        outline: none;
+        flex: 1;
+        caret-color: var(--yellow);
+        padding: 0;
+        margin: 0;
+        min-width: 0;
+        width: 100%;
+      }
+      .terminal-input::selection {
+        background: var(--yellow);
+        color: var(--black);
+      }
+      .terminal-input-wrapper {
+        display: flex;
+        align-items: center;
+        flex: 1;
+        min-width: 0;
+        position: relative;
+      }
+      .terminal-cursor {
+        display: inline-block;
+        width: 8px; height: 16px;
+        background: var(--yellow);
+        animation: blink 1s steps(2) infinite;
+        flex-shrink: 0;
+        margin-left: -2px;
+      }
+      .terminal-input-wrapper .terminal-cursor {
+        position: absolute;
+        right: 0;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      .terminal-output-line {
+        padding: 0;
+        margin: 0;
+        line-height: 1.9;
+      }
+      .terminal-output-line.grant-anim { animation: grantPulse 0.8s ease; }
+      .terminal-output-line.deny-anim { animation: denyShake 0.5s ease; }
+
+      @media (max-width: 480px) {
+        .terminal-body { padding: 20px 18px; max-height: 260px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scanline"></div>
+
+    <div class="wrap">
+      <div class="logo"><span class="dot"></span>Re-Sync</div>
+      <div class="hint">
+        Type <span>print("Grant Access");</span> to initialize
+      </div>
+
+      <div class="terminal" id="terminal">
+        <div class="terminal-bar">
+          <span class="tdot"></span><span class="tdot"></span><span class="tdot"></span>
+          &nbsp;&nbsp;Re-Sync_init.exe
+        </div>
+        <div class="terminal-body" id="terminalBody">
+          <div id="terminalLines">
+            <div>establishing uplink to Codebase...</div>
+            <div><span class="ok">[OK]</span> Connection complete</div>
+            <div>awaiting operator input</div>
+          </div>
+          <div id="terminalOutput"></div>
+          <div class="terminal-prompt-line" id="promptLine">
+            <span class="prompt">&gt;</span>
+            <div class="terminal-input-wrapper">
+              <input
+                type="text"
+                id="terminalInput"
+                class="terminal-input"
+                spellcheck="false"
+                autocomplete="off"
+              />
+              <span class="terminal-cursor" id="terminalCursor"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/supabase-auth.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        const terminalBody = document.getElementById("terminalBody");
+        const terminalInput = document.getElementById("terminalInput");
+        const terminalOutput = document.getElementById("terminalOutput");
+        const promptLine = document.getElementById("promptLine");
+        const cursor = document.getElementById("terminalCursor");
+
+        let isGranted = false;
+
+        function focusInput() {
+          if (!isGranted) terminalInput.focus();
+        }
+
+        function scrollToBottom() {
+          terminalBody.scrollTop = terminalBody.scrollHeight;
+        }
+
+        function escapeHtml(str) {
+          const div = document.createElement("div");
+          div.textContent = str;
+          return div.innerHTML;
+        }
+
+        terminalBody.addEventListener("click", function (e) {
+          if (e.target === terminalInput) return;
+          focusInput();
+        });
+
+        terminalInput.addEventListener("blur", function () {
+          if (!isGranted) setTimeout(focusInput, 50);
+        });
+
+        terminalInput.addEventListener("keydown", function (e) {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+
+          const rawCommand = terminalInput.value;
+          const command = rawCommand.trim();
+          terminalInput.value = "";
+
+          const cmdLine = document.createElement("div");
+          cmdLine.className = "terminal-output-line";
+          cmdLine.innerHTML = `<span class="prompt">&gt;</span> ${escapeHtml(rawCommand)}`;
+          terminalOutput.appendChild(cmdLine);
+
+          if (command === 'print("Grant Access");') {
+            isGranted = true;
+
+            const granted = document.createElement("div");
+            granted.className = "terminal-output-line grant-anim";
+            granted.innerHTML = `
+              <span class="ok">[OK]</span>
+              <span class="granted">✦ SYNTAX ACCEPTED ✦</span>
+              — routing to system...
+            `;
+            terminalOutput.appendChild(granted);
+            scrollToBottom();
+
+            terminalInput.disabled = true;
+            promptLine.style.display = "none";
+            cursor.style.display = "none";
+
+            ResyncAuth.getValidSession().then(function (session) {
+              const destination =
+                session && session.user ? "menu.html" : "login.html?redirect=menu.html";
+
+              setTimeout(function () {
+                window.location.href = destination;
+              }, 900);
+            });
+          } else {
+            const denied = document.createElement("div");
+            denied.className = "terminal-output-line deny-anim";
+            denied.innerHTML = `
+              <span class="error">[ERROR]</span>
+              <span class="denied">✧ ACCESS DENIED ✧</span>
+              — incorrect syntax or command.
+            `;
+            terminalOutput.appendChild(denied);
+
+            const hint = document.createElement("div");
+            hint.className = "terminal-output-line";
+            hint.style.color = "#8a7d10";
+            hint.style.fontSize = "0.8rem";
+            hint.innerHTML = `&nbsp;&nbsp;ℹ Try: <span style="color: var(--yellow);">print("Grant Access");</span>`;
+            terminalOutput.appendChild(hint);
+
+            scrollToBottom();
+            setTimeout(focusInput, 100);
+          }
+        });
+
+        setTimeout(focusInput, 200);
+        console.log('Re-Sync Initialize ready — type: print("Grant Access");');
+      })();
+    </script>
+  </body>
+</html>

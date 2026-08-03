@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Re-Sync // SCENARIO SELECT</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --black: #0a0a0a;
+        --black-2: #121210;
+        --yellow: #f4d900;
+        --yellow-soft: #ffe873;
+        --yellow-dim: #8a7d10;
+        --cyan: #28f0d8;
+        --magenta: #ff2e6c;
+        --line: rgba(244, 217, 0, 0.18);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html, body {
+        height: 100%;
+      }
+      body {
+        background: var(--black);
+        color: var(--yellow-soft);
+        font-family: "Rajdhani", sans-serif;
+        overflow-x: hidden;
+        min-height: 100vh;
+        position: relative;
+      }
+      h1, h2, h3 {
+        font-family: "Orbitron", sans-serif;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .mono {
+        font-family: "Share Tech Mono", monospace;
+      }
+      a { color: inherit; text-decoration: none; }
+      button { font-family: inherit; }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: repeating-linear-gradient(
+          0deg,
+          rgba(244, 217, 0, 0.035) 0px,
+          rgba(244, 217, 0, 0.035) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      @keyframes scan {
+        0% { transform: translateY(-100%); }
+        100% { transform: translateY(100vh); }
+      }
+      @keyframes flicker {
+        0%, 100% { opacity: 1; }
+        92% { opacity: 1; }
+        93% { opacity: 0.4; }
+        94% { opacity: 1; }
+        96% { opacity: 0.6; }
+        97% { opacity: 1; }
+      }
+      @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(18px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes pulseGlow {
+        0%, 100% {
+          text-shadow: 0 0 6px rgba(244, 217, 0, 0.5), 0 0 18px rgba(244, 217, 0, 0.2);
+        }
+        50% {
+          text-shadow: 0 0 14px rgba(244, 217, 0, 0.9), 0 0 36px rgba(244, 217, 0, 0.4);
+        }
+      }
+      @keyframes blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0; }
+      }
+
+      .scanline {
+        position: fixed;
+        left: 0; right: 0;
+        height: 120px;
+        background: linear-gradient(
+          180deg, transparent,
+          rgba(244, 217, 0, 0.05) 45%,
+          rgba(244, 217, 0, 0.09) 50%,
+          rgba(244, 217, 0, 0.05) 55%,
+          transparent
+        );
+        animation: scan 7s linear infinite;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      /* ===== HEADER ===== */
+      header {
+        position: relative;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 5vw;
+        background: rgba(10, 10, 10, 0.75);
+        backdrop-filter: blur(6px);
+        border-bottom: 1px solid var(--line);
+      }
+      .logo {
+        font-family: "Orbitron", sans-serif;
+        font-weight: 900;
+        font-size: 1.15rem;
+        color: var(--yellow);
+        animation: flicker 6s infinite;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .logo .dot {
+        width: 9px; height: 9px;
+        background: var(--yellow);
+        box-shadow: 0 0 10px var(--yellow);
+      }
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+      }
+      .operator-tag {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.8rem;
+        color: var(--yellow-dim);
+        letter-spacing: 0.06em;
+      }
+      .operator-tag span {
+        color: var(--cyan);
+      }
+      .logout-btn {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--yellow-dim);
+        border: 1px solid var(--line);
+        padding: 8px 14px;
+        cursor: pointer;
+        background: transparent;
+        transition: all 0.25s ease;
+      }
+      .logout-btn:hover {
+        color: var(--magenta);
+        border-color: rgba(255, 46, 108, 0.4);
+      }
+
+      /* ===== MAIN LAYOUT ===== */
+      main {
+        position: relative;
+        z-index: 3;
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 48px 5vw 80px;
+      }
+      .page-head {
+        margin-bottom: 40px;
+        animation: fadeUp 0.7s ease forwards;
+      }
+      .page-tag {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.78rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        margin-bottom: 10px;
+      }
+      .page-head h1 {
+        font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+        color: var(--yellow);
+        animation: pulseGlow 4s ease-in-out infinite;
+        margin-bottom: 10px;
+      }
+      .page-head p {
+        color: #a89f78;
+        font-size: 1rem;
+        max-width: 560px;
+        line-height: 1.6;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: 32px;
+        align-items: start;
+      }
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* ===== SCENARIO LIST ===== */
+      .scenario-list {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .scenario-card {
+        position: relative;
+        border: 1px solid var(--line);
+        background: var(--black-2);
+        padding: 26px 26px 22px;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        animation: fadeUp 0.7s ease forwards;
+        opacity: 0;
+      }
+      .scenario-card:nth-child(1) { animation-delay: 0.05s; }
+      .scenario-card:nth-child(2) { animation-delay: 0.15s; }
+      .scenario-card:hover {
+        border-color: var(--yellow-dim);
+        transform: translateX(4px);
+      }
+      .scenario-card.active {
+        border-color: var(--yellow);
+        box-shadow: 0 0 30px rgba(244, 217, 0, 0.08);
+        background: rgba(244, 217, 0, 0.03);
+      }
+      .scenario-card.active::before {
+        content: "";
+        position: absolute;
+        left: 0; top: 0; bottom: 0;
+        width: 3px;
+        background: var(--yellow);
+        box-shadow: 0 0 10px var(--yellow);
+      }
+      .scenario-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+      .scenario-id {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.72rem;
+        letter-spacing: 0.1em;
+        color: var(--yellow-dim);
+        text-transform: uppercase;
+      }
+      .scenario-status {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.7rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #8bff9a;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .scenario-status .dot {
+        width: 6px; height: 6px;
+        border-radius: 50%;
+        background: #8bff9a;
+        box-shadow: 0 0 8px #8bff9a;
+      }
+      .scenario-card h2 {
+        font-size: 1.5rem;
+        color: var(--yellow-soft);
+        margin-bottom: 8px;
+      }
+      .scenario-card.active h2 {
+        color: var(--yellow);
+      }
+      .scenario-desc {
+        color: #a89f78;
+        font-size: 0.92rem;
+        line-height: 1.55;
+        max-width: 460px;
+      }
+      .scenario-meta {
+        display: flex;
+        gap: 18px;
+        margin-top: 16px;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.75rem;
+        color: var(--yellow-dim);
+      }
+      .scenario-meta strong {
+        color: var(--cyan);
+        font-weight: 600;
+      }
+
+      /* ===== INFO PANEL ===== */
+      .info-panel {
+        border: 1px solid var(--yellow-dim);
+        background: var(--black-2);
+        box-shadow: 0 0 40px rgba(244, 217, 0, 0.06);
+        position: sticky;
+        top: 24px;
+        animation: fadeUp 0.7s ease 0.2s forwards;
+        opacity: 0;
+      }
+      .panel-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--line);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.75rem;
+        color: var(--yellow-dim);
+      }
+      .panel-bar .tdot {
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        background: var(--yellow-dim);
+      }
+      .info-body {
+        padding: 30px 28px 28px;
+      }
+      .info-tag {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.72rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--yellow-dim);
+        margin-bottom: 6px;
+      }
+      .info-body h3 {
+        font-size: 1.5rem;
+        color: var(--yellow);
+        margin-bottom: 18px;
+      }
+      .info-block {
+        margin-bottom: 22px;
+      }
+      .info-block-label {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.7rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        margin-bottom: 8px;
+      }
+      .info-block p {
+        color: #d8cf9e;
+        font-size: 0.9rem;
+        line-height: 1.6;
+      }
+      .constraint-list {
+        list-style: none;
+      }
+      .constraint-list li {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.82rem;
+        color: #d8cf9e;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        gap: 10px;
+      }
+      .constraint-list li:last-child { border-bottom: none; }
+      .constraint-list li::before {
+        content: "▸";
+        color: var(--yellow);
+      }
+      .diff-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
+      .diff-pip {
+        flex: 1;
+        height: 5px;
+        background: var(--line);
+      }
+      .diff-pip.on {
+        background: var(--yellow);
+        box-shadow: 0 0 6px var(--yellow);
+      }
+
+      .start-btn {
+        width: 100%;
+        margin-top: 8px;
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.85rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 16px 20px;
+        cursor: pointer;
+        border: 1px solid var(--yellow);
+        background: var(--yellow);
+        color: var(--black);
+        transition: all 0.2s ease;
+      }
+      .start-btn:hover {
+        transform: translate(-2px, -2px);
+        box-shadow: 6px 6px 0 var(--magenta);
+      }
+      .start-btn:active {
+        transform: translate(0, 0);
+        box-shadow: none;
+      }
+
+      .cursor-blink {
+        display: inline-block;
+        width: 8px; height: 14px;
+        background: var(--yellow);
+        animation: blink 1s steps(2) infinite;
+        vertical-align: -2px;
+        margin-left: 4px;
+      }
+
+      @media (max-width: 480px) {
+        header { padding: 16px 5vw; }
+        .info-body { padding: 24px 20px 22px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scanline"></div>
+
+    <header>
+      <div class="logo"><span class="dot"></span>Re-Sync</div>
+      <div class="header-right">
+        <a href="profile.html">
+          <div class="operator-tag mono">
+            OPERATOR :: <span id="operatorName">—</span>
+          </div>
+        </a>
+        <button class="logout-btn" id="logoutBtn">Log Out</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="page-head">
+        <div class="page-tag mono">// Scenario Select</div>
+        <h1>Choose your codebase</h1>
+        <p>
+          Select a language track to enter a live, connected codebase.
+          Debug, fix, and improve real systems under constraint.
+        </p>
+      </div>
+
+      <div class="layout">
+        <div class="scenario-list" id="scenarioList"></div>
+
+        <div class="info-panel">
+          <div class="panel-bar">
+            <span class="tdot"></span><span class="tdot"></span><span class="tdot"></span>
+            &nbsp;&nbsp;scenario_info.dat
+          </div>
+          <div class="info-body" id="infoBody"></div>
+        </div>
+      </div>
+    </main>
+
+    <script src="js/supabase-auth.js"></script>
+    <script>
+      // route guard — bounce to login if no valid Supabase session
+      ResyncAuth.getValidSession().then(function (session) {
+        if (!session || !session.user) {
+          window.location.href = "login.html?redirect=" + encodeURIComponent("menu.html");
+          return;
+        }
+
+        const user = session.user;
+        const displayName =
+          (user.user_metadata &&
+            (user.user_metadata.user_name ||
+              user.user_metadata.preferred_username ||
+              user.user_metadata.full_name ||
+              user.user_metadata.name)) ||
+          user.email ||
+          "operator";
+
+        document.getElementById("operatorName").textContent = displayName;
+      });
+
+      document.getElementById("logoutBtn").addEventListener("click", function () {
+        ResyncAuth.signOut().then(function () {
+          window.location.href = "login.html";
+        });
+      });
+
+      // ===== Scenario data =====
+      const scenarios = [
+        {
+          id: "SCN-001",
+          key: "c",
+          name: "C Language",
+          desc: "Trace pointer corruption and memory faults in a live low-level service under time pressure.",
+          difficulty: 3,
+          modules: 6,
+          objective:
+            "Restore a crashing multi-file C service to a stable, memory-safe state without breaking its existing public API.",
+          constraints: [
+            "No external libraries beyond libc",
+            "Manual memory management only",
+            "Must compile with -Wall -Wextra clean",
+            "Fix regressions without rewriting untouched modules",
+          ],
+        },
+        {
+          id: "SCN-002",
+          key: "python",
+          name: "Python",
+          desc: "Untangle a misbehaving data pipeline and patch broken logic across interdependent modules.",
+          difficulty: 2,
+          modules: 5,
+          objective:
+            "Repair a Python data-processing pipeline so it produces correct output across all provided test fixtures.",
+          constraints: [
+            "Python 3.10+ standard library only",
+            "Preserve existing function signatures",
+            "All unit tests must pass unmodified",
+            "No suppressing exceptions to mask failures",
+          ],
+        },
+      ];
+
+      const listEl = document.getElementById("scenarioList");
+      const infoEl = document.getElementById("infoBody");
+      let activeKey = scenarios[0].key;
+
+      function renderList() {
+        listEl.innerHTML = scenarios
+          .map(
+            (s) => `
+          <div class="scenario-card${s.key === activeKey ? " active" : ""}" data-key="${s.key}">
+            <div class="scenario-top">
+              <span class="scenario-id mono">${s.id}</span>
+              <span class="scenario-status mono"><span class="dot"></span>Online</span>
+            </div>
+            <h2>${s.name}</h2>
+            <p class="scenario-desc">${s.desc}</p>
+            <div class="scenario-meta">
+              <span>Difficulty :: <strong>${"★".repeat(s.difficulty)}${"☆".repeat(3 - s.difficulty)}</strong></span>
+              <span>Modules :: <strong>${s.modules}</strong></span>
+            </div>
+          </div>
+        `,
+          )
+          .join("");
+
+        listEl.querySelectorAll(".scenario-card").forEach((card) => {
+          card.addEventListener("click", () => {
+            activeKey = card.dataset.key;
+            renderList();
+            renderInfo();
+          });
+        });
+      }
+
+      function renderInfo() {
+        const s = scenarios.find((x) => x.key === activeKey);
+        infoEl.innerHTML = `
+          <div class="info-tag mono">// ${s.id}</div>
+          <h3>${s.name}</h3>
+
+          <div class="info-block">
+            <div class="info-block-label mono">Objective</div>
+            <p>${s.objective}</p>
+          </div>
+
+          <div class="info-block">
+            <div class="info-block-label mono">Difficulty</div>
+            <div class="diff-row">
+              ${[1, 2, 3].map((n) => `<div class="diff-pip${n <= s.difficulty ? " on" : ""}"></div>`).join("")}
+            </div>
+          </div>
+
+          <div class="info-block">
+            <div class="info-block-label mono">Constraints</div>
+            <ul class="constraint-list">
+              ${s.constraints.map((c) => `<li>${c}</li>`).join("")}
+            </ul>
+          </div>
+
+          <button class="start-btn" id="startBtn">Start Scenario<span class="cursor-blink"></span></button>
+        `;
+
+        document.getElementById("startBtn").addEventListener("click", () => {
+          window.location.href = `scenario.html?id=${encodeURIComponent(s.key)}`;
+        });
+      }
+
+      renderList();
+      renderInfo();
+    </script>
+  </body>
+</html>

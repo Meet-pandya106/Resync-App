@@ -1,0 +1,1454 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Re-Sync // ACCESS TERMINAL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="vendor/swiper/swiper-bundle.min.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --black: #0a0a0a;
+        --black-2: #121210;
+        --yellow: #f4d900;
+        --yellow-soft: #ffe873;
+        --yellow-dim: #8a7d10;
+        --cyan: #28f0d8;
+        --magenta: #ff2e6c;
+        --line: rgba(244, 217, 0, 0.18);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        background: var(--black);
+        color: var(--yellow-soft);
+        font-family: "Rajdhani", sans-serif;
+        overflow-x: hidden;
+      }
+      h1,
+      h2,
+      h3,
+      .display {
+        font-family: "Orbitron", sans-serif;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .mono {
+        font-family: "Share Tech Mono", monospace;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      /* background hazard texture */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: repeating-linear-gradient(
+          0deg,
+          rgba(244, 217, 0, 0.035) 0px,
+          rgba(244, 217, 0, 0.035) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      @keyframes flicker {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        92% {
+          opacity: 1;
+        }
+        93% {
+          opacity: 0.4;
+        }
+        94% {
+          opacity: 1;
+        }
+        96% {
+          opacity: 0.6;
+        }
+        97% {
+          opacity: 1;
+        }
+      }
+      @keyframes scan {
+        0% {
+          transform: translateY(-100%);
+        }
+        100% {
+          transform: translateY(100vh);
+        }
+      }
+      @keyframes pulseGlow {
+        0%,
+        100% {
+          text-shadow:
+            0 0 6px rgba(244, 217, 0, 0.5),
+            0 0 18px rgba(244, 217, 0, 0.2);
+        }
+        50% {
+          text-shadow:
+            0 0 14px rgba(244, 217, 0, 0.9),
+            0 0 36px rgba(244, 217, 0, 0.4);
+        }
+      }
+      @keyframes marquee {
+        0% {
+          transform: translateX(0);
+        }
+        100% {
+          transform: translateX(-50%);
+        }
+      }
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(24px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes borderTrace {
+        0% {
+          background-position: 0% 0%;
+        }
+        100% {
+          background-position: 200% 0%;
+        }
+      }
+      @keyframes blink {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0;
+        }
+      }
+      @keyframes grantPulse {
+        0%,
+        100% {
+          box-shadow: 0 0 20px rgba(139, 255, 154, 0.2);
+        }
+        50% {
+          box-shadow: 0 0 60px rgba(139, 255, 154, 0.6);
+        }
+      }
+      @keyframes denyShake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        20% {
+          transform: translateX(-8px);
+        }
+        40% {
+          transform: translateX(8px);
+        }
+        60% {
+          transform: translateX(-5px);
+        }
+        80% {
+          transform: translateX(5px);
+        }
+      }
+
+      .reveal {
+        opacity: 0;
+        animation: fadeUp 0.9s ease forwards;
+      }
+
+      /* scanning line overlay */
+      .scanline {
+        position: fixed;
+        left: 0;
+        right: 0;
+        height: 120px;
+        background: linear-gradient(
+          180deg,
+          transparent,
+          rgba(244, 217, 0, 0.05) 45%,
+          rgba(244, 217, 0, 0.09) 50%,
+          rgba(244, 217, 0, 0.05) 55%,
+          transparent
+        );
+        animation: scan 7s linear infinite;
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      /* ===== NAV ===== */
+      header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 5vw;
+        background: rgba(10, 10, 10, 0.75);
+        backdrop-filter: blur(6px);
+        border-bottom: 1px solid var(--line);
+      }
+      .logo {
+        font-family: "Orbitron", sans-serif;
+        font-weight: 900;
+        font-size: 1.15rem;
+        color: var(--yellow);
+        animation: flicker 6s infinite;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .logo .dot {
+        width: 9px;
+        height: 9px;
+        background: var(--yellow);
+        box-shadow: 0 0 10px var(--yellow);
+      }
+      nav ul {
+        list-style: none;
+        display: flex;
+        gap: 36px;
+      }
+      nav a {
+        font-family: "Rajdhani", sans-serif;
+        font-weight: 600;
+        font-size: 0.85rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--yellow-soft);
+        position: relative;
+        padding-bottom: 4px;
+      }
+      nav a::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 0;
+        height: 1px;
+        background: var(--yellow);
+        transition: width 0.3s ease;
+      }
+      nav a:hover::after {
+        width: 100%;
+      }
+      nav a:hover {
+        color: var(--yellow);
+      }
+      .nav-cta {
+        border: 1px solid var(--yellow);
+        padding: 8px 18px;
+        font-size: 0.8rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--yellow);
+        transition: all 0.25s ease;
+      }
+      .nav-cta:hover {
+        background: var(--yellow);
+        color: var(--black);
+        box-shadow: 0 0 24px rgba(244, 217, 0, 0.5);
+      }
+
+      /* ===== HERO ===== */
+      .hero {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 140px 5vw 80px;
+        position: relative;
+        z-index: 3;
+        background:
+          radial-gradient(
+            ellipse at 80% 20%,
+            rgba(255, 46, 108, 0.08),
+            transparent 45%
+          ),
+          radial-gradient(
+            ellipse at 10% 80%,
+            rgba(40, 240, 216, 0.06),
+            transparent 40%
+          );
+      }
+      .eyebrow {
+        font-family: "Share Tech Mono", monospace;
+        color: var(--cyan);
+        font-size: 0.8rem;
+        letter-spacing: 0.25em;
+        text-transform: uppercase;
+        margin-bottom: 22px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .eyebrow::before {
+        content: "[";
+        color: var(--yellow-dim);
+      }
+      .eyebrow::after {
+        content: "]";
+        color: var(--yellow-dim);
+      }
+      .hero h1 {
+        font-size: clamp(2.6rem, 7vw, 6rem);
+        line-height: 0.98;
+        color: var(--yellow);
+        animation: pulseGlow 4s ease-in-out infinite;
+        max-width: 16ch;
+      }
+      .hero h1 span {
+        color: var(--yellow-soft);
+        -webkit-text-stroke: 1px var(--yellow);
+        color: transparent;
+      }
+      .hero p.sub {
+        margin-top: 28px;
+        max-width: 540px;
+        font-size: 1.15rem;
+        font-weight: 500;
+        color: #d8cf9a;
+        line-height: 1.6;
+      }
+      .hero-actions {
+        margin-top: 44px;
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+      .btn-primary,
+      .btn-ghost {
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.85rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 16px 34px;
+        cursor: pointer;
+        border: 1px solid var(--yellow);
+        position: relative;
+        transition: transform 0.2s ease;
+      }
+      .btn-primary {
+        background: var(--yellow);
+        color: var(--black);
+        box-shadow: 0 0 0 rgba(244, 217, 0, 0.6);
+      }
+      .btn-primary:hover {
+        transform: translate(-2px, -2px);
+        box-shadow: 6px 6px 0 var(--magenta);
+      }
+      .btn-ghost {
+        color: var(--yellow);
+        background: transparent;
+      }
+      .btn-ghost:hover {
+        transform: translate(-2px, -2px);
+        box-shadow: 6px 6px 0 var(--cyan);
+      }
+
+      .hero-meta {
+        margin-top: 70px;
+        display: flex;
+        gap: 50px;
+        flex-wrap: wrap;
+        border-top: 1px solid var(--line);
+        padding-top: 24px;
+      }
+      .hero-meta div {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.75rem;
+        color: var(--yellow-dim);
+      }
+      .hero-meta strong {
+        display: block;
+        color: var(--yellow);
+        font-size: 1.4rem;
+        font-family: "Orbitron", sans-serif;
+        margin-bottom: 4px;
+      }
+
+      /* marquee ticker */
+      .ticker-wrap {
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        background: var(--black-2);
+        overflow: hidden;
+        padding: 12px 0;
+        position: relative;
+        z-index: 3;
+      }
+      .ticker {
+        display: flex;
+        white-space: nowrap;
+        width: max-content;
+        animation: marquee 22s linear infinite;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.85rem;
+        color: var(--yellow-dim);
+        letter-spacing: 0.15em;
+      }
+      .ticker span {
+        padding: 0 28px;
+      }
+      .ticker span.hl {
+        color: var(--yellow);
+      }
+
+      /* ===== SECTION SHARED ===== */
+      section {
+        padding: 110px 5vw;
+        position: relative;
+        z-index: 3;
+      }
+      .section-head {
+        max-width: 640px;
+        margin-bottom: 64px;
+      }
+      .section-tag {
+        font-family: "Share Tech Mono", monospace;
+        color: var(--magenta);
+        font-size: 0.78rem;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        margin-bottom: 14px;
+      }
+      .section-head h2 {
+        font-size: clamp(1.8rem, 4vw, 2.8rem);
+        color: var(--yellow);
+      }
+      .section-head p {
+        margin-top: 16px;
+        color: #c9c091;
+        font-size: 1.05rem;
+        line-height: 1.6;
+      }
+
+      /* ===== FEATURES GRID ===== */
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+      }
+      .card {
+        background: var(--black);
+        padding: 36px 30px;
+        transition: background 0.3s ease;
+        position: relative;
+      }
+      .card:hover {
+        background: var(--black-2);
+      }
+      .card:hover .card-icon {
+        color: var(--yellow);
+        transform: scale(1.1);
+      }
+      .card-icon {
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.8rem;
+        color: var(--yellow-dim);
+        border: 1px solid var(--yellow-dim);
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 22px;
+        transition: all 0.3s ease;
+      }
+      .card h3 {
+        font-size: 1.1rem;
+        color: var(--yellow-soft);
+        margin-bottom: 12px;
+        letter-spacing: 0.02em;
+      }
+      .card p {
+        color: #a89f78;
+        font-size: 0.95rem;
+        line-height: 1.6;
+      }
+
+      /* ===== STATS / DATA STRIP ===== */
+      .strip {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+      .strip div {
+        padding: 44px 30px;
+        border-right: 1px solid var(--line);
+      }
+      .strip div:last-child {
+        border-right: none;
+      }
+      .strip strong {
+        font-family: "Orbitron", sans-serif;
+        font-size: 2.2rem;
+        color: var(--yellow);
+        display: block;
+      }
+      .strip span {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.75rem;
+        color: var(--yellow-dim);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+
+      /* ===== SHOWCASE / SIGNATURE TERMINAL ===== */
+      .terminal {
+        border: 1px solid var(--yellow-dim);
+        background: var(--black-2);
+        max-width: 820px;
+        box-shadow: 0 0 40px rgba(244, 217, 0, 0.06);
+        display: flex;
+        flex-direction: column;
+      }
+      .terminal-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--line);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.75rem;
+        color: var(--yellow-dim);
+        flex-shrink: 0;
+      }
+      .terminal-bar .tdot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--yellow-dim);
+      }
+      .terminal-body {
+        padding: 26px 24px;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.9rem;
+        line-height: 1.9;
+        color: var(--cyan);
+        max-height: 420px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        scroll-behavior: smooth;
+      }
+      .terminal-body::-webkit-scrollbar {
+        width: 6px;
+      }
+      .terminal-body::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .terminal-body::-webkit-scrollbar-thumb {
+        background: var(--yellow-dim);
+        border-radius: 3px;
+      }
+      .terminal-body .prompt {
+        color: var(--yellow);
+        user-select: none;
+      }
+      .terminal-body .ok {
+        color: #8bff9a;
+      }
+      .terminal-body .error {
+        color: var(--magenta);
+      }
+      .terminal-body .granted {
+        color: #8bff9a;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+      }
+      .terminal-body .denied {
+        color: var(--magenta);
+        font-weight: 700;
+        letter-spacing: 0.05em;
+      }
+      .terminal-body .highlight {
+        color: var(--yellow-soft);
+      }
+
+      /* terminal input line */
+      .terminal-prompt-line {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 4px;
+        flex-shrink: 0;
+      }
+      .terminal-prompt-line .prompt {
+        color: var(--yellow);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.9rem;
+        user-select: none;
+      }
+      .terminal-input {
+        background: transparent;
+        border: none;
+        color: var(--cyan);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.9rem;
+        outline: none;
+        flex: 1;
+        caret-color: var(--yellow);
+        padding: 0;
+        margin: 0;
+        min-width: 0;
+        width: 100%;
+      }
+      .terminal-input::selection {
+        background: var(--yellow);
+        color: var(--black);
+      }
+      .terminal-cursor {
+        display: inline-block;
+        width: 8px;
+        height: 16px;
+        background: var(--yellow);
+        animation: blink 1s steps(2) infinite;
+        vertical-align: -2px;
+        flex-shrink: 0;
+        margin-left: -2px;
+      }
+      .terminal-input-wrapper {
+        display: flex;
+        align-items: center;
+        flex: 1;
+        min-width: 0;
+        position: relative;
+      }
+      .terminal-input-wrapper .terminal-cursor {
+        position: absolute;
+        right: 0;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      .terminal-output-line {
+        padding: 0;
+        margin: 0;
+        line-height: 1.9;
+      }
+      .terminal-output-line.grant-anim {
+        animation: grantPulse 0.8s ease;
+      }
+      .terminal-output-line.deny-anim {
+        animation: denyShake 0.5s ease;
+      }
+
+      /* ===== PRICING ===== */
+      .plans {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+      }
+      .plan {
+        border: 1px solid var(--line);
+        padding: 38px 28px;
+        display: flex;
+        flex-direction: column;
+        transition:
+          border-color 0.3s ease,
+          transform 0.3s ease;
+      }
+      .plan:hover {
+        border-color: var(--yellow);
+        transform: translateY(-6px);
+      }
+      .plan.feat {
+        border-color: var(--yellow);
+        position: relative;
+        background: linear-gradient(
+          180deg,
+          rgba(244, 217, 0, 0.05),
+          transparent 40%
+        );
+      }
+      .plan.feat::before {
+        content: "RECOMMENDED";
+        position: absolute;
+        top: -1px;
+        right: -1px;
+        background: var(--yellow);
+        color: var(--black);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.65rem;
+        padding: 5px 10px;
+        letter-spacing: 0.1em;
+      }
+      .plan h3 {
+        color: var(--yellow-soft);
+        font-size: 1rem;
+        letter-spacing: 0.1em;
+        margin-bottom: 10px;
+      }
+      .plan .price {
+        font-family: "Orbitron", sans-serif;
+        font-size: 2.4rem;
+        color: var(--yellow);
+        margin-bottom: 20px;
+      }
+      .plan .price small {
+        font-family: "Rajdhani", sans-serif;
+        font-size: 0.9rem;
+        color: var(--yellow-dim);
+      }
+      .plan ul {
+        list-style: none;
+        flex: 1;
+        margin-bottom: 26px;
+      }
+      .plan li {
+        padding: 9px 0;
+        border-top: 1px solid var(--line);
+        font-size: 0.9rem;
+        color: #c9c091;
+      }
+      .plan li:first-child {
+        border-top: none;
+      }
+      .plan a {
+        text-align: center;
+        padding: 13px;
+        border: 1px solid var(--yellow-dim);
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--yellow-soft);
+        transition: all 0.25s ease;
+      }
+      .plan a:hover {
+        background: var(--yellow);
+        color: var(--black);
+        border-color: var(--yellow);
+      }
+
+      /* ===== CTA BAND ===== */
+      .cta-band {
+        text-align: center;
+        padding: 120px 5vw;
+        border-top: 1px solid var(--line);
+        position: relative;
+        overflow: hidden;
+      }
+      .cta-band::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+          135deg,
+          transparent,
+          transparent 22px,
+          rgba(244, 217, 0, 0.03) 22px,
+          rgba(244, 217, 0, 0.03) 24px
+        );
+      }
+      .cta-band h2 {
+        font-size: clamp(2rem, 5vw, 3.6rem);
+        color: var(--yellow);
+        position: relative;
+      }
+      .cta-band p {
+        color: #c9c091;
+        margin: 18px auto 40px;
+        max-width: 480px;
+        position: relative;
+      }
+
+      /* ===== FOOTER ===== */
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 50px 5vw 30px;
+        position: relative;
+        z-index: 3;
+      }
+      .foot-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr;
+        gap: 40px;
+        margin-bottom: 50px;
+      }
+      footer h4 {
+        font-family: "Share Tech Mono", monospace;
+        color: var(--yellow-dim);
+        font-size: 0.75rem;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        margin-bottom: 16px;
+      }
+      footer ul {
+        list-style: none;
+      }
+      footer li {
+        margin-bottom: 10px;
+      }
+      footer li a {
+        color: #a89f78;
+        font-size: 0.9rem;
+        transition: color 0.2s ease;
+      }
+      footer li a:hover {
+        color: var(--yellow);
+      }
+      .foot-bottom {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding-top: 22px;
+        border-top: 1px solid var(--line);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.75rem;
+        color: var(--yellow-dim);
+      }
+
+      /* ===== RESPONSIVE ===== */
+      @media (max-width: 900px) {
+        nav ul {
+          display: none;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .strip {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .strip div {
+          border-right: none;
+          border-bottom: 1px solid var(--line);
+        }
+        .plans {
+          grid-template-columns: 1fr;
+        }
+        .foot-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .terminal-body {
+          max-height: 300px;
+          padding: 18px 16px;
+          font-size: 0.8rem;
+        }
+        .terminal-prompt-line .prompt,
+        .terminal-input {
+          font-size: 0.8rem;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+
+      ::selection {
+        background: var(--yellow);
+        color: var(--black);
+      }
+
+      /* Swiper.js */
+
+      .preview-carousel {
+        padding: 70px 5vw;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        background: var(--black-2);
+      }
+
+      .slide-content {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 60px;
+        align-items: center;
+      }
+
+      .slide-image {
+        border: 1px solid var(--line);
+        background: var(--black);
+        min-height: 380px;
+
+        display: flex;
+        justify-content: center;
+        align-items: center;
+
+        overflow: hidden;
+      }
+
+      .slide-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .slide-tag {
+        color: var(--cyan);
+
+        font-family: "Share Tech Mono", monospace;
+
+        letter-spacing: 0.2em;
+
+        font-size: 0.75rem;
+      }
+
+      .slide-text h2 {
+        margin: 18px 0;
+
+        color: var(--yellow);
+
+        font-size: 2.5rem;
+      }
+
+      .slide-text p {
+        color: #b8b08a;
+
+        line-height: 1.7;
+
+        max-width: 500px;
+      }
+
+      .swiper-pagination {
+        position: relative;
+        margin-top: 40px;
+      }
+
+      .swiper-pagination-bullet {
+        background: var(--yellow-dim);
+        opacity: 1;
+      }
+
+      .swiper-pagination-bullet-active {
+        background: var(--yellow);
+      }
+
+      @media (max-width: 900px) {
+        .slide-content {
+          grid-template-columns: 1fr;
+        }
+
+        .slide-image {
+          min-height: 250px;
+        }
+
+        .slide-text h2 {
+          font-size: 2rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scanline"></div>
+
+    <header>
+      <div class="logo"><span class="dot"></span>Re-Sync</div>
+      <nav>
+        <ul>
+          <li><a href="#features">System</a></li>
+          <li><a href="#access">Get Started</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+        </ul>
+      </nav>
+      <a href="#access" class="nav-cta">DEBUG</a>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow reveal">CODE LOCKED // NODE 09</div>
+      <h1 class="reveal" style="animation-delay: 0.1s">
+        UNDERSTAND <span>DEBUG</span> SYNC.
+      </h1>
+      <p class="sub reveal" style="animation-delay: 0.25s">
+        Log into the simulation of codebases and systems, understand, correct
+        and sync progress.
+      </p>
+      <div class="hero-actions reveal" style="animation-delay: 0.4s">
+        <a href="#access" class="btn-primary">Initialize</a>
+        <a href="#features" class="btn-ghost">View Data</a>
+      </div>
+      <div class="hero-meta reveal" style="animation-delay: 0.55s">
+        <div><strong>Step 1</strong>Codebase Study</div>
+        <div><strong>Step 2</strong>Encryption</div>
+        <div><strong>Step 3</strong>Debugging</div>
+        <div><strong>Step 4</strong>Node Synchronization</div>
+      </div>
+    </section>
+
+    <section class="preview-carousel">
+      <div class="swiper previewSwiper">
+        <div class="swiper-wrapper">
+          <div class="swiper-slide">
+            <div class="slide-content">
+              <div class="slide-image">
+                <img src="images/all-the-viltrumite-memes-i-found-v0-1itdxrt1250h1.webp" alt="" />
+              </div>
+
+              <div class="slide-text">
+                <span class="slide-tag">// SYSTEM MAP</span>
+
+                <h2>Interactive Visualization</h2>
+
+                <p>
+                  Navigate an interconnected codebase where every node
+                  represents part of the project.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="swiper-slide">
+            <div class="slide-content">
+              <div class="slide-image">
+                <img src="images/more-viltrumite-memes-i-found-v0-wcspxiw6cl0h1.jpg" alt="" />
+              </div>
+
+              <div class="slide-text">
+                <span class="slide-tag">// DEBUG</span>
+
+                <h2>Node Synchronization</h2>
+
+                <p>
+                  Repair failed nodes and restore the entire system step by
+                  step.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="swiper-slide">
+            <div class="slide-content">
+              <div class="slide-image">
+                <img src="images/more-viltrumite-memes-i-found-v0-zw2l8bbx2m0h1.jpg" alt="" />
+              </div>
+
+              <div class="slide-text">
+                <span class="slide-tag">// ANALYTICS</span>
+
+                <h2>Progress Tracking</h2>
+
+                <p>
+                  Track solved challenges, synchronization, completion time and
+                  debugging accuracy.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="swiper-pagination"></div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="section-head">
+        <div class="section-tag">// System Modules</div>
+        <h2>Built for understanding systems</h2>
+        <p>
+          Systems made easy by separations into nodes, Implement correct fixes
+          and understand the core principals of each system and codebase.
+        </p>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <div class="card-icon">01</div>
+          <h3>Progressive Difficulty</h3>
+          <p>
+            The complexity of codebase increases as per choice. Ranging from
+            beginner to developer.
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-icon">02</div>
+          <h3>Code Synchronization</h3>
+          <p>
+            Understand the interconnected flow of codebases and debug failed
+            nodes to synchronize the codebase.
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-icon">03</div>
+          <h3>Encryption</h3>
+          <p>
+            Protect your code and synchronization using encryption after
+            debugging.
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-icon">04</div>
+          <h3>Interactive Visualization</h3>
+          <p>
+            Explore your project as an interconnected graph where every node
+            represents a part of the codebase, making complex projects easier to
+            understand.
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-icon">05</div>
+          <h3>Learning Paths</h3>
+          <p>
+            Practice through structured debugging scenarios designed for
+            different experience levels, helping you build confidence step by
+            step.
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-icon">06</div>
+          <h3>Dependency Mapping</h3>
+          <p>
+            Visualize relationships between modules and identify how changes in
+            one part of the codebase affect the rest of the system.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="access">
+      <div class="section-head">
+        <div class="section-tag">// Console</div>
+        <h2>Preview the synchronization</h2>
+        <p>
+          A terminal block to write code, enter:<br />
+          <br /><span
+            style="
+              color: var(--yellow);
+              font-family: &quot;Share Tech Mono&quot;, monospace;
+            "
+            >print("Grant Access");</span
+          ><br />
+          <br />to enter.
+        </p>
+      </div>
+      <div class="terminal" id="terminal">
+        <div class="terminal-bar">
+          <span class="tdot"></span><span class="tdot"></span>
+          <span class="tdot"></span>
+          &nbsp;&nbsp;Re-Sync_access.exe
+        </div>
+        <div class="terminal-body" id="terminalBody">
+          <div id="terminalLines">
+            <div>establishing uplink to Codebase...</div>
+            <div><span class="ok">[OK]</span> Connection complete</div>
+            <div>Fetching user information...</div>
+            <div>
+              <span class="ok">[OK]</span> identity verified — welcome, operator
+            </div>
+            <div>loading dashboard</div>
+          </div>
+          <div id="terminalOutput"></div>
+          <div class="terminal-prompt-line" id="promptLine">
+            <span class="prompt">&gt;</span>
+            <div class="terminal-input-wrapper">
+              <input
+                type="text"
+                id="terminalInput"
+                class="terminal-input"
+                spellcheck="false"
+                autocomplete="off"
+              />
+              <span class="terminal-cursor" id="terminalCursor"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing">
+      <div class="section-head">
+        <div class="section-tag">// Access Tiers</div>
+        <h2>Choose your clearance</h2>
+        <p>
+          Understand codebases and debug systems with more depth. Defend your
+          code from attacks more easily.
+        </p>
+      </div>
+      <div class="plans">
+        <div class="plan">
+          <h3>Beginner</h3>
+          <div class="price">$0<small>/mo</small></div>
+          <ul>
+            <li>Free access to all scenarios</li>
+            <li>Limited encryption</li>
+          </ul>
+          <a href="#">Select Tier</a>
+        </div>
+        <div class="plan feat">
+          <h3>Code Expert</h3>
+          <div class="price">$14<small>/mo</small></div>
+          <ul>
+            <li>All Scenarios access</li>
+            <li>Higher end encryption</li>
+            <li>Day 1 access to new scenarios</li>
+          </ul>
+          <a href="#">Select Tier</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <h2>Ready to debug?</h2>
+      <p>Log into the access terminal to get started with synchronization.</p>
+      <a href="#access" class="btn-primary">Initialize</a>
+    </section>
+
+    <footer>
+      <div class="foot-grid">
+        <div>
+          <div class="logo" style="margin-bottom: 14px">
+            <span class="dot"></span>Re-Sync
+          </div>
+          <p
+            style="
+              color: #a89f78;
+              font-size: 0.9rem;
+              max-width: 280px;
+              line-height: 1.6;
+            "
+          >
+            Cause. Effect. Re-Sync
+          </p>
+        </div>
+        <div>
+          <h4>System</h4>
+          <ul>
+            <li><a href="#">Overview</a></li>
+            <li><a href="#">Modules</a></li>
+            <li><a href="#">Status</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Information</h4>
+          <ul>
+            <li><a href="#">About Us</a></li>
+            <li><a href="#">Sources</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="foot-bottom">
+        <span>© 2026 Re-Sync</span>
+      </div>
+    </footer>
+
+    <script src="vendor/swiper/swiper-bundle.min.js"></script>
+
+    <script>
+      const swiper = new Swiper(".previewSwiper", {
+        loop: true,
+
+        speed: 700,
+
+        autoplay: {
+          delay: 4000,
+          disableOnInteraction: false,
+        },
+
+        pagination: {
+          el: ".swiper-pagination",
+          clickable: true,
+        },
+      });
+      (function () {
+        "use strict";
+
+        const terminalBody = document.getElementById("terminalBody");
+        const terminalInput = document.getElementById("terminalInput");
+        const terminalOutput = document.getElementById("terminalOutput");
+        const terminalLines = document.getElementById("terminalLines");
+        const promptLine = document.getElementById("promptLine");
+        const cursor = document.getElementById("terminalCursor");
+
+        let isGranted = false;
+
+        function getSession() {
+          try {
+            const raw = localStorage.getItem("resync_session");
+            return raw ? JSON.parse(raw) : null;
+          } catch (e) {
+            return null;
+          }
+        }
+
+        function showWelcome(username) {
+          isGranted = true;
+
+          const success = document.createElement("div");
+          success.className = "terminal-output-line grant-anim";
+          success.innerHTML = `
+                            <span class="ok">[OK]</span>
+                            <span class="granted">✦ SESSION RESTORED ✦</span>
+                        `;
+          terminalOutput.appendChild(success);
+
+          const welcome = document.createElement("div");
+          welcome.className = "terminal-output-line";
+          welcome.style.marginTop = "6px";
+          welcome.innerHTML = `&nbsp;&nbsp;<span style="color: var(--yellow); font-family: 'Orbitron', sans-serif; letter-spacing: 0.06em;">Welcome, ${escapeHtml(username)}</span>`;
+          terminalOutput.appendChild(welcome);
+
+          const status = document.createElement("div");
+          status.className = "terminal-output-line";
+          status.style.color = "#8a7d10";
+          status.style.marginTop = "6px";
+          status.innerHTML = `&nbsp;&nbsp;⏺ <span style="color: var(--yellow);">Session</span> :: active &nbsp;|&nbsp; clearance :: <span class="granted">GRANTED</span>`;
+          terminalOutput.appendChild(status);
+
+          promptLine.style.display = "none";
+          cursor.style.display = "none";
+
+          scrollToBottom();
+        }
+
+        function focusInput() {
+          if (!isGranted) {
+            terminalInput.focus();
+          }
+        }
+
+        terminalBody.addEventListener("click", function (e) {
+          if (e.target === terminalInput) return;
+          focusInput();
+        });
+
+        terminalInput.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            const rawCommand = terminalInput.value;
+            const command = rawCommand.trim();
+            terminalInput.value = "";
+
+            const cmdLine = document.createElement("div");
+            cmdLine.className = "terminal-output-line";
+            cmdLine.innerHTML = `<span class="prompt">&gt;</span> ${escapeHtml(rawCommand)}`;
+            terminalOutput.appendChild(cmdLine);
+
+            if (isGranted) {
+              const msg = document.createElement("div");
+              msg.className = "terminal-output-line";
+              msg.innerHTML = `<span style="color: #a89f78;">System ready — you are already authenticated.</span>`;
+              terminalOutput.appendChild(msg);
+              scrollToBottom();
+              return;
+            }
+
+            if (command === 'print("Grant Access");') {
+              const session = getSession();
+
+              if (session && session.username) {
+                showWelcome(session.username);
+                scrollToBottom();
+                return;
+              }
+
+              const redirecting = document.createElement("div");
+              redirecting.className = "terminal-output-line grant-anim";
+              redirecting.innerHTML = `
+                                <span class="ok">[OK]</span>
+                                <span class="granted">✦ SYNTAX ACCEPTED ✦</span>
+                                — redirecting to authentication gateway...
+                            `;
+              terminalOutput.appendChild(redirecting);
+              scrollToBottom();
+
+              terminalInput.disabled = true;
+              cursor.style.display = "none";
+
+              setTimeout(function () {
+                window.location.href =
+                  "login.html?redirect=" +
+                  encodeURIComponent(window.location.pathname + "#access");
+              }, 900);
+            } else {
+              const denied = document.createElement("div");
+              denied.className = "terminal-output-line deny-anim";
+              denied.innerHTML = `
+                                <span class="error">[ERROR]</span>
+                                <span class="denied">✧ ACCESS DENIED ✧</span>
+                                — incorrect syntax or command.
+                            `;
+              terminalOutput.appendChild(denied);
+
+              const hint = document.createElement("div");
+              hint.className = "terminal-output-line";
+              hint.style.color = "#8a7d10";
+              hint.style.fontSize = "0.8rem";
+              hint.innerHTML = `&nbsp;&nbsp;ℹ Try: <span style="color: var(--yellow);">print("Grant Access");</span>`;
+              terminalOutput.appendChild(hint);
+
+              scrollToBottom();
+
+              setTimeout(focusInput, 100);
+            }
+          }
+        });
+
+        terminalInput.addEventListener("paste", function (e) {});
+
+        terminalInput.addEventListener("blur", function () {
+          if (!isGranted) {
+            setTimeout(focusInput, 50);
+          }
+        });
+
+        function scrollToBottom() {
+          terminalBody.scrollTop = terminalBody.scrollHeight;
+        }
+
+        function escapeHtml(str) {
+          const div = document.createElement("div");
+          div.textContent = str;
+          return div.innerHTML;
+        }
+
+        window.addEventListener("resize", function () {});
+
+        terminalInput.addEventListener("input", function () {});
+
+        const accessSection = document.getElementById("access");
+        const observer = new IntersectionObserver(
+          function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting && !isGranted) {
+                setTimeout(focusInput, 200);
+              }
+            });
+          },
+          { threshold: 0.3 },
+        );
+        observer.observe(accessSection);
+
+        const existingSession = getSession();
+        if (existingSession && existingSession.username) {
+          showWelcome(existingSession.username);
+        }
+
+        console.log('Re-Sync Terminal ready — type: print("Grant Access");');
+      })();
+    </script>
+  </body>
+</html>
