@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Re-Sync // WORKSPACE</title>
+    <title>Re-Sync // WORKSPACE &amp; NETWORK MATRIX</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -14,12 +14,14 @@
       :root {
         --black: #0a0a0a;
         --black-2: #121210;
-        --black-3: #1a1a16;
+        --black-3: #18191c;
         --yellow: #f4d900;
         --yellow-soft: #ffe873;
         --yellow-dim: #8a7d10;
         --cyan: #28f0d8;
         --magenta: #ff2e6c;
+        --orange: #ff8c00;
+        --green: #8bff9a;
         --line: rgba(244, 217, 0, 0.18);
       }
       * {
@@ -63,17 +65,21 @@
         from { opacity: 0; transform: translateY(14px); }
         to { opacity: 1; transform: translateY(0); }
       }
-      @keyframes slideIn {
-        from { transform: translateX(100%); }
-        to { transform: translateX(0); }
-      }
       @keyframes pulseRing {
         0% { box-shadow: 0 0 0 0 rgba(244, 217, 0, 0.5); }
         100% { box-shadow: 0 0 0 14px rgba(244, 217, 0, 0); }
       }
       @keyframes okPulse {
-        0%, 100% { box-shadow: 0 0 20px rgba(139, 255, 154, 0.15); }
-        50% { box-shadow: 0 0 40px rgba(139, 255, 154, 0.45); }
+        0%, 100% { box-shadow: 0 0 18px rgba(139, 255, 154, 0.15); }
+        50% { box-shadow: 0 0 35px rgba(139, 255, 154, 0.45); }
+      }
+      @keyframes failPulse {
+        0%, 100% { box-shadow: 0 0 18px rgba(255, 46, 108, 0.2); }
+        50% { box-shadow: 0 0 40px rgba(255, 46, 108, 0.6); }
+      }
+      @keyframes unsyncPulse {
+        0%, 100% { box-shadow: 0 0 14px rgba(255, 140, 0, 0.15); }
+        50% { box-shadow: 0 0 30px rgba(255, 140, 0, 0.45); }
       }
       @keyframes denyShake {
         0%, 100% { transform: translateX(0); }
@@ -93,9 +99,9 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0 5vw;
-        background: rgba(10, 10, 10, 0.9);
-        backdrop-filter: blur(6px);
+        padding: 0 3vw;
+        background: rgba(10, 10, 10, 0.92);
+        backdrop-filter: blur(8px);
         border-bottom: 1px solid var(--line);
         position: relative;
         z-index: 20;
@@ -117,7 +123,7 @@
       }
       .scenario-title {
         font-family: "Share Tech Mono", monospace;
-        font-size: 0.8rem;
+        font-size: 0.82rem;
         color: var(--yellow-dim);
         letter-spacing: 0.06em;
       }
@@ -127,24 +133,41 @@
       .header-right {
         display: flex;
         align-items: center;
-        gap: 14px;
+        gap: 16px;
+      }
+      .sync-status-badge {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.76rem;
+        padding: 4px 10px;
+        border: 1px solid var(--line);
+        background: var(--black-2);
+        color: var(--cyan);
+        display: flex;
+        align-items: center;
+        gap: 6px;
       }
       .progress-track {
         display: flex;
         gap: 6px;
       }
       .progress-pip {
-        width: 26px;
-        height: 5px;
+        width: 22px;
+        height: 6px;
         background: var(--line);
+        border-radius: 1px;
+        transition: all 0.3s ease;
       }
       .progress-pip.done {
-        background: #8bff9a;
-        box-shadow: 0 0 8px rgba(139, 255, 154, 0.5);
+        background: var(--green);
+        box-shadow: 0 0 8px rgba(139, 255, 154, 0.6);
       }
       .progress-pip.current {
         background: var(--yellow);
         box-shadow: 0 0 8px var(--yellow);
+      }
+      .progress-pip.failed {
+        background: var(--magenta);
+        box-shadow: 0 0 8px var(--magenta);
       }
       .exit-btn {
         font-family: "Share Tech Mono", monospace;
@@ -170,7 +193,7 @@
         position: relative;
       }
 
-      /* ===== NODE CANVAS (Obsidian-style graph) ===== */
+      /* ===== NODE CANVAS (DAG Tree Graph) ===== */
       .canvas-wrap {
         flex: 1;
         position: relative;
@@ -186,7 +209,7 @@
         position: absolute;
         inset: 0;
         background-image: radial-gradient(rgba(244, 217, 0, 0.08) 1px, transparent 1px);
-        background-size: 26px 26px;
+        background-size: 28px 28px;
         pointer-events: none;
       }
       .canvas-inner {
@@ -201,11 +224,14 @@
         bottom: 20px;
         left: 20px;
         font-family: "Share Tech Mono", monospace;
-        font-size: 0.72rem;
+        font-size: 0.74rem;
         color: var(--yellow-dim);
         letter-spacing: 0.05em;
         z-index: 5;
         pointer-events: none;
+        background: rgba(10, 10, 10, 0.7);
+        padding: 6px 12px;
+        border: 1px solid rgba(244, 217, 0, 0.1);
       }
 
       svg.edge-layer {
@@ -217,89 +243,130 @@
       }
       .edge-line {
         stroke: var(--yellow-dim);
-        stroke-width: 2;
+        stroke-width: 2.5;
         fill: none;
-        transition: stroke 0.3s ease;
+        transition: stroke 0.3s ease, stroke-width 0.3s ease;
       }
-      .edge-line.unlocked {
+      .edge-line.ready {
         stroke: var(--cyan);
+        stroke-dasharray: 4, 3;
       }
       .edge-line.completed {
-        stroke: #8bff9a;
+        stroke: var(--green);
+        stroke-width: 3;
+      }
+      .edge-line.unsync {
+        stroke: var(--orange);
+        stroke-dasharray: 6, 4;
+        animation: pulseRing 3s infinite;
+      }
+      .edge-line.failed {
+        stroke: var(--magenta);
+        stroke-dasharray: 4, 2;
       }
 
+      /* Nodes in DAG */
       .node {
         position: absolute;
-        width: 200px;
-        border: 1px solid var(--yellow-dim);
+        width: 215px;
+        border: 1.5px solid var(--yellow-dim);
         background: var(--black-2);
         cursor: grab;
         user-select: none;
-        transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
         z-index: 2;
+        border-radius: 4px;
       }
       .node:active {
         cursor: grabbing;
       }
       .node.locked {
-        opacity: 0.4;
+        opacity: 0.45;
         cursor: not-allowed;
+        border-color: #383830;
       }
-      .node.unlocked {
+      .node.ready {
         border-color: var(--cyan);
-        box-shadow: 0 0 24px rgba(40, 240, 216, 0.12);
+        box-shadow: 0 0 20px rgba(40, 240, 216, 0.16);
       }
-      .node.unlocked:hover {
-        box-shadow: 0 0 30px rgba(40, 240, 216, 0.25);
+      .node.ready:hover {
+        box-shadow: 0 0 30px rgba(40, 240, 216, 0.35);
+        transform: translateY(-2px);
       }
       .node.completed {
-        border-color: #8bff9a;
-        box-shadow: 0 0 24px rgba(139, 255, 154, 0.12);
-        animation: okPulse 3s ease-in-out infinite;
+        border-color: var(--green);
+        animation: okPulse 3.5s ease-in-out infinite;
+      }
+      .node.failed {
+        border-color: var(--magenta);
+        animation: failPulse 2s ease-in-out infinite;
+      }
+      .node.unsync {
+        border-color: var(--orange);
+        border-style: dashed;
+        animation: unsyncPulse 2.5s ease-in-out infinite;
       }
       .node.active-node {
         border-color: var(--yellow);
-        box-shadow: 0 0 30px rgba(244, 217, 0, 0.3);
+        box-shadow: 0 0 32px rgba(244, 217, 0, 0.4);
       }
+
       .node-bar {
         display: flex;
         align-items: center;
         gap: 6px;
-        padding: 8px 12px;
+        padding: 7px 10px;
         border-bottom: 1px solid var(--line);
         font-family: "Share Tech Mono", monospace;
         font-size: 0.68rem;
         color: var(--yellow-dim);
+        background: rgba(0, 0, 0, 0.3);
       }
       .node-bar .tdot {
         width: 6px; height: 6px;
         border-radius: 50%;
         background: var(--yellow-dim);
       }
-      .node-bar .node-status-icon {
+      .node-bar .node-state-badge {
         margin-left: auto;
-        font-size: 0.85rem;
+        font-size: 0.68rem;
+        font-weight: bold;
+        letter-spacing: 0.05em;
       }
+      .node.completed .node-state-badge { color: var(--green); }
+      .node.failed .node-state-badge { color: var(--magenta); }
+      .node.unsync .node-state-badge { color: var(--orange); }
+      .node.ready .node-state-badge { color: var(--cyan); }
+      .node.locked .node-state-badge { color: #666; }
+
       .node-body {
-        padding: 14px 14px 16px;
+        padding: 12px 14px 14px;
       }
-      .node-id {
+      .node-meta-row {
+        display: flex;
+        justify-content: space-between;
         font-family: "Share Tech Mono", monospace;
         font-size: 0.64rem;
         color: var(--yellow-dim);
-        letter-spacing: 0.08em;
         margin-bottom: 4px;
       }
       .node-name {
         font-family: "Orbitron", sans-serif;
-        font-size: 0.9rem;
+        font-size: 0.88rem;
         text-transform: uppercase;
         letter-spacing: 0.02em;
         color: var(--yellow-soft);
+        margin-bottom: 4px;
       }
-      .node.unlocked .node-name,
-      .node.active-node .node-name { color: var(--yellow); }
-      .node.completed .node-name { color: #8bff9a; }
+      .node-filename {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.68rem;
+        color: var(--cyan);
+        opacity: 0.8;
+      }
+      .node.completed .node-name { color: var(--green); }
+      .node.failed .node-name { color: var(--magenta); }
+      .node.unsync .node-name { color: var(--orange); }
 
       /* zoom controls */
       .zoom-controls {
@@ -327,7 +394,7 @@
         border-color: var(--yellow-dim);
       }
 
-      /* ===== EDITOR PANEL ===== */
+      /* ===== EDITOR & SECURITY HUD PANEL ===== */
       .editor-panel {
         width: 0;
         overflow: hidden;
@@ -337,24 +404,32 @@
         background: var(--black-2);
         transition: width 0.35s ease;
         flex-shrink: 0;
+        position: relative;
       }
       .editor-panel.open {
-        width: 46vw;
-        min-width: 480px;
+        width: 50vw;
+        min-width: 520px;
       }
       .editor-inner {
         display: flex;
         flex-direction: column;
         height: 100%;
-        width: 46vw;
-        min-width: 480px;
-        animation: fadeUp 0.4s ease forwards;
+        width: 50vw;
+        min-width: 520px;
+        animation: fadeUp 0.3s ease forwards;
       }
 
       .editor-header {
-        padding: 16px 22px;
+        padding: 14px 20px;
         border-bottom: 1px solid var(--line);
         flex-shrink: 0;
+        background: rgba(10, 10, 10, 0.5);
+      }
+      .editor-tag-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 4px;
       }
       .editor-tag {
         font-family: "Share Tech Mono", monospace;
@@ -362,7 +437,11 @@
         letter-spacing: 0.12em;
         text-transform: uppercase;
         color: var(--cyan);
-        margin-bottom: 6px;
+      }
+      .editor-deps {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.68rem;
+        color: var(--yellow-dim);
       }
       .editor-header h2 {
         font-size: 1.25rem;
@@ -386,35 +465,105 @@
         border-color: rgba(255, 46, 108, 0.4);
       }
 
+      /* Task briefing */
       .prompt-block {
-        padding: 16px 22px;
+        padding: 14px 20px;
         border-bottom: 1px solid var(--line);
         flex-shrink: 0;
-        max-height: 160px;
+        max-height: 140px;
         overflow-y: auto;
+        background: rgba(0, 0, 0, 0.2);
       }
       .prompt-block p {
         color: #d8cf9e;
         font-size: 0.88rem;
-        line-height: 1.6;
+        line-height: 1.55;
       }
-      .prompt-block .task-label {
+      .task-label {
         font-family: "Share Tech Mono", monospace;
         font-size: 0.68rem;
         letter-spacing: 0.1em;
         text-transform: uppercase;
         color: var(--yellow-dim);
-        margin-bottom: 6px;
+        margin-bottom: 4px;
       }
 
-      /* ---- custom code editor (monaco-like) ---- */
+      /* Real-Time Security & Exploit Rate HUD */
+      .security-hud {
+        padding: 10px 20px;
+        border-bottom: 1px solid var(--line);
+        background: #0f1115;
+        flex-shrink: 0;
+      }
+      .hud-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px;
+      }
+      .hud-title {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.7rem;
+        letter-spacing: 0.1em;
+        color: var(--cyan);
+        text-transform: uppercase;
+      }
+      .exploit-rate-badge {
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.78rem;
+        font-weight: bold;
+        transition: color 0.3s ease;
+      }
+      .exploit-bar-track {
+        width: 100%;
+        height: 6px;
+        background: #1a202c;
+        border-radius: 2px;
+        overflow: hidden;
+        position: relative;
+        margin-bottom: 6px;
+      }
+      .exploit-bar-fill {
+        height: 100%;
+        width: 50%;
+        background: var(--yellow);
+        transition: width 0.3s ease, background-color 0.3s ease;
+      }
+      .threat-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        max-height: 75px;
+        overflow-y: auto;
+      }
+      .threat-item {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.72rem;
+        padding: 3px 6px;
+        border-radius: 2px;
+        background: rgba(255, 46, 108, 0.1);
+        border-left: 3px solid var(--magenta);
+        color: #ffa1b8;
+      }
+      .threat-item.warning {
+        background: rgba(244, 217, 0, 0.08);
+        border-left-color: var(--yellow);
+        color: #ffe680;
+      }
+      .threat-item.secure {
+        background: rgba(139, 255, 154, 0.08);
+        border-left-color: var(--green);
+        color: #a4f8ae;
+      }
+
+      /* Code Editor */
       .code-editor {
         flex: 1;
         display: flex;
         overflow: hidden;
         background: var(--black);
         position: relative;
-        min-height: 0;
+        min-height: 160px;
       }
       .gutter {
         font-family: "Share Tech Mono", monospace;
@@ -422,7 +571,7 @@
         line-height: 1.65;
         color: #5c552c;
         text-align: right;
-        padding: 16px 10px 16px 0;
+        padding: 14px 10px 14px 0;
         user-select: none;
         background: var(--black-2);
         border-right: 1px solid var(--line);
@@ -439,7 +588,7 @@
       .code-highlight,
       .code-input {
         margin: 0;
-        padding: 16px 18px;
+        padding: 14px 16px;
         font-family: "Share Tech Mono", monospace;
         font-size: 0.86rem;
         line-height: 1.65;
@@ -479,20 +628,53 @@
       .tok-num { color: var(--magenta); }
       .tok-fn { color: var(--yellow); }
 
+      /* Test Suite Console Output */
+      .console-out {
+        border-top: 1px solid var(--line);
+        padding: 12px 20px;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.78rem;
+        max-height: 160px;
+        overflow-y: auto;
+        flex-shrink: 0;
+        background: #090c10;
+        display: none;
+      }
+      .console-out.show { display: block; }
+      .test-case-row {
+        padding: 5px 8px;
+        margin-bottom: 4px;
+        border: 1px solid var(--line);
+        background: rgba(20, 20, 18, 0.6);
+        border-radius: 2px;
+      }
+      .test-case-row.pass { border-left: 3px solid var(--green); }
+      .test-case-row.fail { border-left: 3px solid var(--magenta); }
+      .test-case-header {
+        display: flex;
+        justify-content: space-between;
+        font-weight: bold;
+        margin-bottom: 2px;
+      }
+      .test-case-header .pass-text { color: var(--green); }
+      .test-case-header .fail-text { color: var(--magenta); }
+      .test-case-detail { color: #8a7d10; font-size: 0.72rem; }
+
       .editor-footer {
-        padding: 14px 22px;
+        padding: 12px 20px;
         border-top: 1px solid var(--line);
         display: flex;
         align-items: center;
         gap: 12px;
         flex-shrink: 0;
+        background: var(--black-2);
       }
       .run-btn {
         font-family: "Orbitron", sans-serif;
         font-size: 0.78rem;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        padding: 12px 22px;
+        padding: 12px 20px;
         cursor: pointer;
         border: 1px solid var(--yellow);
         background: var(--yellow);
@@ -503,8 +685,10 @@
         transform: translate(-2px, -2px);
         box-shadow: 5px 5px 0 var(--magenta);
       }
-      .run-btn:active {
-        transform: translate(0, 0);
+      .run-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
         box-shadow: none;
       }
       .reset-btn {
@@ -531,35 +715,19 @@
         align-items: center;
         gap: 8px;
       }
-      .result-tag.ok { color: #8bff9a; }
+      .result-tag.ok { color: var(--green); }
       .result-tag.error { color: var(--magenta); animation: denyShake 0.4s ease; }
 
-      .console-out {
-        border-top: 1px solid var(--line);
-        padding: 12px 22px;
-        font-family: "Share Tech Mono", monospace;
-        font-size: 0.8rem;
-        max-height: 130px;
-        overflow-y: auto;
-        flex-shrink: 0;
-        display: none;
-      }
-      .console-out.show { display: block; }
-      .console-out .line { padding: 2px 0; }
-      .console-out .ok { color: #8bff9a; }
-      .console-out .error { color: var(--magenta); }
-      .console-out .info { color: var(--yellow-dim); }
-
-      /* ===== toast ===== */
+      /* Toast */
       .toast {
         position: fixed;
         top: 76px;
         left: 50%;
         transform: translateX(-50%);
         z-index: 100;
-        border: 1px solid #8bff9a;
+        border: 1px solid var(--green);
         background: var(--black-2);
-        color: #8bff9a;
+        color: var(--green);
         padding: 12px 22px;
         font-family: "Share Tech Mono", monospace;
         font-size: 0.85rem;
@@ -569,11 +737,12 @@
       }
       .toast.show { display: block; }
 
-      /* ===== completion overlay ===== */
+      /* ===== VICTORY / GAME FINISH SCREEN ===== */
       .complete-overlay {
         position: fixed;
         inset: 0;
-        background: rgba(10, 10, 10, 0.92);
+        background: rgba(8, 9, 12, 0.94);
+        backdrop-filter: blur(10px);
         display: none;
         align-items: center;
         justify-content: center;
@@ -581,55 +750,99 @@
       }
       .complete-overlay.show { display: flex; }
       .complete-card {
-        border: 1px solid var(--yellow);
+        border: 2px solid var(--yellow);
         background: var(--black-2);
-        box-shadow: 0 0 60px rgba(244, 217, 0, 0.15);
+        box-shadow: 0 0 80px rgba(244, 217, 0, 0.2);
         padding: 44px 50px;
         text-align: center;
-        max-width: 440px;
+        max-width: 560px;
+        width: 90%;
         animation: fadeUp 0.5s ease forwards;
+        position: relative;
       }
       .complete-card .tag {
         font-family: "Share Tech Mono", monospace;
-        font-size: 0.74rem;
-        letter-spacing: 0.14em;
+        font-size: 0.76rem;
+        letter-spacing: 0.16em;
         color: var(--cyan);
-        margin-bottom: 10px;
+        margin-bottom: 12px;
       }
       .complete-card h2 {
-        font-size: 1.8rem;
+        font-size: 2rem;
         color: var(--yellow);
-        margin-bottom: 16px;
+        margin-bottom: 12px;
+        letter-spacing: 0.06em;
       }
-      .complete-card p {
-        color: #a89f78;
-        font-size: 0.92rem;
-        line-height: 1.6;
+      .victory-badge {
+        display: inline-block;
+        font-family: "Orbitron", sans-serif;
+        font-size: 1.1rem;
+        font-weight: bold;
+        color: var(--green);
+        padding: 6px 18px;
+        border: 1px solid var(--green);
+        background: rgba(139, 255, 154, 0.08);
+        box-shadow: 0 0 20px rgba(139, 255, 154, 0.2);
+        margin-bottom: 24px;
+      }
+      .victory-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
         margin-bottom: 28px;
       }
-      .complete-card .submit-btn {
-        width: 100%;
+      .victory-stat {
+        border: 1px solid var(--line);
+        background: var(--black);
+        padding: 14px 10px;
+      }
+      .victory-stat strong {
+        display: block;
         font-family: "Orbitron", sans-serif;
-        font-size: 0.82rem;
-        letter-spacing: 0.1em;
+        font-size: 1.4rem;
+        color: var(--yellow);
+        margin-bottom: 4px;
+      }
+      .victory-stat span {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.7rem;
+        color: var(--yellow-dim);
         text-transform: uppercase;
-        padding: 14px 20px;
+      }
+      .victory-actions {
+        display: flex;
+        gap: 14px;
+      }
+      .victory-btn {
+        flex: 1;
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 14px 18px;
         cursor: pointer;
         border: 1px solid var(--yellow);
         background: var(--yellow);
         color: var(--black);
         transition: all 0.2s ease;
       }
-      .complete-card .submit-btn:hover {
+      .victory-btn:hover {
         transform: translate(-2px, -2px);
         box-shadow: 6px 6px 0 var(--magenta);
+      }
+      .victory-btn.ghost {
+        background: transparent;
+        color: var(--yellow);
+      }
+      .victory-btn.ghost:hover {
+        box-shadow: 6px 6px 0 var(--cyan);
       }
 
       @media (max-width: 900px) {
         .editor-panel.open { width: 100vw; min-width: 0; }
         .editor-inner { width: 100vw; min-width: 0; }
       }
-    
+
       ::-webkit-scrollbar { width: 8px; height: 8px; }
       ::-webkit-scrollbar-track { background: var(--black); }
       ::-webkit-scrollbar-thumb {
@@ -646,38 +859,63 @@
       <div class="logo"><span class="dot"></span>Re-Sync</div>
       <div class="scenario-title mono" id="scenarioTitle">// loading scenario</div>
       <div class="header-right">
+        <div class="sync-status-badge mono" id="syncStatusBadge">
+          <span>SYNC:</span> <strong id="syncPercentText" style="color: var(--yellow);">0%</strong>
+        </div>
         <div class="progress-track" id="progressTrack"></div>
         <button class="exit-btn" id="exitBtn">Exit Scenario</button>
       </div>
     </header>
 
     <div class="workspace">
+      <!-- DAG GRAPH CANVAS -->
       <div class="canvas-wrap" id="canvasWrap">
         <div class="canvas-inner" id="canvasInner">
           <svg class="edge-layer" id="edgeLayer"></svg>
           <div id="nodeLayer"></div>
         </div>
-        <div class="canvas-hint mono">drag canvas to pan · scroll to zoom · drag nodes to rearrange</div>
+        <div class="canvas-hint mono">
+          [NAV] DRAG CANVAS TO PAN · SCROLL TO ZOOM · DRAG NODES TO REARRANGE · CLICK NODE TO DEBUG
+        </div>
         <div class="zoom-controls">
-          <button class="zoom-btn" id="zoomIn">+</button>
-          <button class="zoom-btn" id="zoomOut">−</button>
-          <button class="zoom-btn" id="zoomReset">⤢</button>
+          <button class="zoom-btn" id="zoomIn" title="Zoom In">+</button>
+          <button class="zoom-btn" id="zoomOut" title="Zoom Out">−</button>
+          <button class="zoom-btn" id="zoomReset" title="Reset View">⤢</button>
         </div>
       </div>
 
+      <!-- CODE EDITOR + SECURITY HUD PANEL -->
       <div class="editor-panel" id="editorPanel">
         <div class="editor-inner">
           <div class="editor-header" style="position: relative;">
-            <div class="editor-tag mono" id="editorTag">// node</div>
+            <div class="editor-tag-row">
+              <div class="editor-tag mono" id="editorTag">// NODE</div>
+              <div class="editor-deps mono" id="editorDeps">DEPS: []</div>
+            </div>
             <h2 id="editorTitle">—</h2>
-            <button class="editor-close" id="editorClose">✕</button>
+            <button class="editor-close" id="editorClose" title="Close Editor">✕</button>
           </div>
 
           <div class="prompt-block">
-            <div class="task-label mono">Task Briefing</div>
+            <div class="task-label mono">Task Briefing &amp; Behavior Objective</div>
             <p id="editorPrompt">—</p>
           </div>
 
+          <!-- REAL-TIME SECURITY & EXPLOIT RATE HUD -->
+          <div class="security-hud">
+            <div class="hud-header">
+              <div class="hud-title">Vulnerability Scanner</div>
+              <div class="exploit-rate-badge" id="exploitRateBadge">EXPLOIT RISK: 0%</div>
+            </div>
+            <div class="exploit-bar-track">
+              <div class="exploit-bar-fill" id="exploitBarFill"></div>
+            </div>
+            <div class="threat-list" id="threatList">
+              <div class="threat-item secure">✦ Code security scanner initialized. Ready for analysis.</div>
+            </div>
+          </div>
+
+          <!-- CODE EDITOR -->
           <div class="code-editor">
             <div class="gutter" id="gutter">1</div>
             <div class="code-scroll" id="codeScroll">
@@ -692,6 +930,7 @@
             </div>
           </div>
 
+          <!-- TEST RUNNER CONSOLE -->
           <div class="console-out" id="consoleOut"></div>
 
           <div class="editor-footer">
@@ -705,12 +944,36 @@
 
     <div class="toast" id="toast"></div>
 
+    <!-- GAME FINISH SCREEN -->
     <div class="complete-overlay" id="completeOverlay">
       <div class="complete-card">
-        <div class="tag mono">// Sync Complete</div>
-        <h2>Codebase Re-Synced</h2>
-        <p id="completeText">All nodes repaired. The system is stable.</p>
-        <button class="submit-btn" id="backToMenuBtn">Return to Scenario Select</button>
+        <div class="tag mono">// SYSTEM SYNCHRONIZATION COMPLETE</div>
+        <h2>CODEBASE RESTORED</h2>
+        <div class="victory-badge" id="victoryGrade">S-TIER ARCHITECT [100% HARDENED]</div>
+
+        <div class="victory-stats-grid">
+          <div class="victory-stat">
+            <strong id="statNodesSynced">6 / 6</strong>
+            <span>Nodes Synced</span>
+          </div>
+          <div class="victory-stat">
+            <strong id="statSecurityScore">98%</strong>
+            <span>Security Index</span>
+          </div>
+          <div class="victory-stat">
+            <strong id="statTimeElapsed">01:45</strong>
+            <span>Sync Time</span>
+          </div>
+        </div>
+
+        <p id="completeText" style="color: #a89f78; font-size: 0.92rem; line-height: 1.6; margin-bottom: 28px;">
+          All interconnected subsystems have verified behavioral synchronization. The pipeline is hardened against exploits.
+        </p>
+
+        <div class="victory-actions">
+          <button class="victory-btn ghost" id="reviewNetworkBtn">Inspect Network</button>
+          <button class="victory-btn" id="backToMenuBtn">Mission Hub</button>
+        </div>
       </div>
     </div>
 

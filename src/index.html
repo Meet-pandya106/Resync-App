@@ -990,7 +990,7 @@
         and sync progress.
       </p>
       <div class="hero-actions reveal" style="animation-delay: 0.4s">
-        <a href="#access" class="btn-primary">Initialize</a>
+        <a href="init.html" class="btn-primary">Initialize</a>
         <a href="#features" class="btn-ghost">View Data</a>
       </div>
       <div class="hero-meta reveal" style="animation-delay: 0.55s">
@@ -1007,17 +1007,16 @@
           <div class="swiper-slide">
             <div class="slide-content">
               <div class="slide-image">
-                <img src="images/all-the-viltrumite-memes-i-found-v0-1itdxrt1250h1.webp" alt="" />
+                <img src="assets/images/preview-network-map.svg" alt="Codebase Network Map" />
               </div>
 
               <div class="slide-text">
-                <span class="slide-tag">// SYSTEM MAP</span>
+                <span class="slide-tag">// TOPOLOGY MAP</span>
 
-                <h2>Interactive Visualization</h2>
+                <h2>Interconnected Codebases</h2>
 
                 <p>
-                  Navigate an interconnected codebase where every node
-                  represents part of the project.
+                  Explore and navigate complex architectures mapped as an interconnected tree/DAG graph of dependent modules.
                 </p>
               </div>
             </div>
@@ -1026,17 +1025,16 @@
           <div class="swiper-slide">
             <div class="slide-content">
               <div class="slide-image">
-                <img src="images/more-viltrumite-memes-i-found-v0-wcspxiw6cl0h1.jpg" alt="" />
+                <img src="assets/images/preview-sync-propagation.svg" alt="Cascade Failure Propagation" />
               </div>
 
               <div class="slide-text">
-                <span class="slide-tag">// DEBUG</span>
+                <span class="slide-tag">// DEPENDENCY PROPAGATION</span>
 
-                <h2>Node Synchronization</h2>
+                <h2>Cascade Failure &amp; Resync</h2>
 
                 <p>
-                  Repair failed nodes and restore the entire system step by
-                  step.
+                  When an upstream node fails, dependent branches fall out of sync. Repair root causes and cascade synchronization across the entire system.
                 </p>
               </div>
             </div>
@@ -1045,17 +1043,34 @@
           <div class="swiper-slide">
             <div class="slide-content">
               <div class="slide-image">
-                <img src="images/more-viltrumite-memes-i-found-v0-zw2l8bbx2m0h1.jpg" alt="" />
+                <img src="assets/images/preview-security-matrix.svg" alt="Security Scanner and Exploit Calculator" />
               </div>
 
               <div class="slide-text">
-                <span class="slide-tag">// ANALYTICS</span>
+                <span class="slide-tag">// SECURITY RADAR</span>
 
-                <h2>Progress Tracking</h2>
+                <h2>Live Exploit Meter &amp; Threats</h2>
 
                 <p>
-                  Track solved challenges, synchronization, completion time and
-                  debugging accuracy.
+                  Real-time threat detection calculates code vulnerability rates and warns you of exploits, buffer overflows, and unsafe practices while you code.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="swiper-slide">
+            <div class="slide-content">
+              <div class="slide-image">
+                <img src="assets/images/preview-test-runner.svg" alt="Dynamic Behavioral Test Runner" />
+              </div>
+
+              <div class="slide-text">
+                <span class="slide-tag">// DYNAMIC VERIFICATION</span>
+
+                <h2>Behavior-Based Testing</h2>
+
+                <p>
+                  Dynamic test harness verifies whether your implementation achieves the required behavior across multiple edge cases and diverse solutions.
                 </p>
               </div>
             </div>
@@ -1287,6 +1302,13 @@
 
         function getSession() {
           try {
+            const rawSupabase = localStorage.getItem("resync_supabase_session");
+            if (rawSupabase) {
+              const parsed = JSON.parse(rawSupabase);
+              const meta = parsed.user?.user_metadata || {};
+              const name = meta.user_name || meta.preferred_username || meta.full_name || meta.name || parsed.user?.email || "Operator";
+              return { username: name };
+            }
             const raw = localStorage.getItem("resync_session");
             return raw ? JSON.parse(raw) : null;
           } catch (e) {

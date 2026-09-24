@@ -144,7 +144,7 @@
         position: relative;
         z-index: 3;
         width: 100%;
-        max-width: 440px;
+        max-width: 480px;
         animation: fadeUp 0.7s ease forwards;
       }
 
@@ -157,7 +157,7 @@
         align-items: center;
         justify-content: center;
         gap: 10px;
-        margin-bottom: 36px;
+        margin-bottom: 24px;
       }
       .logo .dot {
         width: 9px; height: 9px;
@@ -185,8 +185,46 @@
         border-radius: 50%;
         background: var(--yellow-dim);
       }
+
+      .auth-tabs {
+        display: flex;
+        border-bottom: 1px solid var(--line);
+        background: rgba(10, 10, 10, 0.5);
+      }
+      .auth-tab {
+        flex: 1;
+        padding: 12px 10px;
+        text-align: center;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.76rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--yellow-dim);
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border-bottom: 2px solid transparent;
+      }
+      .auth-tab:hover {
+        color: var(--yellow-soft);
+      }
+      .auth-tab.active {
+        color: var(--yellow);
+        border-bottom-color: var(--yellow);
+        background: rgba(244, 217, 0, 0.05);
+      }
+
       .panel-body {
-        padding: 34px 32px 30px;
+        padding: 28px 28px 24px;
+      }
+
+      .tab-pane {
+        display: none;
+      }
+      .tab-pane.active {
+        display: block;
+        animation: fadeUp 0.3s ease;
       }
 
       .eyebrow {
@@ -198,17 +236,70 @@
         margin-bottom: 8px;
       }
       .panel h2 {
-        font-size: 1.5rem;
+        font-size: 1.4rem;
         color: var(--yellow);
         animation: pulseGlow 4s ease-in-out infinite;
-        margin-bottom: 10px;
+        margin-bottom: 8px;
       }
       .panel-sub {
         font-family: "Share Tech Mono", monospace;
-        font-size: 0.82rem;
+        font-size: 0.8rem;
         color: #a89f78;
-        line-height: 1.6;
-        margin-bottom: 30px;
+        line-height: 1.5;
+        margin-bottom: 24px;
+      }
+
+      .form-group {
+        margin-bottom: 16px;
+      }
+      .form-group label {
+        display: block;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.72rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--yellow-dim);
+        margin-bottom: 6px;
+      }
+      .form-control {
+        width: 100%;
+        background: var(--black);
+        border: 1px solid var(--line);
+        color: var(--yellow-soft);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.88rem;
+        padding: 12px 14px;
+        outline: none;
+        transition: border-color 0.2s ease;
+      }
+      .form-control:focus {
+        border-color: var(--yellow);
+        box-shadow: 0 0 10px rgba(244, 217, 0, 0.15);
+      }
+
+      .btn-submit {
+        width: 100%;
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.82rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 14px 20px;
+        cursor: pointer;
+        border: 1px solid var(--yellow);
+        background: var(--yellow);
+        color: var(--black);
+        transition: all 0.2s ease;
+        margin-top: 10px;
+      }
+      .btn-submit:hover {
+        transform: translate(-2px, -2px);
+        box-shadow: 6px 6px 0 var(--magenta);
+      }
+      .btn-submit:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
       }
 
       .oauth-btn {
@@ -217,12 +308,12 @@
         align-items: center;
         justify-content: center;
         gap: 12px;
-        margin-bottom: 14px;
+        margin-bottom: 12px;
         font-family: "Orbitron", sans-serif;
-        font-size: 0.82rem;
+        font-size: 0.8rem;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        padding: 15px 20px;
+        padding: 14px 20px;
         cursor: pointer;
         border: 1px solid var(--yellow-dim);
         background: transparent;
@@ -233,11 +324,10 @@
         border-color: var(--yellow);
         color: var(--yellow);
         transform: translate(-2px, -2px);
-        box-shadow: 6px 6px 0 var(--magenta);
+        box-shadow: 5px 5px 0 var(--magenta);
       }
-      .oauth-btn:active {
-        transform: translate(0, 0);
-        box-shadow: none;
+      .oauth-btn.google:hover {
+        box-shadow: 5px 5px 0 var(--cyan);
       }
       .oauth-btn:disabled {
         opacity: 0.5;
@@ -250,18 +340,29 @@
         height: 18px;
         flex-shrink: 0;
       }
-      .oauth-btn.github {
-        border-color: var(--yellow-dim);
+
+      .toggle-auth-mode {
+        text-align: center;
+        margin-top: 18px;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.78rem;
+        color: #a89f78;
       }
-      .oauth-btn.google:hover {
-        box-shadow: 6px 6px 0 var(--cyan);
+      .toggle-auth-mode a {
+        color: var(--cyan);
+        text-decoration: underline;
+        cursor: pointer;
+        margin-left: 6px;
+      }
+      .toggle-auth-mode a:hover {
+        color: var(--yellow);
       }
 
       .divider {
         display: flex;
         align-items: center;
         gap: 12px;
-        margin: 24px 0;
+        margin: 20px 0;
         color: var(--yellow-dim);
         font-family: "Share Tech Mono", monospace;
         font-size: 0.7rem;
@@ -280,11 +381,11 @@
         display: none;
         align-items: center;
         gap: 10px;
-        margin-top: 22px;
+        margin-top: 18px;
         padding: 12px 14px;
         border: 1px solid var(--line);
         font-family: "Share Tech Mono", monospace;
-        font-size: 0.82rem;
+        font-size: 0.8rem;
       }
       .status-line.show {
         display: flex;
@@ -313,12 +414,12 @@
       }
 
       .fine-print {
-        margin-top: 26px;
+        margin-top: 20px;
         text-align: center;
         font-family: "Share Tech Mono", monospace;
         font-size: 0.72rem;
         color: #5c552c;
-        line-height: 1.6;
+        line-height: 1.5;
       }
 
       .cursor-blink {
@@ -329,22 +430,6 @@
         vertical-align: -2px;
         margin-left: 4px;
       }
-
-      @media (max-width: 480px) {
-        .panel-body {
-          padding: 28px 22px 24px;
-        }
-      }
-    
-      ::-webkit-scrollbar { width: 8px; height: 8px; }
-      ::-webkit-scrollbar-track { background: var(--black); }
-      ::-webkit-scrollbar-thumb {
-        background: var(--yellow-dim);
-        border: 1px solid var(--black);
-      }
-      ::-webkit-scrollbar-thumb:hover { background: var(--yellow); }
-      ::-webkit-scrollbar-corner { background: var(--black); }
-      * { scrollbar-width: thin; scrollbar-color: var(--yellow-dim) var(--black); }
     </style>
   </head>
   <body>
@@ -359,64 +444,153 @@
       <div class="panel">
         <div class="panel-bar">
           <span class="tdot"></span><span class="tdot"></span
-          ><span class="tdot"></span>&nbsp;&nbsp;Re-Sync_auth.exe
+          ><span class="tdot"></span>&nbsp;&nbsp;Re-Sync_auth_gateway.exe
         </div>
+
+        <div class="auth-tabs">
+          <button class="auth-tab active" data-tab="credentials">Email Access</button>
+          <button class="auth-tab" data-tab="operator">Operator ID</button>
+          <button class="auth-tab" data-tab="oauth">OAuth Gateway</button>
+        </div>
+
         <div class="panel-body">
-          <div class="eyebrow">[ identity verification ]</div>
-          <h2>Access Gateway<span class="cursor-blink"></span></h2>
-          <p class="panel-sub">
-            Authenticate with an external identity provider to establish
-            an operator session.
-          </p>
+          <!-- PANE 1: EMAIL / PASSWORD -->
+          <div class="tab-pane active" id="pane-credentials">
+            <div class="eyebrow">[ DATABASE CONNECTIVITY ]</div>
+            <h2 id="authFormTitle">Operator Login<span class="cursor-blink"></span></h2>
+            <p class="panel-sub" id="authFormSub">
+              Enter your registered operator credentials to synchronize your progress.
+            </p>
 
-          <button class="oauth-btn github" id="githubBtn" type="button">
-            <svg viewBox="0 0 16 16" fill="currentColor">
-              <path
-                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38
-                0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13
-                -.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66
-                .07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15
-                -.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0
-                1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82
-                1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01
-                1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"
-              />
-            </svg>
-            Continue with GitHub
-          </button>
+            <form id="emailAuthForm">
+              <div class="form-group" id="nameGroup" style="display: none;">
+                <label>Operator Codename</label>
+                <input
+                  type="text"
+                  id="regName"
+                  class="form-control"
+                  placeholder="e.g. CyberVanguard"
+                  autocomplete="name"
+                />
+              </div>
 
-          <button class="oauth-btn google" id="googleBtn" type="button">
-            <svg viewBox="0 0 18 18">
-              <path
-                fill="#4285F4"
-                d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"
-              />
-              <path
-                fill="#34A853"
-                d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.81.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"
-              />
-              <path
-                fill="#EA4335"
-                d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.59-2.59C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"
-              />
-            </svg>
-            Continue with Google
-          </button>
+              <div class="form-group">
+                <label>Email Address</label>
+                <input
+                  type="email"
+                  id="authEmail"
+                  class="form-control"
+                  placeholder="operator@resync.dev"
+                  required
+                  autocomplete="email"
+                />
+              </div>
 
-          <div class="divider mono">system</div>
+              <div class="form-group">
+                <label>Access Key / Password</label>
+                <input
+                  type="password"
+                  id="authPassword"
+                  class="form-control"
+                  placeholder="••••••••••••"
+                  required
+                  autocomplete="current-password"
+                />
+              </div>
 
+              <button type="submit" class="btn-submit" id="emailSubmitBtn">
+                Authenticate &amp; Sync
+              </button>
+            </form>
+
+            <div class="toggle-auth-mode">
+              <span id="toggleText">Need a new clearance?</span>
+              <a id="toggleModeBtn">Register Clearance</a>
+            </div>
+          </div>
+
+          <!-- PANE 2: OPERATOR DIRECT (INSTANT/GUEST) -->
+          <div class="tab-pane" id="pane-operator">
+            <div class="eyebrow">[ INSTANT TERMINAL CLEARANCE ]</div>
+            <h2>Operator Access<span class="cursor-blink"></span></h2>
+            <p class="panel-sub">
+              Access the Re-Sync simulation immediately with local workspace state and terminal persistence.
+            </p>
+
+            <form id="operatorForm">
+              <div class="form-group">
+                <label>Operator Codename / Call-Sign</label>
+                <input
+                  type="text"
+                  id="operatorCodename"
+                  class="form-control"
+                  placeholder="Meet-pandya106"
+                  value="Meet-pandya106"
+                  required
+                />
+              </div>
+
+              <button type="submit" class="btn-submit" id="operatorSubmitBtn">
+                Launch Workspace
+              </button>
+            </form>
+          </div>
+
+          <!-- PANE 3: OAUTH -->
+          <div class="tab-pane" id="pane-oauth">
+            <div class="eyebrow">[ IDENTITY PROVIDER ]</div>
+            <h2>Single Sign-On<span class="cursor-blink"></span></h2>
+            <p class="panel-sub">
+              Authenticate via GitHub or Google to link your remote developer profile.
+            </p>
+
+            <button class="oauth-btn github" id="githubBtn" type="button">
+              <svg viewBox="0 0 16 16" fill="currentColor">
+                <path
+                  d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38
+                  0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13
+                  -.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66
+                  .07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15
+                  -.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0
+                  1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82
+                  1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01
+                  1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"
+                />
+              </svg>
+              Continue with GitHub
+            </button>
+
+            <button class="oauth-btn google" id="googleBtn" type="button">
+              <svg viewBox="0 0 18 18">
+                <path
+                  fill="#4285F4"
+                  d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.81.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.59-2.59C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"
+                />
+              </svg>
+              Continue with Google
+            </button>
+          </div>
+
+          <!-- STATUS BAR -->
           <div class="status-line" id="statusLine">
             <span class="spinner" id="statusSpinner"></span>
             <span id="statusText"></span>
           </div>
 
           <p class="fine-print">
-            You'll be routed to your browser to authenticate, then
-            returned here automatically.
+            Re-Sync Secure Gateway // 256-Bit Encrypted Session Channel
           </p>
         </div>
       </div>
@@ -430,8 +604,6 @@
         const params = new URLSearchParams(window.location.search);
         const redirectTarget = params.get("redirect") || "menu.html";
 
-        const githubBtn = document.getElementById("githubBtn");
-        const googleBtn = document.getElementById("googleBtn");
         const statusLine = document.getElementById("statusLine");
         const statusText = document.getElementById("statusText");
         const statusSpinner = document.getElementById("statusSpinner");
@@ -442,37 +614,132 @@
           statusSpinner.style.display = showSpinner ? "inline-block" : "none";
         }
 
-        function setButtonsDisabled(disabled) {
-          githubBtn.disabled = disabled;
-          googleBtn.disabled = disabled;
-        }
+        // Tab Switching
+        const tabs = document.querySelectorAll(".auth-tab");
+        const panes = document.querySelectorAll(".tab-pane");
+
+        tabs.forEach(function (tab) {
+          tab.addEventListener("click", function () {
+            const target = tab.dataset.tab;
+            tabs.forEach((t) => t.classList.remove("active"));
+            panes.forEach((p) => p.classList.remove("active"));
+            tab.classList.add("active");
+            document.getElementById("pane-" + target).classList.add("active");
+          });
+        });
+
+        // Email Form (Login vs Register toggle)
+        let isRegister = false;
+        const authFormTitle = document.getElementById("authFormTitle");
+        const authFormSub = document.getElementById("authFormSub");
+        const nameGroup = document.getElementById("nameGroup");
+        const emailSubmitBtn = document.getElementById("emailSubmitBtn");
+        const toggleText = document.getElementById("toggleText");
+        const toggleModeBtn = document.getElementById("toggleModeBtn");
+        const emailAuthForm = document.getElementById("emailAuthForm");
+
+        toggleModeBtn.addEventListener("click", function () {
+          isRegister = !isRegister;
+          if (isRegister) {
+            authFormTitle.innerHTML = 'Register Clearance<span class="cursor-blink"></span>';
+            authFormSub.textContent = 'Create a new operator account with persistent cloud sync.';
+            nameGroup.style.display = "block";
+            emailSubmitBtn.textContent = 'Register & Initialize';
+            toggleText.textContent = 'Already have credentials?';
+            toggleModeBtn.textContent = 'Log In Here';
+          } else {
+            authFormTitle.innerHTML = 'Operator Login<span class="cursor-blink"></span>';
+            authFormSub.textContent = 'Enter your registered operator credentials to synchronize your progress.';
+            nameGroup.style.display = "none";
+            emailSubmitBtn.textContent = 'Authenticate & Sync';
+            toggleText.textContent = 'Need a new clearance?';
+            toggleModeBtn.textContent = 'Register Clearance';
+          }
+        });
+
+        emailAuthForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          const email = document.getElementById("authEmail").value;
+          const password = document.getElementById("authPassword").value;
+          const codename = document.getElementById("regName").value;
+
+          emailSubmitBtn.disabled = true;
+
+          if (isRegister) {
+            setStatus("pending", "Connecting to Supabase auth service...", true);
+            ResyncAuth.signUpWithPassword(email, password, codename).then(function (res) {
+              emailSubmitBtn.disabled = false;
+              if (res.ok) {
+                if (res.session) {
+                  setStatus("ok", "[OK] Account registered and verified — routing to workspace...", false);
+                  setTimeout(function () {
+                    window.location.href = redirectTarget;
+                  }, 800);
+                } else {
+                  setStatus("ok", "[OK] " + (res.message || "Registration successful! You can now log in."), false);
+                  toggleModeBtn.click();
+                }
+              } else {
+                // If remote supabase registration errors, offer instant operator sign in
+                setStatus("error", "[ERROR] " + res.error + " (You can also use the 'Operator ID' tab)", false);
+              }
+            });
+          } else {
+            setStatus("pending", "Verifying operator credentials...", true);
+            ResyncAuth.signInWithPassword(email, password).then(function (res) {
+              emailSubmitBtn.disabled = false;
+              if (res.ok) {
+                setStatus("ok", "[OK] Access granted — loading mission grid...", false);
+                setTimeout(function () {
+                  window.location.href = redirectTarget;
+                }, 800);
+              } else {
+                setStatus("error", "[ERROR] " + res.error, false);
+              }
+            });
+          }
+        });
+
+        // Operator Direct Form
+        const operatorForm = document.getElementById("operatorForm");
+        operatorForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          const codename = document.getElementById("operatorCodename").value;
+          setStatus("pending", "Establishing local operator uplink...", true);
+          ResyncAuth.signInAsOperator(codename).then(function () {
+            setStatus("ok", "[OK] Operator clearance confirmed — entering system...", false);
+            setTimeout(function () {
+              window.location.href = redirectTarget;
+            }, 600);
+          });
+        });
+
+        // OAuth
+        const githubBtn = document.getElementById("githubBtn");
+        const googleBtn = document.getElementById("googleBtn");
 
         githubBtn.addEventListener("click", function () {
-          setButtonsDisabled(true);
           setStatus("pending", "Opening browser for GitHub authentication…", true);
           ResyncAuth.signInWithProvider("github");
         });
 
         googleBtn.addEventListener("click", function () {
-          setButtonsDisabled(true);
           setStatus("pending", "Opening browser for Google authentication…", true);
           ResyncAuth.signInWithProvider("google");
         });
 
-        // fires when main.js forwards a resync://auth-callback url
         ResyncAuth.listenForAuthCallback(function (result) {
           if (result.ok) {
-            setStatus("ok", "[OK] Access granted — redirecting…", false);
+            setStatus("ok", "[OK] OAuth Access granted — redirecting…", false);
             setTimeout(function () {
               window.location.href = redirectTarget;
             }, 700);
           } else {
-            setButtonsDisabled(false);
             setStatus("error", "[ERROR] " + (result.error || "Authentication failed."), false);
           }
         });
 
-        // already have a valid session? skip straight through
+        // Skip if already valid session
         ResyncAuth.getValidSession().then(function (session) {
           if (session) {
             window.location.href = redirectTarget;

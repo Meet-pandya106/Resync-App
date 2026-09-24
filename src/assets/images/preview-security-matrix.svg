@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg-grad-3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090d12" />
+      <stop offset="100%" stop-color="#040608" />
+    </linearGradient>
+    <linearGradient id="meter-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8bff9a" />
+      <stop offset="50%" stop-color="#f4d900" />
+      <stop offset="100%" stop-color="#ff2e6c" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="800" height="500" fill="url(#bg-grad-3)" />
+
+  <!-- Grid overlay -->
+  <g stroke="#28f0d8" stroke-opacity="0.05" stroke-width="1">
+    <line x1="0" y1="50" x2="800" y2="50" /><line x1="0" y1="100" x2="800" y2="100" /><line x1="0" y1="150" x2="800" y2="150" />
+    <line x1="0" y1="200" x2="800" y2="200" /><line x1="0" y1="250" x2="800" y2="250" /><line x1="0" y1="300" x2="800" y2="300" />
+    <line x1="0" y1="350" x2="800" y2="350" /><line x1="0" y1="400" x2="800" y2="400" /><line x1="0" y1="450" x2="800" y2="450" />
+    <line x1="100" y1="0" x2="100" y2="500" /><line x1="200" y1="0" x2="200" y2="500" /><line x1="300" y1="0" x2="300" y2="500" />
+    <line x1="400" y1="0" x2="400" y2="500" /><line x1="500" y1="0" x2="500" y2="500" /><line x1="600" y1="0" x2="600" y2="500" /><line x1="700" y1="0" x2="700" y2="500" />
+  </g>
+
+  <!-- Main Security HUD Card -->
+  <g transform="translate(60, 50)">
+    <rect width="680" height="400" rx="8" fill="#0d1117" stroke="#28f0d8" stroke-width="1.5" />
+    <rect width="680" height="34" rx="8" fill="#161b22" />
+    <circle cx="16" cy="17" r="5" fill="#ff2e6c" />
+    <circle cx="32" cy="17" r="5" fill="#f4d900" />
+    <circle cx="48" cy="17" r="5" fill="#8bff9a" />
+    <text x="70" y="22" fill="#28f0d8" font-family="'Share Tech Mono', monospace" font-size="12">SECURITY SCANNER // LIVE EXPLOIT RATE CALCULATOR</text>
+
+    <!-- Exploit Meter Container -->
+    <g transform="translate(30, 60)">
+      <text x="0" y="0" fill="#f4d900" font-family="'Orbitron', sans-serif" font-size="14" font-weight="bold">CODEBASE VULNERABILITY EXPOSURE</text>
+      <text x="500" y="0" fill="#ff2e6c" font-family="'Orbitron', sans-serif" font-size="18" font-weight="bold">18.5% [SAFE]</text>
+
+      <!-- Bar -->
+      <rect x="0" y="15" width="620" height="14" rx="3" fill="#1f242c" />
+      <rect x="0" y="15" width="115" height="14" rx="3" fill="#8bff9a" />
+      <rect x="115" y="15" width="3" height="14" fill="#ffffff" />
+
+      <text x="0" y="45" fill="#8a7d10" font-family="'Share Tech Mono', monospace" font-size="10">0% HARDENED</text>
+      <text x="280" y="45" fill="#8a7d10" font-family="'Share Tech Mono', monospace" font-size="10">50% ELEVATED</text>
+      <text x="540" y="45" fill="#8a7d10" font-family="'Share Tech Mono', monospace" font-size="10">100% CRITICAL</text>
+    </g>
+
+    <!-- Threat Analysis Warning Blocks -->
+    <g transform="translate(30, 140)">
+      <!-- Threat 1: Fixed -->
+      <rect x="0" y="0" width="620" height="55" rx="4" fill="#132418" stroke="#8bff9a" stroke-width="1" />
+      <text x="16" y="24" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="12" font-weight="bold">[PASS] BOUNDS INTEGRITY VERIFIED</text>
+      <text x="16" y="42" fill="#c9e8cd" font-family="'Share Tech Mono', monospace" font-size="10">Ring buffer indexing sanitized with modulo arithmetic (j &lt; n - i - 1).</text>
+
+      <!-- Threat 2: Warning -->
+      <rect x="0" y="68" width="620" height="55" rx="4" fill="#262114" stroke="#f4d900" stroke-width="1" />
+      <text x="16" y="92" fill="#f4d900" font-family="'Share Tech Mono', monospace" font-size="12" font-weight="bold">[WARNING] TIMING ATTACK VULNERABILITY</text>
+      <text x="16" y="110" fill="#e2d4a7" font-family="'Share Tech Mono', monospace" font-size="10">Token signature comparison using standard == operator. Recommend constant_time_compare().</text>
+
+      <!-- Threat 3: Critical Threat Fixed -->
+      <rect x="0" y="136" width="620" height="55" rx="4" fill="#241319" stroke="#ff2e6c" stroke-width="1" />
+      <text x="16" y="160" fill="#ff2e6c" font-family="'Share Tech Mono', monospace" font-size="12" font-weight="bold">[SCAN] MEMORY OVERFLOW HAZARD DETECTED</text>
+      <text x="16" y="178" fill="#e8c2cc" font-family="'Share Tech Mono', monospace" font-size="10">Unchecked pointer arithmetic in c-packet-parser. Memory safety rules active.</text>
+    </g>
+
+    <!-- Exploit Resistance Grade -->
+    <g transform="translate(480, 345)">
+      <text x="0" y="0" fill="#28f0d8" font-family="'Orbitron', sans-serif" font-size="11">SECURITY GRADE:</text>
+      <text x="110" y="2" fill="#8bff9a" font-family="'Orbitron', sans-serif" font-size="16" font-weight="bold">A+ [HARDENED]</text>
+    </g>
+  </g>
+</svg>

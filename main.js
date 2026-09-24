@@ -40,10 +40,10 @@ function createWindow() {
     },
   });
 
-  mainWindow.loadFile(path.join(__dirname, "src", "init.html"));
+  mainWindow.loadFile(path.join(__dirname, "src", "index.html"));
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith("http")) {
+    if (url.startsWith("http")) { 
       shell.openExternal(url);
       return { action: "deny" };
     }

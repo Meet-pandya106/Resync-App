@@ -1,16 +1,20 @@
 /*
- * Re-Sync — Scenario workspace controller
- * Handles: node graph rendering, drag/pan/zoom (Obsidian-style),
- * custom code editor with syntax highlighting, validation, progress.
+ * Re-Sync — Scenario Workspace Controller
+ * Features:
+ * - Tree / DAG Graph Rendering & Drag/Pan/Zoom
+ * - Real-time Dependency Failure Propagation & Cascade Resync
+ * - Dynamic Behavioral Test Runner
+ * - Live Security Threat Scanner & Exploit Rate Calculator (HUD)
+ * - Epic Game Finish Screen with Security Grading
  */
 (function () {
   "use strict";
 
-  // ---------------- setup ----------------
+  // ---------------- Setup ----------------
 
   const params = new URLSearchParams(window.location.search);
-  const scenarioKey = params.get("id") || "c";
-  const scenario = window.ResyncScenarios[scenarioKey];
+  const scenarioKey = params.get("id") || "python";
+  const scenario = window.ResyncScenarios[scenarioKey] || window.ResyncScenarios["python"];
 
   if (!scenario) {
     document.body.innerHTML =
@@ -20,7 +24,13 @@
     return;
   }
 
-  const PROGRESS_KEY = "resync_progress_" + scenarioKey;
+  const PROGRESS_KEY = "resync_progress_v2_" + scenario.key;
+  const POSITIONS_KEY = "resync_positions_v2_" + scenario.key;
+  const START_TIME_KEY = "resync_starttime_" + scenario.key;
+
+  if (!sessionStorage.getItem(START_TIME_KEY)) {
+    sessionStorage.setItem(START_TIME_KEY, String(Date.now()));
+  }
 
   function loadProgress() {
     try {
@@ -30,14 +40,17 @@
       return {};
     }
   }
-  function saveProgress(progress) {
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+
+  function saveProgress(prog) {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(prog));
+    // Also sync to remote Supabase user data if connected
+    if (window.ResyncAuth && window.ResyncAuth.saveUserData) {
+      window.ResyncAuth.saveUserData(PROGRESS_KEY, prog);
+    }
   }
 
-  let progress = loadProgress(); // { [nodeId]: { completed: bool, code: string } }
+  let progress = loadProgress(); // { [nodeId]: { status: "SYNCED"|"FAILED"|"UNSYNC", code: string, exploitRate: number } }
 
-  // node positions (draggable, persisted separately from completion state)
-  const POSITIONS_KEY = "resync_positions_" + scenarioKey;
   function loadPositions() {
     try {
       const raw = localStorage.getItem(POSITIONS_KEY);
@@ -46,14 +59,17 @@
       return {};
     }
   }
+
   function savePositions(pos) {
     localStorage.setItem(POSITIONS_KEY, JSON.stringify(pos));
   }
+
   let positions = loadPositions();
 
-  // ---------------- DOM refs ----------------
+  // ---------------- DOM References ----------------
 
   const scenarioTitle = document.getElementById("scenarioTitle");
+  const syncPercentText = document.getElementById("syncPercentText");
   const progressTrack = document.getElementById("progressTrack");
   const canvasWrap = document.getElementById("canvasWrap");
   const canvasInner = document.getElementById("canvasInner");
@@ -66,9 +82,15 @@
 
   const editorPanel = document.getElementById("editorPanel");
   const editorTag = document.getElementById("editorTag");
+  const editorDeps = document.getElementById("editorDeps");
   const editorTitle = document.getElementById("editorTitle");
   const editorPrompt = document.getElementById("editorPrompt");
   const editorClose = document.getElementById("editorClose");
+
+  const exploitRateBadge = document.getElementById("exploitRateBadge");
+  const exploitBarFill = document.getElementById("exploitBarFill");
+  const threatList = document.getElementById("threatList");
+
   const gutter = document.getElementById("gutter");
   const codeHighlight = document.getElementById("codeHighlight");
   const codeInput = document.getElementById("codeInput");
@@ -78,49 +100,115 @@
   const resultTag = document.getElementById("resultTag");
   const consoleOut = document.getElementById("consoleOut");
   const toast = document.getElementById("toast");
+
   const completeOverlay = document.getElementById("completeOverlay");
   const completeText = document.getElementById("completeText");
+  const victoryGrade = document.getElementById("victoryGrade");
+  const statNodesSynced = document.getElementById("statNodesSynced");
+  const statSecurityScore = document.getElementById("statSecurityScore");
+  const statTimeElapsed = document.getElementById("statTimeElapsed");
   const backToMenuBtn = document.getElementById("backToMenuBtn");
+  const reviewNetworkBtn = document.getElementById("reviewNetworkBtn");
 
-  scenarioTitle.textContent = "// " + scenario.name + " — " + scenario.tagline;
+  scenarioTitle.innerHTML = `// <span>${scenario.name}</span> — ${scenario.tagline}`;
 
-  // ---------------- progress helpers ----------------
+  // ---------------- Dependency & Propagation State Machine ----------------
 
-  function isCompleted(nodeId) {
-    return !!(progress[nodeId] && progress[nodeId].completed);
+  const nodeMap = {};
+  scenario.nodes.forEach((n) => {
+    nodeMap[n.id] = n;
+  });
+
+  // Calculate the current live state of every node
+  function getNodeState(nodeId) {
+    const node = nodeMap[nodeId];
+    if (!node) return "LOCKED";
+
+    const nodeProg = progress[nodeId];
+
+    // Check upstream dependencies
+    if (node.dependencies && node.dependencies.length > 0) {
+      for (let i = 0; i < node.dependencies.length; i++) {
+        const depId = node.dependencies[i];
+        const depState = getNodeState(depId);
+
+        if (depState === "FAILED" || depState === "UNSYNC") {
+          return "UNSYNC";
+        }
+        if (depState !== "SYNCED") {
+          return "LOCKED";
+        }
+      }
+    }
+
+    // If all dependencies are SYNCED
+    if (nodeProg && nodeProg.status === "SYNCED") {
+      return "SYNCED";
+    }
+    if (nodeProg && nodeProg.status === "FAILED") {
+      return "FAILED";
+    }
+    return "READY";
   }
 
-  function isUnlocked(node) {
-    if (node.index === 0) return true;
-    const prev = scenario.nodes[node.index - 1];
-    return isCompleted(prev.id);
+  // Get all downstream descendants of a node (recursive)
+  function getDescendantIds(nodeId) {
+    const descendants = [];
+    const queue = [nodeId];
+    const visited = new Set();
+
+    while (queue.length > 0) {
+      const current = queue.shift();
+      const node = nodeMap[current];
+      if (node && node.children) {
+        node.children.forEach((childId) => {
+          if (!visited.has(childId)) {
+            visited.add(childId);
+            descendants.push(childId);
+            queue.push(childId);
+          }
+        });
+      }
+    }
+    return descendants;
   }
 
-  // ---------------- header progress pips ----------------
+  // ---------------- Header Progress & Sync Status ----------------
 
-  function renderProgressTrack() {
+  function updateSyncMetrics() {
+    let syncedCount = 0;
+    scenario.nodes.forEach((n) => {
+      if (getNodeState(n.id) === "SYNCED") syncedCount++;
+    });
+
+    const percent = Math.round((syncedCount / scenario.nodes.length) * 100);
+    syncPercentText.textContent = percent + "%";
+    syncPercentText.style.color =
+      percent === 100 ? "var(--green)" : percent > 50 ? "var(--cyan)" : "var(--yellow)";
+
     progressTrack.innerHTML = scenario.nodes
-      .map(function (n) {
+      .map((n) => {
+        const state = getNodeState(n.id);
         let cls = "progress-pip";
-        if (isCompleted(n.id)) cls += " done";
+        if (state === "SYNCED") cls += " done";
+        else if (state === "FAILED") cls += " failed";
         else if (activeNodeId === n.id) cls += " current";
-        return '<div class="' + cls + '"></div>';
+        return `<div class="${cls}" title="${n.name}: ${state}"></div>`;
       })
       .join("");
   }
 
-  // ---------------- canvas pan/zoom state ----------------
+  // ---------------- Canvas Pan/Zoom Controls ----------------
 
   let scale = 1;
   let panX = 60;
-  let panY = 40;
+  let panY = 50;
   let isPanning = false;
   let panStart = { x: 0, y: 0 };
   let panOrigin = { x: 0, y: 0 };
 
   function applyTransform() {
-    canvasInner.style.transform =
-      "translate(" + panX + "px, " + panY + "px) scale(" + scale + ")";
+    canvasInner.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
   }
 
   canvasWrap.addEventListener("mousedown", function (e) {
@@ -163,22 +251,22 @@
     { passive: false },
   );
 
-  zoomIn.addEventListener("click", function () {
+  zoomIn.addEventListener("click", () => {
     scale = Math.min(1.6, scale + 0.15);
     applyTransform();
   });
-  zoomOut.addEventListener("click", function () {
+  zoomOut.addEventListener("click", () => {
     scale = Math.max(0.5, scale - 0.15);
     applyTransform();
   });
-  zoomReset.addEventListener("click", function () {
+  zoomReset.addEventListener("click", () => {
     scale = 1;
     panX = 60;
-    panY = 40;
+    panY = 50;
     applyTransform();
   });
 
-  // ---------------- node rendering ----------------
+  // ---------------- Node & Edge Graph Rendering ----------------
 
   let activeNodeId = null;
 
@@ -189,39 +277,38 @@
   function renderNodes() {
     nodeLayer.innerHTML = "";
 
-    scenario.nodes.forEach(function (node) {
+    scenario.nodes.forEach((node) => {
       const pos = nodePos(node);
-      const unlocked = isUnlocked(node);
-      const completed = isCompleted(node.id);
+      const state = getNodeState(node.id);
 
       const el = document.createElement("div");
-      let cls = "node";
-      if (!unlocked) cls += " locked";
-      else cls += " unlocked";
-      if (completed) cls += " completed";
+      let cls = "node " + state.toLowerCase();
       if (activeNodeId === node.id) cls += " active-node";
       el.className = cls;
       el.style.left = pos.x + "px";
       el.style.top = pos.y + "px";
       el.dataset.nodeId = node.id;
 
-      const statusIcon = completed ? "✓" : unlocked ? "◉" : "🔒";
+      let stateBadgeText = "◉ READY";
+      if (state === "SYNCED") stateBadgeText = "✓ SYNCED";
+      else if (state === "FAILED") stateBadgeText = "✗ FAILED";
+      else if (state === "UNSYNC") stateBadgeText = "⚠ UNSYNC";
+      else if (state === "LOCKED") stateBadgeText = "🔒 LOCKED";
 
-      el.innerHTML =
-        '<div class="node-bar">' +
-        '<span class="tdot"></span><span class="tdot"></span><span class="tdot"></span>' +
-        '<span class="node-status-icon">' +
-        statusIcon +
-        "</span>" +
-        "</div>" +
-        '<div class="node-body">' +
-        '<div class="node-id mono">NODE_0' +
-        (node.index + 1) +
-        "</div>" +
-        '<div class="node-name">' +
-        node.name +
-        "</div>" +
-        "</div>";
+      el.innerHTML = `
+        <div class="node-bar">
+          <span class="tdot"></span><span class="tdot"></span><span class="tdot"></span>
+          <span class="node-state-badge">${stateBadgeText}</span>
+        </div>
+        <div class="node-body">
+          <div class="node-meta-row">
+            <span>NODE_0${node.index + 1}</span>
+            <span>${node.dependencies.length > 0 ? "DEPS: " + node.dependencies.length : "ROOT"}</span>
+          </div>
+          <div class="node-name">${node.name}</div>
+          <div class="node-filename">${node.moduleFile || ""}</div>
+        </div>
+      `;
 
       nodeLayer.appendChild(el);
       makeDraggable(el, node);
@@ -231,50 +318,60 @@
           el.dataset.dragged = "false";
           return;
         }
-        if (!unlocked) {
-          showToast("Node locked — complete the previous node first.", "error");
+        if (state === "LOCKED") {
+          showToast("Node Locked — Complete upstream prerequisite nodes first.", "error");
           return;
+        }
+        if (state === "UNSYNC") {
+          showToast("Node Unsynchronized — Upstream failure detected. Fix ancestors first.", "error");
+          // User can still open to inspect/fix, but alert them
         }
         openEditor(node);
       });
     });
 
     renderEdges();
-    renderProgressTrack();
+    updateSyncMetrics();
   }
 
   function renderEdges() {
     const svgNS = "http://www.w3.org/2000/svg";
     edgeLayer.innerHTML = "";
 
-    for (let i = 0; i < scenario.nodes.length - 1; i++) {
-      const a = scenario.nodes[i];
-      const b = scenario.nodes[i + 1];
-      const posA = nodePos(a);
-      const posB = nodePos(b);
+    scenario.nodes.forEach((a) => {
+      if (!a.children || a.children.length === 0) return;
 
-      const x1 = posA.x + 200;
-      const y1 = posA.y + 34;
-      const x2 = posB.x;
-      const y2 = posB.y + 34;
+      a.children.forEach((childId) => {
+        const b = nodeMap[childId];
+        if (!b) return;
 
-      const midX = (x1 + x2) / 2;
+        const posA = nodePos(a);
+        const posB = nodePos(b);
 
-      const path = document.createElementNS(svgNS, "path");
-      const d =
-        "M " + x1 + " " + y1 + " C " + midX + " " + y1 + ", " + midX + " " + y2 + ", " + x2 + " " + y2;
-      path.setAttribute("d", d);
+        const x1 = posA.x + 215;
+        const y1 = posA.y + 40;
+        const x2 = posB.x;
+        const y2 = posB.y + 40;
 
-      let cls = "edge-line";
-      if (isCompleted(a.id)) cls += " completed";
-      else if (isUnlocked(a)) cls += " unlocked";
-      path.setAttribute("class", cls);
+        const midX = (x1 + x2) / 2;
 
-      edgeLayer.appendChild(path);
-    }
+        const path = document.createElementNS(svgNS, "path");
+        const d = `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
+        path.setAttribute("d", d);
+
+        const stateA = getNodeState(a.id);
+        const stateB = getNodeState(b.id);
+
+        let cls = "edge-line";
+        if (stateA === "SYNCED" && stateB === "SYNCED") cls += " completed";
+        else if (stateA === "FAILED" || stateB === "UNSYNC") cls += " unsync";
+        else if (stateA === "SYNCED" && stateB === "READY") cls += " ready";
+        path.setAttribute("class", cls);
+
+        edgeLayer.appendChild(path);
+      });
+    });
   }
-
-  // ---------------- node dragging ----------------
 
   function makeDraggable(el, node) {
     el.addEventListener("mousedown", function (e) {
@@ -289,8 +386,8 @@
         if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
           el.dataset.dragged = "true";
         }
-        const newX = startPos.x + dx;
-        const newY = startPos.y + dy;
+        const newX = Math.round(startPos.x + dx);
+        const newY = Math.round(startPos.y + dy);
         positions[node.id] = { x: newX, y: newY };
         el.style.left = newX + "px";
         el.style.top = newY + "px";
@@ -310,15 +407,15 @@
     });
   }
 
-  // ---------------- syntax highlighting (lightweight) ----------------
+  // ---------------- Syntax Highlighting ----------------
 
   const KEYWORDS = {
-    c: ["int", "float", "double", "char", "void", "if", "else", "while", "for", "return", "struct", "const", "unsigned", "long", "short", "static", "break", "continue", "sizeof"],
-    python: ["def", "return", "if", "else", "elif", "while", "for", "in", "import", "from", "pass", "class", "try", "except", "with", "as", "None", "True", "False", "and", "or", "not", "print"],
+    c: ["int", "float", "double", "char", "void", "if", "else", "while", "for", "return", "struct", "const", "unsigned", "long", "short", "static", "break", "continue", "sizeof", "uint8_t", "uint16_t", "uint32_t", "uint64_t", "bool", "true", "false", "#define", "#include"],
+    python: ["def", "return", "if", "else", "elif", "while", "for", "in", "import", "from", "pass", "class", "try", "except", "with", "as", "None", "True", "False", "and", "or", "not", "isinstance", "len", "sum", "sorted", "self", "lambda", "zip"],
   };
 
   function escapeHtml(str) {
-    return str
+    return String(str)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
@@ -350,14 +447,14 @@
             continue;
           }
 
-          const numMatch = rest.match(/^\b\d+\b/);
+          const numMatch = rest.match(/^0x[0-9a-fA-F]+|\b\d+(\.\d+)?\b/);
           if (numMatch) {
             out += '<span class="tok-num">' + numMatch[0] + "</span>";
             i += numMatch[0].length;
             continue;
           }
 
-          const wordMatch = rest.match(/^[A-Za-z_]\w*/);
+          const wordMatch = rest.match(/^[A-Za-z_#]\w*/);
           if (wordMatch) {
             const word = wordMatch[0];
             const kws = KEYWORDS[lang] || [];
@@ -388,10 +485,94 @@
     gutter.textContent = out;
   }
 
+  // ---------------- Security Scanner & Exploit Rate Calculator (Real-Time HUD) ----------------
+
+  function analyzeCodeSecurity(node, code) {
+    let threats = [];
+    let exploitRate = node.baseExploitRate || 50;
+
+    if (node.securityChecks && Array.isArray(node.securityChecks)) {
+      node.securityChecks.forEach((check) => {
+        const matches = check.regex.test(code);
+        const isTriggered = check.inverted ? !matches : matches;
+
+        if (isTriggered) {
+          threats.push({
+            threat: check.threat,
+            msg: check.msg,
+          });
+          if (check.threat === "CRITICAL") exploitRate += 20;
+          else if (check.threat === "HIGH") exploitRate += 12;
+          else exploitRate += 6;
+        } else {
+          exploitRate -= 8;
+        }
+      });
+    }
+
+    // Language-specific heuristics
+    if (scenario.language === "c") {
+      if (/strcpy\s*\(|strcat\s*\(|gets\s*\(|sprintf\s*\(/.test(code)) {
+        threats.push({ threat: "CRITICAL", msg: "Unbounded buffer manipulation (CWE-120: Buffer Overflow)" });
+        exploitRate += 25;
+      }
+    } else if (scenario.language === "python") {
+      if (/eval\s*\(|exec\s*\(|os\.system\s*\(/.test(code)) {
+        threats.push({ threat: "CRITICAL", msg: "Arbitrary dynamic code execution (CWE-95: Injection)" });
+        exploitRate += 30;
+      }
+      if (/except\s*:\s*pass|except\s+Exception\s*:\s*pass/.test(code)) {
+        threats.push({ threat: "MEDIUM", msg: "Silent exception suppression masking failures" });
+        exploitRate += 10;
+      }
+    }
+
+    exploitRate = Math.max(0, Math.min(100, Math.round(exploitRate)));
+    return { threats, exploitRate };
+  }
+
+  function updateSecurityHUD(node, code) {
+    const { threats, exploitRate } = analyzeCodeSecurity(node, code);
+
+    // Update Exploit Meter Bar & Badge
+    exploitBarFill.style.width = exploitRate + "%";
+
+    let color = "var(--green)";
+    let label = "LOW EXPOSURE";
+    if (exploitRate > 70) {
+      color = "var(--magenta)";
+      label = "CRITICAL VULNERABILITY";
+    } else if (exploitRate > 40) {
+      color = "var(--orange)";
+      label = "ELEVATED RISK";
+    } else if (exploitRate > 15) {
+      color = "var(--yellow)";
+      label = "MODERATE RISK";
+    }
+
+    exploitBarFill.style.backgroundColor = color;
+    exploitRateBadge.style.color = color;
+    exploitRateBadge.textContent = `EXPLOIT RISK: ${exploitRate}% [${label}]`;
+
+    // Render Threat Warnings
+    if (threats.length === 0) {
+      threatList.innerHTML = `<div class="threat-item secure">✦ Hardened code verified. Zero active vulnerability patterns detected.</div>`;
+    } else {
+      threatList.innerHTML = threats
+        .map(
+          (t) =>
+            `<div class="threat-item ${t.threat === "MEDIUM" ? "warning" : ""}">! [${t.threat}] ${escapeHtml(t.msg)}</div>`,
+        )
+        .join("");
+    }
+  }
+
   function syncEditor() {
+    if (!currentNode) return;
     const code = codeInput.value;
     codeHighlight.innerHTML = highlight(code, scenario.language) + "\n";
     updateGutter(code);
+    updateSecurityHUD(currentNode, code);
   }
 
   codeInput.addEventListener("input", syncEditor);
@@ -413,7 +594,7 @@
     }
   });
 
-  // ---------------- editor open/close ----------------
+  // ---------------- Editor Open / Close ----------------
 
   let currentNode = null;
 
@@ -421,8 +602,9 @@
     currentNode = node;
     activeNodeId = node.id;
 
-    editorTag.textContent = "// NODE_0" + (node.index + 1) + " — " + scenario.name;
-    editorTitle.textContent = node.name;
+    editorTag.textContent = `// NODE_0${node.index + 1} — ${scenario.name}`;
+    editorDeps.textContent = node.dependencies.length > 0 ? "DEPS: [" + node.dependencies.join(", ") + "]" : "ROOT MODULE";
+    editorTitle.textContent = `${node.name} (${node.moduleFile || ""})`;
     editorPrompt.textContent = node.prompt;
 
     const saved = progress[node.id] && progress[node.id].code;
@@ -437,9 +619,7 @@
     editorPanel.classList.add("open");
     renderNodes();
 
-    setTimeout(function () {
-      codeInput.focus();
-    }, 200);
+    setTimeout(() => codeInput.focus(), 200);
   }
 
   function closeEditor() {
@@ -458,101 +638,215 @@
     resultTag.textContent = "";
     resultTag.className = "result-tag";
     consoleOut.className = "console-out";
+    consoleOut.innerHTML = "";
+    showToast("Editor code reset to initial node state.", "ok");
   });
 
-  // ---------------- validation / run ----------------
-
-  function logConsole(lines) {
-    consoleOut.innerHTML = lines
-      .map(function (l) {
-        return '<div class="line ' + l.type + '">' + escapeHtml(l.text) + "</div>";
-      })
-      .join("");
-    consoleOut.className = "console-out show";
-    consoleOut.scrollTop = consoleOut.scrollHeight;
-  }
+  // ---------------- Dynamic Behavioral Test Execution & Verification ----------------
 
   runBtn.addEventListener("click", function () {
     if (!currentNode) return;
     const code = codeInput.value;
+    runBtn.disabled = true;
 
+    const { exploitRate } = analyzeCodeSecurity(currentNode, code);
+
+    // Save current working code & exploit rate
     progress[currentNode.id] = progress[currentNode.id] || {};
     progress[currentNode.id].code = code;
-    saveProgress(progress);
+    progress[currentNode.id].exploitRate = exploitRate;
 
-    logConsole([{ type: "info", text: "$ validating " + currentNode.id + "..." }]);
-
-    const passed = currentNode.validator(code);
+    consoleOut.className = "console-out show";
+    consoleOut.innerHTML = `<div class="mono" style="color: var(--cyan); padding: 4px 0;">$ compiling &amp; executing behavioral test suite for ${currentNode.id}...</div>`;
 
     setTimeout(function () {
-      if (passed) {
-        progress[currentNode.id].completed = true;
+      let testFn = null;
+      try {
+        testFn = currentNode.executor(code);
+      } catch (err) {
+        renderCompileError(err.message || String(err));
+        runBtn.disabled = false;
+        return;
+      }
+
+      // Run each predefined test case dynamically
+      let passedAll = true;
+      const testResults = [];
+
+      currentNode.tests.forEach((t, idx) => {
+        const res = window.ResyncEvaluator.runTest(testFn, t.inputs, t.expected, t.validator);
+        if (!res.passed) passedAll = false;
+        testResults.push({
+          index: idx + 1,
+          name: t.name,
+          inputs: t.inputs,
+          expected: t.expected,
+          actual: res.actual,
+          passed: res.passed,
+          duration: res.duration,
+          error: res.error,
+        });
+      });
+
+      renderTestResults(testResults, passedAll);
+      runBtn.disabled = false;
+
+      if (passedAll) {
+        // Node is verified!
+        progress[currentNode.id].status = "SYNCED";
         saveProgress(progress);
 
         resultTag.className = "result-tag ok";
-        resultTag.textContent = "✓ VALIDATION PASSED";
-        logConsole([
-          { type: "info", text: "$ validating " + currentNode.id + "..." },
-          { type: "ok", text: "[OK] All checks passed — node synchronized." },
-        ]);
+        resultTag.textContent = "✓ BEHAVIOR SYNCHRONIZED";
 
         renderNodes();
 
-        const isLast = currentNode.index === scenario.nodes.length - 1;
+        // Check if entire scenario is complete
+        const allCompleted = scenario.nodes.every((n) => getNodeState(n.id) === "SYNCED");
 
         setTimeout(function () {
-          if (isLast) {
-            showCompletion();
+          if (allCompleted) {
+            showGameFinishScreen();
           } else {
-            const nextNode = scenario.nodes[currentNode.index + 1];
-            showToast("Node complete — " + nextNode.name + " unlocked.", "ok");
-            closeEditor();
+            showToast(`Node ${currentNode.name} synchronized! Downstream branch re-evaluating...`, "ok");
           }
-        }, 900);
+        }, 800);
       } else {
+        // Node failed! Trigger Failure Propagation
+        progress[currentNode.id].status = "FAILED";
+        saveProgress(progress);
+
         resultTag.className = "result-tag error";
-        resultTag.textContent = "✗ VALIDATION FAILED";
-        logConsole([
-          { type: "info", text: "$ validating " + currentNode.id + "..." },
-          { type: "error", text: "[ERROR] Required logic missing or incorrect." },
-          { type: "error", text: "hint: " + currentNode.hint },
-        ]);
+        resultTag.textContent = "✗ VERIFICATION FAILED";
+
+        // Propagate failure to all downstream descendants
+        const descendants = getDescendantIds(currentNode.id);
+        descendants.forEach((dId) => {
+          if (progress[dId] && progress[dId].status === "SYNCED") {
+            progress[dId].status = "UNSYNC";
+          }
+        });
+        saveProgress(progress);
+
+        renderNodes();
+        showToast(`Verification Failed! ${descendants.length} dependent nodes unsynchronized.`, "error");
       }
-    }, 400);
+    }, 350);
   });
 
-  // ---------------- toast ----------------
+  function renderCompileError(err) {
+    consoleOut.innerHTML = `
+      <div class="test-case-row fail">
+        <div class="test-case-header">
+          <span class="fail-text">✗ EXECUTION RUNTIME ERROR</span>
+        </div>
+        <div class="test-case-detail" style="color: var(--magenta);">${escapeHtml(err)}</div>
+      </div>
+    `;
+    resultTag.className = "result-tag error";
+    resultTag.textContent = "✗ RUNTIME ERROR";
+  }
+
+  function renderTestResults(results, passedAll) {
+    const total = results.length;
+    const passedCount = results.filter((r) => r.passed).length;
+
+    let html = `
+      <div class="mono" style="margin-bottom: 8px; color: ${passedAll ? "var(--green)" : "var(--magenta)"};">
+        [SUITE RESULT] ${passedCount} / ${total} TESTS PASSED (${Math.round((passedCount / total) * 100)}%)
+      </div>
+    `;
+
+    results.forEach((r) => {
+      html += `
+        <div class="test-case-row ${r.passed ? "pass" : "fail"}">
+          <div class="test-case-header">
+            <span>TEST ${r.index}: ${escapeHtml(r.name)}</span>
+            <span class="${r.passed ? "pass-text" : "fail-text"}">${r.passed ? "✓ PASSED" : "✗ FAILED"} (${r.duration}ms)</span>
+          </div>
+          <div class="test-case-detail">
+            Input: ${escapeHtml(JSON.stringify(r.inputs))} | Expected: ${escapeHtml(JSON.stringify(r.expected))} | Actual: ${escapeHtml(JSON.stringify(r.actual))}
+            ${r.error ? `<br><span style="color:var(--magenta);">Error: ${escapeHtml(r.error)}</span>` : ""}
+          </div>
+        </div>
+      `;
+    });
+
+    consoleOut.innerHTML = html;
+    consoleOut.scrollTop = consoleOut.scrollHeight;
+  }
+
+  // ---------------- Toast Notifications ----------------
 
   let toastTimer = null;
   function showToast(text, type) {
     toast.textContent = text;
-    toast.style.borderColor = type === "error" ? "var(--magenta)" : "#8bff9a";
-    toast.style.color = type === "error" ? "var(--magenta)" : "#8bff9a";
+    toast.style.borderColor = type === "error" ? "var(--magenta)" : "var(--green)";
+    toast.style.color = type === "error" ? "var(--magenta)" : "var(--green)";
     toast.className = "toast show";
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () {
+    toastTimer = setTimeout(() => {
       toast.className = "toast";
-    }, 2600);
+    }, 2800);
   }
 
-  // ---------------- completion ----------------
+  // ---------------- Game Finish Screen ----------------
 
-  function showCompletion() {
-    completeText.textContent =
-      "All " + scenario.nodes.length + " nodes repaired. The " + scenario.name +
-      " codebase is fully re-synced.";
+  function showGameFinishScreen() {
+    const startTime = parseInt(sessionStorage.getItem(START_TIME_KEY) || String(Date.now()), 10);
+    const elapsedSeconds = Math.max(1, Math.floor((Date.now() - startTime) / 1000));
+    const mins = Math.floor(elapsedSeconds / 60);
+    const secs = elapsedSeconds % 60;
+    const timeFormatted = (mins < 10 ? "0" : "") + mins + ":" + (secs < 10 ? "0" : "") + secs;
+
+    // Calculate average exploit rate across all nodes
+    let totalExploit = 0;
+    scenario.nodes.forEach((n) => {
+      const p = progress[n.id];
+      totalExploit += (p && p.exploitRate) || 15;
+    });
+    const avgExploit = Math.round(totalExploit / scenario.nodes.length);
+    const securityScore = Math.max(0, 100 - avgExploit);
+
+    let grade = "S-TIER ARCHITECT [100% HARDENED]";
+    if (securityScore < 80) grade = "A-TIER SENIOR OPERATOR [HARDENED]";
+    if (securityScore < 60) grade = "B-TIER SPECIALIST [MODERATE RESISTANCE]";
+    if (securityScore < 40) grade = "C-TIER OPERATOR [BASIC RESYNC]";
+
+    statNodesSynced.textContent = `${scenario.nodes.length} / ${scenario.nodes.length}`;
+    statSecurityScore.textContent = securityScore + "%";
+    statTimeElapsed.textContent = timeFormatted;
+    victoryGrade.textContent = grade;
+
+    completeText.textContent = `All ${scenario.nodes.length} interconnected nodes in the ${scenario.name} codebase are fully synchronized and resilient against intrusion.`;
+
     completeOverlay.className = "complete-overlay show";
+
+    // Save final completion status to DB
+    if (window.ResyncAuth && window.ResyncAuth.saveUserData) {
+      window.ResyncAuth.saveUserData("completed_" + scenario.key, {
+        completed: true,
+        securityScore: securityScore,
+        timeFormatted: timeFormatted,
+        completedAt: new Date().toISOString(),
+      });
+    }
   }
 
-  backToMenuBtn.addEventListener("click", function () {
+  backToMenuBtn.addEventListener("click", () => {
     window.location.href = "menu.html";
   });
 
-  exitBtn.addEventListener("click", function () {
+  reviewNetworkBtn.addEventListener("click", () => {
+    completeOverlay.className = "complete-overlay";
+    closeEditor();
+  });
+
+  exitBtn.addEventListener("click", () => {
     window.location.href = "menu.html";
   });
 
-  // ---------------- init ----------------
+  // ---------------- Initialize ----------------
 
   applyTransform();
   renderNodes();

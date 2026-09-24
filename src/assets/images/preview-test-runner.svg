@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg-grad-4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0a0f12" />
+      <stop offset="100%" stop-color="#05080a" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="800" height="500" fill="url(#bg-grad-4)" />
+
+  <!-- Grid overlay -->
+  <g stroke="#f4d900" stroke-opacity="0.04" stroke-width="1">
+    <line x1="0" y1="50" x2="800" y2="50" /><line x1="0" y1="100" x2="800" y2="100" /><line x1="0" y1="150" x2="800" y2="150" />
+    <line x1="0" y1="200" x2="800" y2="200" /><line x1="0" y1="250" x2="800" y2="250" /><line x1="0" y1="300" x2="800" y2="300" />
+    <line x1="0" y1="350" x2="800" y2="350" /><line x1="0" y1="400" x2="800" y2="400" />
+    <line x1="100" y1="0" x2="100" y2="500" /><line x1="200" y1="0" x2="200" y2="500" /><line x1="300" y1="0" x2="300" y2="500" />
+    <line x1="400" y1="0" x2="400" y2="500" /><line x1="500" y1="0" x2="500" y2="500" /><line x1="600" y1="0" x2="600" y2="500" /><line x1="700" y1="0" x2="700" y2="500" />
+  </g>
+
+  <!-- Code Editor & Test Console Mockup -->
+  <g transform="translate(60, 40)">
+    <!-- Main Window Container -->
+    <rect width="680" height="420" rx="8" fill="#10141a" stroke="#f4d900" stroke-width="1.5" />
+    <rect width="680" height="34" rx="8" fill="#19202a" />
+    <text x="20" y="22" fill="#f4d900" font-family="'Share Tech Mono', monospace" font-size="12">DYNAMIC TEST HARNESS // BEHAVIORAL VERIFIER</text>
+
+    <!-- Split Left: Code Editor -->
+    <g transform="translate(15, 45)">
+      <rect width="320" height="355" rx="4" fill="#090c10" stroke="#253040" stroke-width="1" />
+      <text x="14" y="24" fill="#28f0d8" font-family="'Share Tech Mono', monospace" font-size="11"># Autonomous Behavioral Solver</text>
+      <text x="14" y="44" fill="#f4d900" font-family="'Share Tech Mono', monospace" font-size="11">def <tspan fill="#ffffff">validate_payload</tspan>(data):</text>
+      <text x="30" y="64" fill="#a89f78" font-family="'Share Tech Mono', monospace" font-size="11">if not isinstance(data, dict):</text>
+      <text x="46" y="84" fill="#ff2e6c" font-family="'Share Tech Mono', monospace" font-size="11">return False, "INVALID_SCHEMA"</text>
+      <text x="30" y="104" fill="#a89f78" font-family="'Share Tech Mono', monospace" font-size="11">ts = data.get("timestamp", 0)</text>
+      <text x="30" y="124" fill="#a89f78" font-family="'Share Tech Mono', monospace" font-size="11">if time.now() - ts &gt; 300:</text>
+      <text x="46" y="144" fill="#ff2e6c" font-family="'Share Tech Mono', monospace" font-size="11">return False, "EXPIRED"</text>
+      <text x="30" y="164" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="11">return True, "SYNCHRONIZED"</text>
+
+      <rect x="14" y="305" width="130" height="34" rx="3" fill="#f4d900" />
+      <text x="28" y="327" fill="#000000" font-family="'Orbitron', sans-serif" font-size="10" font-weight="bold">RUN TESTS ▶</text>
+    </g>
+
+    <!-- Split Right: Test Execution Results -->
+    <g transform="translate(345, 45)">
+      <rect width="320" height="355" rx="4" fill="#0c1117" stroke="#253040" stroke-width="1" />
+      <text x="15" y="25" fill="#28f0d8" font-family="'Share Tech Mono', monospace" font-size="11">[TEST SUITE] 4 / 4 PASSED (100%)</text>
+
+      <!-- Test 1 -->
+      <g transform="translate(15, 40)">
+        <rect width="290" height="60" rx="4" fill="#132418" stroke="#8bff9a" stroke-width="1" />
+        <text x="10" y="20" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="11">✓ TEST 1: Valid Normal Payload</text>
+        <text x="10" y="36" fill="#8a7d10" font-family="'Share Tech Mono', monospace" font-size="9">Input: {"id": "X01", "ts": 170000}</text>
+        <text x="10" y="50" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="9">Expected: (True, "SYNCHRONIZED") → MATCH</text>
+      </g>
+
+      <!-- Test 2 -->
+      <g transform="translate(15, 110)">
+        <rect width="290" height="60" rx="4" fill="#132418" stroke="#8bff9a" stroke-width="1" />
+        <text x="10" y="20" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="11">✓ TEST 2: Expired Timestamp Reject</text>
+        <text x="10" y="36" fill="#8a7d10" font-family="'Share Tech Mono', monospace" font-size="9">Input: {"id": "X02", "ts": 160000}</text>
+        <text x="10" y="50" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="9">Expected: (False, "EXPIRED") → MATCH</text>
+      </g>
+
+      <!-- Test 3 -->
+      <g transform="translate(15, 180)">
+        <rect width="290" height="60" rx="4" fill="#132418" stroke="#8bff9a" stroke-width="1" />
+        <text x="10" y="20" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="11">✓ TEST 3: Edge Case / Malformed Schema</text>
+        <text x="10" y="36" fill="#8a7d10" font-family="'Share Tech Mono', monospace" font-size="9">Input: "corrupted_string"</text>
+        <text x="10" y="50" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="9">Expected: (False, "INVALID_SCHEMA") → MATCH</text>
+      </g>
+
+      <!-- Test 4 -->
+      <g transform="translate(15, 250)">
+        <rect width="290" height="60" rx="4" fill="#132418" stroke="#8bff9a" stroke-width="1" />
+        <text x="10" y="20" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="11">✓ TEST 4: Boundary Threshold (ts = 300s)</text>
+        <text x="10" y="36" fill="#8a7d10" font-family="'Share Tech Mono', monospace" font-size="9">Input: {"id": "X04", "ts": 169700}</text>
+        <text x="10" y="50" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="9">Expected: (True, "SYNCHRONIZED") → MATCH</text>
+      </g>
+
+      <!-- All Synced Banner -->
+      <text x="15" y="335" fill="#8bff9a" font-family="'Orbitron', sans-serif" font-size="11" font-weight="bold">✦ NODE VERIFIED &amp; SYNCHRONIZED ✦</text>
+    </g>
+  </g>
+</svg>

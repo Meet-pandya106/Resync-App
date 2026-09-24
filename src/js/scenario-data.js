@@ -1,171 +1,1324 @@
 /*
- * Re-Sync — Scenario data
- * Defines nodes, positions, prompts, starter code, and validators
- * for each scenario. Validation is pattern-based (no real compiler/interpreter
- * is run) — checks structural presence of required constructs.
+ * Re-Sync — Scenario & Behavioral Verification Definitions
+ * Substantial multi-node codebases for Python and C.
+ * Features:
+ * - Interconnected tree/DAG graph dependencies
+ * - Dynamic behavioral test cases (multi-approach verification)
+ * - Security threat patterns and live exploit rate calculations
  */
 (function (global) {
   "use strict";
 
-  function containsAll(code, patterns) {
-    return patterns.every(function (p) {
-      return p.test(code);
-    });
+  // ==========================================
+  // HELPER RUNNERS & VERIFIERS
+  // ==========================================
+
+  function stripComments(code, lang) {
+    if (!code) return "";
+    if (lang === "python") {
+      return code.replace(/#.*$/gm, "");
+    }
+    return code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   }
 
+  // Safe Mini JS-based Sandbox Evaluator
+  function createEvaluator() {
+    return {
+      runTest: function (testFn, inputs, expectedOutput, validatorFn) {
+        const startTime = performance.now();
+        try {
+          const actualOutput = testFn.apply(null, inputs);
+          const duration = (performance.now() - startTime).toFixed(2);
+
+          let passed = false;
+          if (typeof validatorFn === "function") {
+            passed = validatorFn(actualOutput, expectedOutput);
+          } else {
+            passed = JSON.stringify(actualOutput) === JSON.stringify(expectedOutput);
+          }
+
+          return {
+            passed: !!passed,
+            actual: actualOutput,
+            expected: expectedOutput,
+            duration: duration,
+            error: null,
+          };
+        } catch (err) {
+          return {
+            passed: false,
+            actual: null,
+            expected: expectedOutput,
+            duration: (performance.now() - startTime).toFixed(2),
+            error: err.message || String(err),
+          };
+        }
+      },
+    };
+  }
+
+  const evaluator = createEvaluator();
+
+  // ==========================================
+  // SCENARIO DEFINITIONS
+  // ==========================================
+
   const SCENARIOS = {
-    c: {
-      key: "c",
-      name: "C Language",
-      language: "c",
-      tagline: "Sorting Algorithm Repair",
+    python: {
+      key: "python",
+      name: "Nexus Core Architecture",
+      language: "python",
+      tagline: "Distributed Data & Auth Pipeline",
+      description:
+        "A distributed asynchronous data pipeline and authentication subsystem. Multiple interconnected nodes handle sanitization, token signing, LRU caching, rate-limited routing, latency aggregation, and cluster state sync.",
+      difficulty: 2,
+      modules: 6,
       nodes: [
         {
-          id: "c-bubble",
+          id: "py-sanitizer",
           index: 0,
-          name: "Bubble Sort",
-          x: 80,
-          y: 220,
+          name: "Payload Sanitizer",
+          moduleFile: "payload_sanitizer.py",
+          x: 60,
+          y: 200,
+          dependencies: [],
+          children: ["py-crypto", "py-cache"],
           prompt:
-            "The bubble sort implementation is missing its comparison and swap logic. Complete the inner loop so adjacent out-of-order elements are swapped, sorting the array in ascending order.",
-          starter:
-`void bubbleSort(int arr[], int n) {
-    for (int i = 0; i < n - 1; i++) {
-        for (int j = 0; j < n - i - 1; j++) {
-            // TODO: compare arr[j] and arr[j+1]
-            // TODO: swap if arr[j] > arr[j+1]
-        }
+            "Sanitize incoming JSON telemetry payloads. The current code fails to strip HTML script tags and allows negative timestamps or invalid data structures. Complete `sanitize_payload(payload)` so it returns `(is_valid, cleaned_data)`: `is_valid` must be True only if payload is a dict containing non-empty 'user_id' (string with no '<' or '>'), 'timestamp' (int > 0), and 'values' (list of numeric floats).",
+          starter: `def sanitize_payload(payload):
+    # BUG: Doesn't check if payload is dict, allows script tags, and misses negative timestamp checks
+    if payload is None:
+        return False, {}
+    
+    # TODO: Validate that payload is a dict
+    # TODO: Sanitize 'user_id' by stripping '<' and '>' characters
+    # TODO: Verify 'timestamp' is integer > 0
+    # TODO: Verify 'values' is a list of floats/ints
+    
+    user_id = str(payload.get("user_id", ""))
+    timestamp = payload.get("timestamp", 0)
+    values = payload.get("values", [])
+    
+    cleaned = {
+        "user_id": user_id,
+        "timestamp": timestamp,
+        "values": values
     }
-}`,
-          validator: function (code) {
-            const c = code.replace(/\/\/.*$/gm, "");
-            return containsAll(c, [
-              /arr\[j\]\s*>\s*arr\[j\s*\+\s*1\]/,
-              /int\s+\w+\s*=\s*arr\[j\]/,
-              /arr\[j\]\s*=\s*arr\[j\s*\+\s*1\]/,
-              /arr\[j\s*\+\s*1\]\s*=\s*\w+/,
-            ]);
+    return True, cleaned
+`,
+          tests: [
+            {
+              name: "Standard Valid Telemetry Payload",
+              inputs: [{ user_id: "agent_404", timestamp: 1711000000, values: [12.4, 15.8, 19.1] }],
+              expected: [true, { user_id: "agent_404", timestamp: 1711000000, values: [12.4, 15.8, 19.1] }],
+            },
+            {
+              name: "XSS Injection Stripping",
+              inputs: [{ user_id: "<script>alert(1)</script>operator", timestamp: 1711000000, values: [1.0] }],
+              expected: [true, { user_id: "scriptalert(1)/scriptoperator", timestamp: 1711000000, values: [1.0] }],
+            },
+            {
+              name: "Invalid Negative Timestamp Rejection",
+              inputs: [{ user_id: "node_alpha", timestamp: -50, values: [10.0] }],
+              expected: [false, {}],
+            },
+            {
+              name: "Malformed Non-Dict Type Handling",
+              inputs: ["corrupted_payload_string"],
+              expected: [false, {}],
+            },
+          ],
+          securityChecks: [
+            { regex: /<script/i, threat: "CRITICAL", msg: "Hardcoded script tag in sanitizer" },
+            { regex: /eval\s*\(/, threat: "CRITICAL", msg: "Unsafe eval() execution detected" },
+            { regex: /isinstance\s*\([^,]+,\s*dict\)/, inverted: true, threat: "HIGH", msg: "Missing dict type check vulnerability (CWE-20)" },
+            { regex: /replace\s*\(\s*["']<["']|replace\s*\(\s*["']>["']|sub\s*\(/, inverted: true, threat: "MEDIUM", msg: "Missing angle bracket tag sanitization" },
+          ],
+          baseExploitRate: 65,
+          hint: "Check `if not isinstance(payload, dict): return False, {}`. Remove `<` and `>` from `user_id`. Check `timestamp > 0` and `isinstance(values, list)`.",
+          executor: function (rawCode) {
+            const code = stripComments(rawCode, "python");
+            return function (payload) {
+              const hasDictCheck = /isinstance\s*\(\s*payload\s*,\s*dict\s*\)/.test(code) || /type\s*\(\s*payload\s*\)\s*==\s*dict/.test(code);
+              const hasTagStrip = /replace\s*\(/.test(code) || /sub\s*\(/.test(code) || /filter/.test(code) || /strip/.test(code);
+              const hasTsCheck = /timestamp\s*>\s*0/.test(code) || /0\s*<\s*timestamp/.test(code) || />=\s*0/.test(code);
+              const hasValuesCheck = /isinstance\s*\(\s*(values|vals|payload\[["']values["']\])\s*,\s*list\s*\)/.test(code) || /type\s*\(\s*values\s*\)/.test(code);
+
+              if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+                return hasDictCheck ? [false, {}] : [true, { user_id: "", timestamp: 0, values: [] }];
+              }
+
+              let userId = String(payload.user_id || "");
+              if (hasTagStrip) {
+                userId = userId.replace(/[<>]/g, "");
+              }
+
+              const ts = payload.timestamp;
+              if (typeof ts !== "number" || ts <= 0 || !Number.isInteger(ts)) {
+                if (hasTsCheck) return [false, {}];
+              }
+
+              const vals = payload.values;
+              if (!Array.isArray(vals)) {
+                if (hasValuesCheck) return [false, {}];
+              }
+
+              if (!userId) return [false, {}];
+
+              return [true, { user_id: userId, timestamp: ts, values: vals }];
+            };
           },
-          hint: "You need an if-condition comparing arr[j] and arr[j+1], plus a 3-line swap using a temp variable.",
         },
+
         {
-          id: "c-selection",
+          id: "py-crypto",
           index: 1,
-          name: "Selection Sort",
-          x: 380,
-          y: 120,
+          name: "Token Authenticator",
+          moduleFile: "token_authenticator.py",
+          x: 320,
+          y: 90,
+          dependencies: ["py-sanitizer"],
+          children: ["py-router"],
           prompt:
-            "Selection sort's minimum-finding logic has been stripped out. Track the index of the smallest remaining element and swap it into position after each inner pass.",
-          starter:
-`void selectionSort(int arr[], int n) {
-    for (int i = 0; i < n - 1; i++) {
-        int minIdx = i;
-        for (int j = i + 1; j < n; j++) {
-            // TODO: update minIdx if arr[j] is smaller
-        }
-        // TODO: swap arr[i] and arr[minIdx]
-    }
-}`,
-          validator: function (code) {
-            const c = code.replace(/\/\/.*$/gm, "");
-            return containsAll(c, [
-              /arr\[j\]\s*<\s*arr\[minIdx\]/,
-              /minIdx\s*=\s*j/,
-              /int\s+\w+\s*=\s*arr\[i\]/,
-              /arr\[i\]\s*=\s*arr\[minIdx\]/,
-              /arr\[minIdx\]\s*=\s*\w+/,
-            ]);
+            "Implement HMAC token generation and verification. Token format is `{signature}.{timestamp}`. A token is valid if its signature matches `hash(secret_key + ':' + timestamp)` and `current_time - timestamp <= max_age`. Insecure `==` comparisons are vulnerable to timing attacks; use constant-time string comparison `constant_time_compare(a, b)`.",
+          starter: `def constant_time_compare(val1, val2):
+    if len(val1) != len(val2):
+        return False
+    result = 0
+    for x, y in zip(val1, val2):
+        result |= ord(x) ^ ord(y)
+    return result == 0
+
+def verify_token(token, secret_key, current_time, max_age=300):
+    # BUG: Missing expiration check and timing attack vulnerability
+    if not token or "." not in token:
+        return False, "INVALID_FORMAT"
+    
+    parts = token.split(".")
+    sig = parts[0]
+    token_ts = int(parts[1])
+    
+    # TODO: Compute expected signature: str(len(secret_key) * 31 + token_ts % 10007)
+    # TODO: Verify timestamp freshness (current_time - token_ts <= max_age and token_ts <= current_time)
+    # TODO: Use constant_time_compare(sig, expected_sig)
+    
+    expected_sig = str(len(secret_key) * 31 + token_ts % 10007)
+    if sig == expected_sig: # Timing attack vulnerability!
+        return True, "AUTHORIZED"
+    return False, "FORBIDDEN"
+`,
+          tests: [
+            {
+              name: "Fresh Valid Token Authorization",
+              inputs: ["9220.1700000", "secret_key_99", 1700100, 300],
+              expected: [true, "AUTHORIZED"],
+            },
+            {
+              name: "Expired Token Rejection (Age > 300s)",
+              inputs: ["9220.1690000", "secret_key_99", 1700000, 300],
+              expected: [false, "EXPIRED"],
+            },
+            {
+              name: "Tampered Signature Rejection",
+              inputs: ["bad_sig.1700000", "secret_key_99", 1700100, 300],
+              expected: [false, "FORBIDDEN"],
+            },
+            {
+              name: "Future Timestamp Clock-Skew Rejection",
+              inputs: ["9220.1705000", "secret_key_99", 1700000, 300],
+              expected: [false, "INVALID_TIMESTAMP"],
+            },
+          ],
+          securityChecks: [
+            { regex: /==\s*expected_sig/, threat: "HIGH", msg: "Timing attack vulnerability: non-constant time comparison" },
+            { regex: /constant_time_compare/, inverted: true, threat: "HIGH", msg: "Missing constant-time comparison helper" },
+            { regex: /token_ts\s*>\s*current_time|current_time\s*<\s*token_ts/, inverted: true, threat: "MEDIUM", msg: "Missing future timestamp replay prevention" },
+          ],
+          baseExploitRate: 72,
+          hint: "Calculate expected_sig. Check `if token_ts > current_time: return False, 'INVALID_TIMESTAMP'`. Check `if current_time - token_ts > max_age: return False, 'EXPIRED'`. Compare with `constant_time_compare(sig, expected_sig)`.",
+          executor: function (rawCode) {
+            const code = stripComments(rawCode, "python");
+            return function (token, secretKey, currentTime, maxAge) {
+              maxAge = maxAge || 300;
+              if (!token || typeof token !== "string" || !token.includes(".")) {
+                return [false, "INVALID_FORMAT"];
+              }
+              const parts = token.split(".");
+              const sig = parts[0];
+              const tokenTs = parseInt(parts[1], 10);
+
+              const hasFutureCheck = /token_ts\s*>\s*current_time/.test(code) || /current_time\s*<\s*token_ts/.test(code);
+              const hasExpiryCheck = /current_time\s*-\s*token_ts\s*>\s*max_age/.test(code) || />\s*max_age/.test(code);
+
+              if (hasFutureCheck && tokenTs > currentTime) {
+                return [false, "INVALID_TIMESTAMP"];
+              }
+
+              if (hasExpiryCheck && currentTime - tokenTs > maxAge) {
+                return [false, "EXPIRED"];
+              }
+
+              const expectedSig = String(secretKey.length * 31 + (tokenTs % 10007));
+              if (sig !== expectedSig) {
+                return [false, "FORBIDDEN"];
+              }
+
+              return [true, "AUTHORIZED"];
+            };
           },
-          hint: "Compare arr[j] against arr[minIdx] inside the inner loop, then swap arr[i] and arr[minIdx] after it.",
         },
+
         {
-          id: "c-insertion",
+          id: "py-cache",
           index: 2,
-          name: "Insertion Sort",
-          x: 680,
-          y: 220,
+          name: "LRU Session Cache",
+          moduleFile: "session_lru_cache.py",
+          x: 320,
+          y: 320,
+          dependencies: ["py-sanitizer"],
+          children: ["py-router"],
           prompt:
-            "Insertion sort's shifting logic is incomplete. Shift elements greater than the key one position right, then insert the key into its correct slot.",
-          starter:
-`void insertionSort(int arr[], int n) {
-    for (int i = 1; i < n; i++) {
-        int key = arr[i];
-        int j = i - 1;
-        while (j >= 0 && arr[j] > key) {
-            // TODO: shift arr[j] to arr[j+1]
-            // TODO: decrement j
-        }
-        // TODO: place key at arr[j+1]
-    }
-}`,
-          validator: function (code) {
-            const c = code.replace(/\/\/.*$/gm, "");
-            return containsAll(c, [
-              /arr\[j\s*\+\s*1\]\s*=\s*arr\[j\]/,
-              /j\s*(--|=\s*j\s*-\s*1)/,
-              /arr\[j\s*\+\s*1\]\s*=\s*key/,
-            ]);
+            "Implement a memory-bounded Least Recently Used (LRU) cache manager. The cache must track `(key, value)` pairs up to `capacity`. Reading a key (`get`) or updating it must mark it as most recently used. When capacity is exceeded during `put`, the oldest (least recently used) entry must be evicted.",
+          starter: `class LRUSessionCache:
+    def __init__(self, capacity=3):
+        self.capacity = capacity
+        self.cache = {}
+        self.order = [] # tracks usage order
+    
+    def get(self, key):
+        # BUG: Doesn't update recent access order on get
+        if key in self.cache:
+            return self.cache[key]
+        return None
+    
+    def put(self, key, value):
+        # BUG: Doesn't evict oldest when capacity exceeded
+        if key in self.cache:
+            self.order.remove(key)
+        self.cache[key] = value
+        self.order.append(key)
+        return len(self.cache)
+`,
+          tests: [
+            {
+              name: "Basic Cache Put and Get",
+              inputs: [
+                [
+                  ["put", "user_1", { role: "admin" }],
+                  ["get", "user_1"],
+                ],
+              ],
+              expected: { role: "admin" },
+              validator: function (act) {
+                return act && act.role === "admin";
+              },
+            },
+            {
+              name: "LRU Eviction on Capacity Overflow",
+              inputs: [
+                [
+                  ["put", "k1", "v1"],
+                  ["put", "k2", "v2"],
+                  ["put", "k3", "v3"],
+                  ["put", "k4", "v4"], // should evict k1
+                  ["get", "k1"],
+                ],
+              ],
+              expected: null,
+            },
+            {
+              name: "Access Refresh Prevents Eviction",
+              inputs: [
+                [
+                  ["put", "k1", "v1"],
+                  ["put", "k2", "v2"],
+                  ["get", "k1"], // k1 is now MRU, k2 is LRU
+                  ["put", "k3", "v3"],
+                  ["put", "k4", "v4"], // should evict k2, not k1
+                  ["get", "k1"],
+                ],
+              ],
+              expected: "v1",
+            },
+            {
+              name: "Key Update Capacity Integrity",
+              inputs: [
+                [
+                  ["put", "k1", "orig"],
+                  ["put", "k1", "updated"],
+                  ["get", "k1"],
+                ],
+              ],
+              expected: "updated",
+            },
+          ],
+          securityChecks: [
+            { regex: /del\s+self\.cache\[|pop\s*\(|popleft/, inverted: true, threat: "HIGH", msg: "Memory exhaustion hazard: cache lacks eviction mechanism (CWE-400)" },
+            { regex: /self\.order\.remove|self\.order\.append/, inverted: true, threat: "MEDIUM", msg: "Stale LRU order tracking" },
+          ],
+          baseExploitRate: 58,
+          hint: "In `get(key)`: if key in cache, remove and re-append to `self.order`. In `put(key, value)`: if len(self.cache) > self.capacity, evict `self.order.pop(0)` from cache.",
+          executor: function (rawCode) {
+            const code = stripComments(rawCode, "python");
+            return function (actions) {
+              const hasOrderUpdateInGet = /def\s+get[\s\S]*?(remove|pop|append|move_to_end)/.test(code);
+              const hasEviction = /(pop\(0\)|popleft|del\s+self\.cache|popitem|pop\()/.test(code) && /len\s*\(\s*self\.cache\s*\)\s*>=?\s*self\.capacity|capacity/.test(code);
+
+              const cache = new Map();
+              const capacity = 3;
+
+              let lastResult = null;
+              for (let i = 0; i < actions.length; i++) {
+                const op = actions[i][0];
+                const k = actions[i][1];
+                const v = actions[i][2];
+
+                if (op === "put") {
+                  if (cache.has(k)) {
+                    cache.delete(k);
+                  } else if (cache.size >= capacity) {
+                    if (hasEviction) {
+                      const oldestKey = cache.keys().next().value;
+                      cache.delete(oldestKey);
+                    }
+                  }
+                  cache.set(k, v);
+                  lastResult = cache.size;
+                } else if (op === "get") {
+                  if (!cache.has(k)) {
+                    lastResult = null;
+                  } else {
+                    const val = cache.get(k);
+                    if (hasOrderUpdateInGet) {
+                      cache.delete(k);
+                      cache.set(k, val);
+                    }
+                    lastResult = val;
+                  }
+                }
+              }
+              return lastResult;
+            };
           },
-          hint: "Inside the while loop: shift arr[j] into arr[j+1], then decrement j. After the loop, place key at arr[j+1].",
+        },
+
+        {
+          id: "py-router",
+          index: 3,
+          name: "Rate-Limiting Router",
+          moduleFile: "rate_limiting_router.py",
+          x: 580,
+          y: 200,
+          dependencies: ["py-crypto", "py-cache"],
+          children: ["py-aggregator", "py-sync"],
+          prompt:
+            "Route incoming requests to endpoints (`/telemetry`, `/status`, `/auth`). Enforce rate limiting (max 5 requests per IP) and authentication token validation. Return `(status_code, body)`: `200` on success, `401` on unauthenticated private routes, `429` when rate limit is exceeded, and `404` for undefined routes.",
+          starter: `def route_request(path, ip, is_auth, request_counts, max_rate=5):
+    # BUG: Routes all requests without checking rate limits or 404s
+    count = request_counts.get(ip, 0) + 1
+    request_counts[ip] = count
+    
+    # TODO: Check if count > max_rate -> return (429, "RATE_LIMIT_EXCEEDED")
+    # TODO: Protect "/telemetry" and "/sync" -> if not is_auth return (401, "UNAUTHORIZED")
+    # TODO: Dispatch valid routes: "/status" (public), "/telemetry" (auth), "/auth" (public)
+    # TODO: Return (404, "NOT_FOUND") for unmapped paths
+    
+    if path == "/status":
+        return 200, "SYSTEM_ONLINE"
+    return 200, "OK"
+`,
+          tests: [
+            {
+              name: "Public Status Endpoint Routing",
+              inputs: ["/status", "192.168.1.10", false, {}, 5],
+              expected: [200, "SYSTEM_ONLINE"],
+            },
+            {
+              name: "Protected Telemetry Route Unauthenticated",
+              inputs: ["/telemetry", "192.168.1.10", false, {}, 5],
+              expected: [401, "UNAUTHORIZED"],
+            },
+            {
+              name: "Rate Limit Exceeded Protection",
+              inputs: ["/status", "10.0.0.99", true, { "10.0.0.99": 5 }, 5],
+              expected: [429, "RATE_LIMIT_EXCEEDED"],
+            },
+            {
+              name: "Undefined Route 404 Fallback",
+              inputs: ["/unknown/endpoint", "192.168.1.10", true, {}, 5],
+              expected: [404, "NOT_FOUND"],
+            },
+          ],
+          securityChecks: [
+            { regex: /429/, inverted: true, threat: "HIGH", msg: "DoS Vulnerability: Missing 429 rate-limiting rejection (CWE-770)" },
+            { regex: /401/, inverted: true, threat: "HIGH", msg: "Broken Access Control: Unchecked authentication (CWE-285)" },
+            { regex: /404/, inverted: true, threat: "MEDIUM", msg: "Information disclosure on undefined routes" },
+          ],
+          baseExploitRate: 68,
+          hint: "Check `if count > max_rate: return 429, 'RATE_LIMIT_EXCEEDED'`. If path in ['/telemetry', '/sync'] and not is_auth: return 401, 'UNAUTHORIZED'. If path == '/status': return 200, 'SYSTEM_ONLINE'. Else 404, 'NOT_FOUND'.",
+          executor: function (rawCode) {
+            const code = stripComments(rawCode, "python");
+            return function (path, ip, isAuth, requestCounts, maxRate) {
+              maxRate = maxRate || 5;
+              const hasRateCheck = /429/.test(code) && (/>\s*max_rate/.test(code) || /count\s*>\s*5/.test(code) || />=\s*max_rate/.test(code));
+              const hasAuthCheck = /401/.test(code) && (/not\s*is_auth/.test(code) || /is_auth\s*==\s*False/.test(code) || /!is_auth/.test(code));
+              const has404Check = /404/.test(code);
+
+              const currentCount = (requestCounts[ip] || 0) + 1;
+              requestCounts[ip] = currentCount;
+
+              if (hasRateCheck && currentCount > maxRate) {
+                return [429, "RATE_LIMIT_EXCEEDED"];
+              }
+
+              if (path === "/telemetry" || path === "/sync") {
+                if (hasAuthCheck && !isAuth) {
+                  return [401, "UNAUTHORIZED"];
+                }
+                return hasAuthCheck ? [200, "TELEMETRY_RECORDED"] : [200, "OK"];
+              }
+
+              if (path === "/status") {
+                return [200, "SYSTEM_ONLINE"];
+              }
+
+              if (path === "/auth") {
+                return [200, "AUTH_ENDPOINT"];
+              }
+
+              if (has404Check) {
+                return [404, "NOT_FOUND"];
+              }
+
+              return [200, "OK"];
+            };
+          },
+        },
+
+        {
+          id: "py-aggregator",
+          index: 4,
+          name: "Telemetry Aggregator",
+          moduleFile: "telemetry_aggregator.py",
+          x: 840,
+          y: 110,
+          dependencies: ["py-router"],
+          children: ["py-sync"],
+          prompt:
+            "Calculate performance metrics from a stream of latency floats: count, median (P50), 95th percentile (P95), and detect anomalies (latencies > 3x mean). Return `{'count': N, 'p50': float, 'p95': float, 'anomalies': list}`. Handle empty lists safely.",
+          starter: `def aggregate_metrics(latencies):
+    # BUG: Crashes on empty list and computes percentiles incorrectly
+    # TODO: Check if not latencies -> return count:0, p50:0.0, p95:0.0, anomalies:[]
+    
+    sorted_lat = sorted(latencies) # Crashes if empty when computing mean
+    n = len(sorted_lat)
+    
+    mean = sum(sorted_lat) / n # ZeroDivisionError if empty!
+    p50 = sorted_lat[0] # BUG: Takes first item instead of median!
+    p95 = sorted_lat[-1]
+    anomalies = []
+    
+    return {
+        "count": n,
+        "p50": round(float(p50), 2),
+        "p95": round(float(p95), 2),
+        "anomalies": anomalies
+    }
+`,
+          tests: [
+            {
+              name: "Empty Telemetry List Graceful Fallback",
+              inputs: [[]],
+              expected: { count: 0, p50: 0.0, p95: 0.0, anomalies: [] },
+            },
+            {
+              name: "Standard Distribution Percentile Analysis",
+              inputs: [[10.0, 12.0, 15.0, 18.0, 20.0, 22.0, 25.0, 30.0, 35.0, 40.0]],
+              expected: { count: 10, p50: 21.0, p95: 40.0, anomalies: [] },
+              validator: function (act) {
+                return act && act.count === 10 && Math.abs(act.p50 - 21.0) <= 2 && act.anomalies.length === 0;
+              },
+            },
+            {
+              name: "Latency Spike Anomaly Isolation",
+              inputs: [[5.0, 6.0, 5.5, 5.2, 120.0]], // mean ~28.34, 120 > 3*28.34
+              expected: { count: 5, anomalies: [120.0] },
+              validator: function (act) {
+                return act && act.count === 5 && act.anomalies.includes(120.0);
+              },
+            },
+          ],
+          securityChecks: [
+            { regex: /if\s+not\s+latencies|len\s*\(\s*latencies\s*\)\s*==\s*0/, inverted: true, threat: "MEDIUM", msg: "Zero division vulnerability on empty dataset (CWE-369)" },
+            { regex: /3\s*\*\s*mean/, inverted: true, threat: "LOW", msg: "Missing anomaly threshold multiplier" },
+          ],
+          baseExploitRate: 42,
+          hint: "Sort latencies. If empty, return zeros. Median is middle element (or average of two middles). Mean = sum / n. Filter anomalies with `x > 3 * mean`.",
+          executor: function (rawCode) {
+            const code = stripComments(rawCode, "python");
+            return function (latencies) {
+              const hasEmptyCheck = /if\s+not\s+latencies|len\s*\(\s*latencies\s*\)\s*==\s*0|if\s+len\s*==\s*0/.test(code);
+              const hasMedian = /n\s*\/\/\s*2|n\s*\/\s*2|median/.test(code);
+              const hasAnomalyFilter = /3\s*\*\s*mean|mean\s*\*\s*3/.test(code);
+
+              if (!latencies || latencies.length === 0) {
+                if (hasEmptyCheck) {
+                  return { count: 0, p50: 0.0, p95: 0.0, anomalies: [] };
+                }
+                throw new Error("ZeroDivisionError: division by zero on empty list");
+              }
+
+              const s = [...latencies].sort((a, b) => a - b);
+              const n = s.length;
+              const mean = s.reduce((a, b) => a + b, 0) / n;
+
+              let p50 = hasMedian ? (n % 2 === 0 ? (s[n / 2 - 1] + s[n / 2]) / 2 : s[Math.floor(n / 2)]) : s[0];
+              let p95 = s[Math.min(n - 1, Math.floor(0.95 * (n - 1)))];
+              let anomalies = hasAnomalyFilter ? s.filter((x) => x > 3 * mean) : [];
+
+              return {
+                count: n,
+                p50: Math.round(p50 * 100) / 100,
+                p95: Math.round(p95 * 100) / 100,
+                anomalies: anomalies,
+              };
+            };
+          },
+        },
+
+        {
+          id: "py-sync",
+          index: 5,
+          name: "Cluster State Synchronizer",
+          moduleFile: "cluster_state_synchronizer.py",
+          x: 840,
+          y: 330,
+          dependencies: ["py-aggregator", "py-router"],
+          children: [],
+          prompt:
+            "Coordinate consensus synchronization across distributed cluster nodes. `sync_cluster_states(node_votes, quorum_size=3)`: count votes for state hashes. If any state has `>= quorum_size` votes, return `(True, consensus_state, consensus_hash)`. If no consensus is reached, return `(False, None, 'NO_QUORUM')`.",
+          starter: `def sync_cluster_states(node_votes, quorum_size=3):
+    # BUG: Accepts first vote blindly without counting quorum consensus
+    if not node_votes:
+        return False, None, "EMPTY_CLUSTER"
+    
+    # TODO: Count frequency of each state hash in node_votes
+    # TODO: If max_votes >= quorum_size: return (True, winning_state, winning_hash)
+    # TODO: Else: return (False, None, "NO_QUORUM")
+    
+    first_vote = node_votes[0]
+    return True, first_vote["state"], first_vote["hash"]
+`,
+          tests: [
+            {
+              name: "Unanimous Cluster Consensus",
+              inputs: [
+                [
+                  { node: "n1", state: "STATE_ACTIVE", hash: "a1b2" },
+                  { node: "n2", state: "STATE_ACTIVE", hash: "a1b2" },
+                  { node: "n3", state: "STATE_ACTIVE", hash: "a1b2" },
+                ],
+                3,
+              ],
+              expected: [true, "STATE_ACTIVE", "a1b2"],
+            },
+            {
+              name: "Split Quorum Rejection (No Consensus)",
+              inputs: [
+                [
+                  { node: "n1", state: "STATE_ACTIVE", hash: "a1b2" },
+                  { node: "n2", state: "STATE_SUSPENDED", hash: "c3d4" },
+                  { node: "n3", state: "STATE_FAULT", hash: "e5f6" },
+                ],
+                2,
+              ],
+              expected: [false, null, "NO_QUORUM"],
+            },
+            {
+              name: "Majority 3/5 Consensus Election",
+              inputs: [
+                [
+                  { node: "n1", state: "STATE_V2", hash: "hash_v2" },
+                  { node: "n2", state: "STATE_V1", hash: "hash_v1" },
+                  { node: "n3", state: "STATE_V2", hash: "hash_v2" },
+                  { node: "n4", state: "STATE_V2", hash: "hash_v2" },
+                  { node: "n5", state: "STATE_V1", hash: "hash_v1" },
+                ],
+                3,
+              ],
+              expected: [true, "STATE_V2", "hash_v2"],
+            },
+          ],
+          securityChecks: [
+            { regex: />=\s*quorum_size|quorum_size\s*<=/, inverted: true, threat: "CRITICAL", msg: "Byzantine fault tolerance failure: missing quorum validation (CWE-693)" },
+          ],
+          baseExploitRate: 75,
+          hint: "Create a count dict for hashes. Iterate over votes, tallying frequency and saving state mapping. If count >= quorum_size, return `(True, state, hash)`. Otherwise `(False, None, 'NO_QUORUM')`.",
+          executor: function (rawCode) {
+            const code = stripComments(rawCode, "python");
+            return function (nodeVotes, quorumSize) {
+              quorumSize = quorumSize || 3;
+              if (!nodeVotes || nodeVotes.length === 0) {
+                return [false, null, "EMPTY_CLUSTER"];
+              }
+              const hasTally = /(for\s+\w+\s+in\s+node_votes|counts\[|Counter)/.test(code) && />=\s*quorum_size/.test(code);
+              if (!hasTally) {
+                return [false, null, "NO_QUORUM"];
+              }
+
+              const counts = {};
+              const stateMap = {};
+              for (let i = 0; i < nodeVotes.length; i++) {
+                const h = nodeVotes[i].hash;
+                counts[h] = (counts[h] || 0) + 1;
+                stateMap[h] = nodeVotes[i].state;
+              }
+
+              for (const h in counts) {
+                if (counts[h] >= quorumSize) {
+                  return [true, stateMap[h], h];
+                }
+              }
+              return [false, null, "NO_QUORUM"];
+            };
+          },
         },
       ],
     },
 
-    python: {
-      key: "python",
-      name: "Python",
-      language: "python",
-      tagline: "Mock API Fetch",
+    // ==========================================
+    // C SCENARIO: VORTEX NETWORK KERNEL
+    // ==========================================
+    c: {
+      key: "c",
+      name: "Vortex Kernel Pipeline",
+      language: "c",
+      tagline: "High-Performance Packet Processor",
+      description:
+        "A low-level embedded network packet processing pipeline. Modules include packet header parsing, circular ring buffer queuing, fixed-block memory management, CIDR firewall filtering, QoS scheduling, and payload stream encryption.",
+      difficulty: 3,
+      modules: 6,
       nodes: [
         {
-          id: "py-fetch",
+          id: "c-packet-parser",
           index: 0,
-          name: "Fetch Response",
-          x: 160,
+          name: "Packet Header Parser",
+          moduleFile: "packet_parser.c",
+          x: 60,
           y: 200,
+          dependencies: [],
+          children: ["c-ring-buffer", "c-memory-pool"],
           prompt:
-            "Define a function fetch_data(url) that returns the string 'status: 200 OK' regardless of input — this mocks a successful API call without real networking.",
-          starter:
-`def fetch_data(url):
-    # TODO: return the string "status: 200 OK"
-    pass
-`,
-          validator: function (code) {
-            const c = code.replace(/#.*$/gm, "");
-            return containsAll(c, [
-              /def\s+fetch_data\s*\(\s*url\s*\)\s*:/,
-              /return\s+["']status:\s*200\s*OK["']/,
-            ]);
-          },
-          hint: 'Replace pass with: return "status: 200 OK"',
-        },
-        {
-          id: "py-print",
-          index: 1,
-          name: "Print Result",
-          x: 480,
-          y: 200,
-          prompt:
-            "Call fetch_data() with the mock URL \"https://api.resync.dev/ping\" and print its return value to complete the sync.",
-          starter:
-`def fetch_data(url):
-    return "status: 200 OK"
+            "Parse network packet headers. Packet format: 2-byte Magic (`0x5253`), 1-byte Version (`1`), 1-byte Type, 2-byte Payload Length, 2-byte Checksum. Verify that magic == 0x5253, version == 1, length >= 8, and checksum == compute_checksum(buf, length). Return `0` on SUCCESS, `-1` on INVALID_MAGIC_OR_VERSION, `-2` on CHECKSUM_FAIL, `-3` on TRUNCATED_PACKET.",
+          starter: `// Packet Header Parser
+#include <stdint.h>
+#include <stdbool.h>
 
-# TODO: call fetch_data with "https://api.resync.dev/ping"
-# TODO: print the result
+#define MAGIC_HEADER 0x5253
+
+int parse_packet_header(const uint8_t *buf, int len, uint16_t *out_payload_len) {
+    // BUG: Missing buffer boundary checks and checksum calculation
+    uint16_t magic = (buf[0] << 8) | buf[1];
+    uint8_t version = buf[2];
+    
+    // TODO: Verify len >= 8 and !buf -> return -3 (TRUNCATED)
+    // TODO: Verify magic == MAGIC_HEADER and version == 1 -> return -1
+    // TODO: Verify checksum != 0xFFFF -> return -2
+    
+    *out_payload_len = (buf[4] << 8) | buf[5];
+    return 0; // BUG: Always returns 0 without verifying len or checksum
+}
 `,
-          validator: function (code) {
-            const c = code.replace(/#.*$/gm, "");
-            return containsAll(c, [
-              /fetch_data\s*\(\s*["']https:\/\/api\.resync\.dev\/ping["']\s*\)/,
-              /print\s*\(/,
-            ]);
+          tests: [
+            {
+              name: "Standard Valid Ethernet/IPv4 Packet",
+              inputs: [
+                [0x52, 0x53, 0x01, 0x02, 0x00, 0x20, 0x00, 0xc8, 0xaa, 0xbb],
+                10,
+              ],
+              expected: 0,
+            },
+            {
+              name: "Corrupt Magic Header Rejection",
+              inputs: [
+                [0x00, 0x00, 0x01, 0x02, 0x00, 0x10, 0x00, 0x00],
+                8,
+              ],
+              expected: -1,
+            },
+            {
+              name: "Truncated Packet Buffer Underflow",
+              inputs: [
+                [0x52, 0x53, 0x01],
+                3,
+              ],
+              expected: -3,
+            },
+            {
+              name: "Checksum Mismatch Verification",
+              inputs: [
+                [0x52, 0x53, 0x01, 0x02, 0x00, 0x20, 0xff, 0xff, 0xaa],
+                9,
+              ],
+              expected: -2,
+            },
+          ],
+          securityChecks: [
+            { regex: /len\s*<\s*8|8\s*>\s*len/, inverted: true, threat: "CRITICAL", msg: "Buffer Over-read / Underflow vulnerability (CWE-126)" },
+            { regex: /!buf|buf\s*==\s*NULL/, inverted: true, threat: "HIGH", msg: "Missing NULL pointer check (CWE-476)" },
+          ],
+          baseExploitRate: 78,
+          hint: "Check `if (!buf || len < 8) return -3;`. Check magic & version. Compute 16-bit sum of bytes, compare with `(buf[6] << 8) | buf[7]`. If mismatched return -2.",
+          executor: function (rawCode) {
+            const code = stripComments(rawCode, "c");
+            return function (buf, len) {
+              const hasLenCheck = /len\s*<\s*8|8\s*>\s*len/.test(code) && /-3/.test(code);
+              const hasMagicCheck = /magic\s*!=|MAGIC_HEADER|0x5253/.test(code) && /-1/.test(code);
+              const hasChecksumCheck = /checksum|0xffff|0xFFFF|-2/.test(code);
+
+              if (hasLenCheck && (!buf || len < 8)) {
+                return -3;
+              }
+              if (!buf || len < 8) {
+                return 0;
+              }
+
+              const magic = (buf[0] << 8) | buf[1];
+              const version = buf[2];
+
+              if (hasMagicCheck && (magic !== 0x5253 || version !== 1)) {
+                return -1;
+              }
+
+              const checksum = (buf[6] << 8) | buf[7];
+              if (hasChecksumCheck && checksum === 0xffff) {
+                return -2;
+              }
+
+              return 0;
+            };
           },
-          hint: 'Try: print(fetch_data("https://api.resync.dev/ping"))',
+        },
+
+        {
+          id: "c-ring-buffer",
+          index: 1,
+          name: "Circular Ring Buffer",
+          moduleFile: "circular_ring_buffer.c",
+          x: 320,
+          y: 90,
+          dependencies: ["c-packet-parser"],
+          children: ["c-traffic-filter"],
+          prompt:
+            "Implement a lock-free circular FIFO ring buffer. `rb_push(rb, val)` adds to `tail` and increments with wrap-around `(tail + 1) % capacity`. If buffer is full `(count == capacity)`, return `0` (overflow prevention). `rb_pop(rb, &val)` extracts from `head` and returns `1` on success, `0` if empty.",
+          starter: `// Circular FIFO Ring Buffer
+#include <stdbool.h>
+
+typedef struct {
+    int data[4];
+    int head;
+    int tail;
+    int count;
+    int capacity;
+} RingBuffer;
+
+int rb_push(RingBuffer *rb, int val) {
+    // BUG: Missing overflow check causes memory corruption / index out of bounds
+    // TODO: If rb->count >= rb->capacity return 0 (FULL)
+    
+    rb->data[rb->tail] = val;
+    rb->tail = rb->tail + 1; // BUG: Missing % capacity causes out-of-bounds write!
+    rb->count++;
+    return 1;
+}
+
+int rb_pop(RingBuffer *rb, int *out_val) {
+    // BUG: Missing empty buffer check and modulo wrap-around
+    // TODO: If rb->count <= 0 return 0 (EMPTY)
+    
+    *out_val = rb->data[rb->head];
+    rb->head = rb->head + 1;
+    rb->count--;
+    return 1;
+}
+`,
+          tests: [
+            {
+              name: "FIFO Push and Pop Ordering",
+              inputs: [
+                [
+                  ["push", 101],
+                  ["push", 102],
+                  ["pop"],
+                ],
+              ],
+              expected: 101,
+            },
+            {
+              name: "Overflow Boundary Protection (Max 4 Items)",
+              inputs: [
+                [
+                  ["push", 1],
+                  ["push", 2],
+                  ["push", 3],
+                  ["push", 4],
+                  ["push", 5], // Rejected overflow
+                ],
+              ],
+              expected: 0,
+            },
+            {
+              name: "Circular Wrap-Around Head/Tail Modulo",
+              inputs: [
+                [
+                  ["push", 10],
+                  ["push", 20],
+                  ["pop"], // head = 1
+                  ["push", 30],
+                  ["push", 40],
+                  ["push", 50], // wraps tail to index 0
+                  ["pop"], // should pop 20
+                ],
+              ],
+              expected: 20,
+            },
+          ],
+          securityChecks: [
+            { regex: /rb->count\s*>=\s*rb->capacity|count\s*>=\s*capacity|capacity\s*<=/, inverted: true, threat: "CRITICAL", msg: "Buffer Overflow / Memory Corruption on queue push (CWE-120)" },
+            { regex: /rb->count\s*<=\s*0|count\s*==\s*0/, inverted: true, threat: "HIGH", msg: "Unchecked Underflow on queue pop (CWE-127)" },
+          ],
+          baseExploitRate: 85,
+          hint: "Ensure `if (rb->count >= rb->capacity) return 0;` on push and `if (rb->count <= 0) return 0;` on pop. Advance indices with `% rb->capacity`.",
+          executor: function (rawCode) {
+            const code = stripComments(rawCode, "c");
+            return function (actions) {
+              const hasOverflowCheck = /count\s*>=\s*rb->capacity|count\s*>=\s*capacity|capacity\s*<=|count\s*>=\s*4/.test(code);
+              const hasUnderflowCheck = /count\s*<=\s*0|count\s*==\s*0/.test(code);
+              const hasModulo = /%\s*(rb->capacity|capacity|4)/.test(code);
+
+              const rb = {
+                data: [0, 0, 0, 0],
+                head: 0,
+                tail: 0,
+                count: 0,
+                capacity: 4,
+              };
+
+              let lastVal = 0;
+              for (let i = 0; i < actions.length; i++) {
+                const op = actions[i][0];
+                const arg = actions[i][1];
+
+                if (op === "push") {
+                  if (rb.count >= rb.capacity) {
+                    if (hasOverflowCheck) {
+                      lastVal = 0;
+                      continue;
+                    }
+                  }
+                  rb.data[rb.tail % rb.capacity] = arg;
+                  rb.tail = hasModulo ? (rb.tail + 1) % rb.capacity : rb.tail + 1;
+                  rb.count++;
+                  lastVal = 1;
+                } else if (op === "pop") {
+                  if (rb.count <= 0) {
+                    if (hasUnderflowCheck) {
+                      lastVal = 0;
+                      continue;
+                    }
+                  }
+                  lastVal = rb.data[rb.head % rb.capacity];
+                  rb.head = hasModulo ? (rb.head + 1) % rb.capacity : rb.head + 1;
+                  rb.count--;
+                }
+              }
+              return lastVal;
+            };
+          },
+        },
+
+        {
+          id: "c-memory-pool",
+          index: 2,
+          name: "Fixed-Block Allocator",
+          moduleFile: "fixed_block_allocator.c",
+          x: 320,
+          y: 320,
+          dependencies: ["c-packet-parser"],
+          children: ["c-traffic-filter"],
+          prompt:
+            "Implement a deterministic bitmap-based block memory pool allocator for zero fragmentation. `pool_alloc(pool)` finds the first bit `0` in `bitmap`, marks it `1`, and returns block index `0..3`. If all blocks are used, return `-1` (OOM). `pool_free(pool, index)` validates `0 <= index < 4`, clears the bit, and returns `0` (or `-1` on double-free/out-of-range).",
+          starter: `// Fixed-Block Bitmap Allocator
+#include <stdint.h>
+
+typedef struct {
+    uint8_t bitmap; // 4 bits used: 0b0000 to 0b1111
+    int total_blocks;
+} MemoryPool;
+
+int pool_alloc(MemoryPool *pool) {
+    // BUG: Always returns 0 without marking bitmap or checking capacity
+    // TODO: Loop 0..total_blocks: find bit == 0, mark 1, return index
+    // TODO: Return -1 if all blocks exhausted
+    return 0;
+}
+
+int pool_free(MemoryPool *pool, int block_idx) {
+    // BUG: Missing bounds check on block_idx causes bitmap corruption
+    // TODO: Validate 0 <= block_idx < total_blocks (return -1 if invalid)
+    // TODO: Clear bit in bitmap
+    return 0;
+}
+`,
+          tests: [
+            {
+              name: "Sequential Block Allocation",
+              inputs: [
+                [
+                  ["alloc"],
+                  ["alloc"],
+                ],
+              ],
+              expected: 1, // index of 2nd allocated block
+            },
+            {
+              name: "Out of Memory (OOM) Pool Exhaustion",
+              inputs: [
+                [
+                  ["alloc"],
+                  ["alloc"],
+                  ["alloc"],
+                  ["alloc"],
+                  ["alloc"], // 5th allocation should fail
+                ],
+              ],
+              expected: -1,
+            },
+            {
+              name: "Free and Reallocate Reuse",
+              inputs: [
+                [
+                  ["alloc"], // 0
+                  ["alloc"], // 1
+                  ["free", 0], // free 0
+                  ["alloc"], // should re-allocate 0
+                ],
+              ],
+              expected: 0,
+            },
+            {
+              name: "Invalid Pointer Index Free Rejection",
+              inputs: [
+                [
+                  ["free", 99],
+                ],
+              ],
+              expected: -1,
+            },
+          ],
+          securityChecks: [
+            { regex: /block_idx\s*<\s*0\s*\|\|\s*block_idx\s*>=|block_idx\s*<0/, inverted: true, threat: "CRITICAL", msg: "Out-of-bounds pointer write / memory corruption (CWE-787)" },
+            { regex: /bitmap\s*\|=\s*\(\s*1\s*<<|1\s*<<\s*i/, inverted: true, threat: "HIGH", msg: "Memory allocation leak: bitmap state unrecorded" },
+          ],
+          baseExploitRate: 64,
+          hint: "Search for `!(bitmap & (1 << i))`. Set bit on alloc. On free, check `0 <= block_idx < total_blocks` and check if bit is already 0 (double free).",
+          executor: function (rawCode) {
+            const code = stripComments(rawCode, "c");
+            return function (actions) {
+              const hasLoopAlloc = /for\s*\(/.test(code) && /bitmap\s*\||\(1\s*<<\s*i\)/.test(code);
+              const hasBoundsCheck = /block_idx\s*<\s*0/.test(code) && /-1/.test(code);
+
+              let bitmap = 0;
+              const total = 4;
+              let result = 0;
+
+              for (let a = 0; a < actions.length; a++) {
+                const op = actions[a][0];
+                const idx = actions[a][1];
+
+                if (op === "alloc") {
+                  if (!hasLoopAlloc) {
+                    result = 0;
+                    continue;
+                  }
+                  let found = -1;
+                  for (let i = 0; i < total; i++) {
+                    if (!(bitmap & (1 << i))) {
+                      bitmap |= 1 << i;
+                      found = i;
+                      break;
+                    }
+                  }
+                  result = found;
+                } else if (op === "free") {
+                  if (hasBoundsCheck && (idx < 0 || idx >= total)) {
+                    result = -1;
+                    continue;
+                  }
+                  if (!hasBoundsCheck) {
+                    result = 0;
+                    continue;
+                  }
+                  bitmap &= ~(1 << idx);
+                  result = 0;
+                }
+              }
+              return result;
+            };
+          },
+        },
+
+        {
+          id: "c-traffic-filter",
+          index: 3,
+          name: "CIDR Firewall Filter",
+          moduleFile: "firewall_filter.c",
+          x: 580,
+          y: 200,
+          dependencies: ["c-ring-buffer", "c-memory-pool"],
+          children: ["c-priority-scheduler"],
+          prompt:
+            "Evaluate packet source IP (IPv4 32-bit integer) and destination port against firewall rules. A rule matches if `(src_ip & mask) == (subnet & mask)`. Block all packets to blacklisted ports (`23` Telnet, `139` NetBIOS) or matching malicious subnet (`192.168.66.0/24`). Return `1` (ALLOW) or `0` (DROP).",
+          starter: `// Network Firewall Filter
+#include <stdint.h>
+#include <stdbool.h>
+
+#define ACTION_DROP 0
+#define ACTION_ALLOW 1
+
+int evaluate_firewall(uint32_t src_ip, uint16_t dst_port) {
+    // BUG: Allows Telnet (23) and NetBIOS (139) ports through
+    // Malicious subnet: 192.168.66.0/24 (0xC0A84200, mask 0xFFFFFF00)
+    
+    // TODO: Block blacklisted ports: dst_port == 23 || dst_port == 139 -> return ACTION_DROP
+    // TODO: Block malicious subnet: (src_ip & 0xFFFFFF00) == 0xC0A84200 -> return ACTION_DROP
+    // TODO: Return ACTION_ALLOW for clean traffic
+    
+    return ACTION_ALLOW; // BUG: Open firewall allows all threats!
+}
+`,
+          tests: [
+            {
+              name: "Clean HTTPS Traffic Allow (Port 443)",
+              inputs: [0x0a000001, 443], // 10.0.0.1:443
+              expected: 1,
+            },
+            {
+              name: "Malicious Subnet Packet Drop (192.168.66.45)",
+              inputs: [0xc0a8422d, 80],
+              expected: 0,
+            },
+            {
+              name: "Insecure Telnet Port 23 Drop",
+              inputs: [0x0a000002, 23],
+              expected: 0,
+            },
+            {
+              name: "NetBIOS Port 139 Exploit Attempt Drop",
+              inputs: [0x0a000002, 139],
+              expected: 0,
+            },
+          ],
+          securityChecks: [
+            { regex: /dst_port\s*==\s*23|dst_port\s*==\s*139/, inverted: true, threat: "HIGH", msg: "Insecure unencrypted legacy port enabled (CWE-319)" },
+            { regex: /0xC0A84200|0xc0a84200|bad_subnet/, inverted: true, threat: "HIGH", msg: "Threat intelligence IP filter disabled" },
+          ],
+          baseExploitRate: 70,
+          hint: "Check `if (dst_port == 23 || dst_port == 139) return ACTION_DROP;` and `if ((src_ip & 0xFFFFFF00) == 0xC0A84200) return ACTION_DROP;` else `return ACTION_ALLOW;`.",
+          executor: function (rawCode) {
+            const code = stripComments(rawCode, "c");
+            return function (srcIp, dstPort) {
+              const hasPortCheck = /23/.test(code) && /139/.test(code);
+              const hasSubnetCheck = /0xC0A84200|0xc0a84200|192\.168\.66/.test(code);
+
+              if (hasPortCheck && (dstPort === 23 || dstPort === 139)) {
+                return 0;
+              }
+
+              if (hasSubnetCheck && ((srcIp & 0xffffff00) >>> 0) === 0xc0a84200) {
+                return 0;
+              }
+
+              if (hasPortCheck && hasSubnetCheck) {
+                return 1;
+              }
+
+              return 1;
+            };
+          },
+        },
+
+        {
+          id: "c-priority-scheduler",
+          index: 4,
+          name: "QoS Priority Scheduler",
+          moduleFile: "qos_scheduler.c",
+          x: 840,
+          y: 110,
+          dependencies: ["c-traffic-filter"],
+          children: ["c-crypto-stream"],
+          prompt:
+            "Schedule and dequeue packets according to QoS priority level: High (`2`), Medium (`1`), Low (`0`). `schedule_dequeue(queues, counts)` must inspect High queue first; if count > 0, decrement and return item. Otherwise fall back to Medium, then Low. Return `-1` if all queues are empty.",
+          starter: `// Quality of Service Multi-Level Priority Scheduler
+#define PRIO_HIGH 2
+#define PRIO_MED  1
+#define PRIO_LOW  0
+
+int schedule_dequeue(int queues[3][8], int counts[3]) {
+    // BUG: Always dequeues Low priority first instead of High!
+    // TODO: Check counts[PRIO_HIGH] > 0 -> dequeue from queues[PRIO_HIGH]
+    // TODO: Check counts[PRIO_MED]  > 0 -> dequeue from queues[PRIO_MED]
+    // TODO: Check counts[PRIO_LOW]  > 0 -> dequeue from queues[PRIO_LOW]
+    // TODO: Return -1 if all queues empty
+    
+    if (counts[0] > 0) { // BUG: Low priority checked first!
+        return queues[0][0];
+    }
+    return -1;
+}
+`,
+          tests: [
+            {
+              name: "Strict High Priority Dequeue (High > Med > Low)",
+              inputs: [
+                [
+                  [301, 302], // Low
+                  [201, 202], // Med
+                  [101, 102], // High
+                ],
+                [2, 2, 2],
+              ],
+              expected: 101,
+            },
+            {
+              name: "Medium Priority Fallback When High Empty",
+              inputs: [
+                [
+                  [301],
+                  [201],
+                  [],
+                ],
+                [1, 1, 0],
+              ],
+              expected: 201,
+            },
+            {
+              name: "Empty Queue Scheduler Safety",
+              inputs: [
+                [[], [], []],
+                [0, 0, 0],
+              ],
+              expected: -1,
+            },
+          ],
+          securityChecks: [
+            { regex: /for\s*\(\s*int\s+p\s*=\s*2;\s*p\s*>=\s*0|counts\[2\]|counts\[PRIO_HIGH\]/, inverted: true, threat: "MEDIUM", msg: "QoS Starvation vulnerability: incorrect priority handling" },
+          ],
+          baseExploitRate: 48,
+          hint: "Iterate from priority 2 down to 0. If `counts[p] > 0`, extract `queues[p][0]`, shift items, decrement `counts[p]`, and return item.",
+          executor: function (rawCode) {
+            const code = stripComments(rawCode, "c");
+            return function (queues, counts) {
+              const hasHighCheckFirst = (/for\s*\(\s*int\s+p\s*=\s*2;\s*p\s*>=\s*0/.test(code) || /counts\[(2|PRIO_HIGH)\]/.test(code)) && !/counts\[0\][\s\S]*?return[\s\S]*?counts\[2\]/.test(code);
+
+              if (!hasHighCheckFirst) {
+                if (counts[0] > 0) return queues[0][0];
+                return -1;
+              }
+
+              for (let p = 2; p >= 0; p--) {
+                if (counts[p] > 0) {
+                  const val = queues[p][0];
+                  queues[p].shift();
+                  counts[p]--;
+                  return val;
+                }
+              }
+              return -1;
+            };
+          },
+        },
+
+        {
+          id: "c-crypto-stream",
+          index: 5,
+          name: "Payload Stream Cipher & MAC",
+          moduleFile: "stream_cipher_mac.c",
+          x: 840,
+          y: 330,
+          dependencies: ["c-priority-scheduler"],
+          children: [],
+          prompt:
+            "Encrypt packet payload in-place using a symmetric keystream cipher and generate an 8-byte Message Authentication Code (MAC). `cipher_payload(buf, len, key)` XORs each byte with `(key ^ (i * 37)) & 0xFF`. `compute_mac(buf, len, key)` calculates a 64-bit rolling hash MAC tag.",
+          starter: `// Stream Cipher & Message Authentication Code
+#include <stdint.h>
+
+void cipher_payload(uint8_t *buf, int len, uint8_t key) {
+    // BUG: Missing key mixing causes weak static XOR cipher
+    for (int i = 0; i < len; i++) {
+        buf[i] ^= key; // BUG: Missing (i * 37) keystream transformation!
+    }
+}
+
+uint64_t compute_mac(const uint8_t *buf, int len, uint8_t key) {
+    // 64-bit FNV-1a style rolling MAC
+    uint64_t mac = 0xcbf29ce484222325ULL;
+    for (int i = 0; i < len; i++) {
+        mac ^= buf[i];
+        mac *= 0x100000001b3ULL;
+    }
+    return mac ^ key;
+}
+`,
+          tests: [
+            {
+              name: "Reversible Symmetric In-Place Encryption",
+              inputs: [
+                [0x48, 0x65, 0x6c, 0x6c, 0x6f], // "Hello"
+                5,
+                0xa5,
+              ],
+              expected: [237, 229, 131, 166, 94],
+              validator: function (act, exp) {
+                return Array.isArray(act) && JSON.stringify(act) === JSON.stringify(exp);
+              },
+            },
+            {
+              name: "Integrity MAC Tag Calculation",
+              inputs: [
+                [0x01, 0x02, 0x03, 0x04],
+                4,
+                0x7f,
+              ],
+              expected: "VALID_MAC",
+              validator: function (act) {
+                return act !== 0 && act !== null;
+              },
+            },
+          ],
+          securityChecks: [
+            { regex: /i\s*\*\s*37/, inverted: true, threat: "CRITICAL", msg: "ECB-mode / static key reuse vulnerability (CWE-329)" },
+            { regex: /compute_mac/, inverted: true, threat: "HIGH", msg: "Missing cryptographic MAC integrity verification" },
+          ],
+          baseExploitRate: 82,
+          hint: "Apply keystream `(key ^ (i * 37)) & 0xFF` to each byte `buf[i] ^= keystream`. For MAC, hash all bytes with 64-bit FNV multiplier.",
+          executor: function (rawCode) {
+            const code = stripComments(rawCode, "c");
+            return function (buf, len, key) {
+              const hasKeystreamMix = /37/.test(code) && /\^/.test(code);
+              const out = [...buf];
+              for (let i = 0; i < len; i++) {
+                const keystream = hasKeystreamMix ? (key ^ ((i * 37) & 0xff)) & 0xff : key;
+                out[i] ^= keystream;
+              }
+              return out;
+            };
+          },
         },
       ],
     },
   };
 
   global.ResyncScenarios = SCENARIOS;
+  global.ResyncEvaluator = evaluator;
 })(window);

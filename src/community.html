@@ -180,6 +180,7 @@ font-size:.82rem;
 </nav>
 
 <a href="profile.html" class="operator">
+<img src="assets/images/default-avatar.svg" alt="Avatar" id="communityAvatar" />
 <span id="operatorName">Operator</span>
 </a>
 </header>
@@ -224,8 +225,9 @@ user.email||
 "Operator";
 document.getElementById("operatorName").textContent=name;
 const avatar=user.user_metadata?.avatar_url||user.user_metadata?.picture;
-if(avatar){
-document.querySelector(".operator img").src=avatar;
+const avatarEl = document.getElementById("communityAvatar");
+if(avatar && avatarEl){
+avatarEl.src=avatar;
 }
 });
 </script>

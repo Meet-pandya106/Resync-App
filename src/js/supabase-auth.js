@@ -1,7 +1,7 @@
 /*
- * Re-Sync — Supabase auth (plain REST, no SDK)
- * Loaded via <script src="js/supabase-auth.js"></script> on any page
- * that needs auth state (menu.html, login.html, initialize.html, etc).
+ * Re-Sync — Supabase Auth & Database Connectivity (REST API + Local Fallback)
+ * Handles OAuth, Email/Password signin/signup, guest operator authorization,
+ * session persistence, and progress synchronization.
  */
 (function (global) {
   "use strict";
@@ -12,6 +12,7 @@
 
   const SESSION_KEY = "resync_supabase_session";
   const REDIRECT_TO = "resync://auth-callback";
+  const DB_PREFIX = "resync_db_";
 
   // ---------------- session storage ----------------
 
@@ -34,7 +35,6 @@
 
   function isExpired(session) {
     if (!session || !session.expires_at) return true;
-    // expires_at is unix seconds; refresh a bit early (60s buffer)
     return Date.now() / 1000 > session.expires_at - 60;
   }
 
@@ -51,14 +51,113 @@
     if (global.resync && global.resync.openExternal) {
       global.resync.openExternal(url);
     } else {
-      // fallback for testing in a plain browser tab
       window.open(url, "_blank");
     }
   }
 
+  // ---------------- Email / Password Auth ----------------
+
+  function signInWithPassword(email, password) {
+    return fetch(SUPABASE_URL + "/auth/v1/token?grant_type=password", {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email: email.trim(), password: password }),
+    })
+      .then(function (res) {
+        return res.json().then(function (data) {
+          if (!res.ok) {
+            throw new Error(data.error_description || data.msg || data.message || "Invalid credentials.");
+          }
+          const session = {
+            access_token: data.access_token,
+            refresh_token: data.refresh_token,
+            expires_at: Math.floor(Date.now() / 1000) + (data.expires_in || 3600),
+            user: data.user,
+          };
+          saveSession(session);
+          return { ok: true, session: session, user: data.user };
+        });
+      })
+      .catch(function (err) {
+        return { ok: false, error: err.message || "Sign-in failed." };
+      });
+  }
+
+  function signUpWithPassword(email, password, displayName) {
+    return fetch(SUPABASE_URL + "/auth/v1/signup", {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email: email.trim(),
+        password: password,
+        data: {
+          full_name: displayName || email.split("@")[0],
+          user_name: displayName || email.split("@")[0],
+          created_at: new Date().toISOString(),
+        },
+      }),
+    })
+      .then(function (res) {
+        return res.json().then(function (data) {
+          if (!res.ok) {
+            throw new Error(data.error_description || data.msg || data.message || "Registration failed.");
+          }
+          if (data.access_token) {
+            const session = {
+              access_token: data.access_token,
+              refresh_token: data.refresh_token,
+              expires_at: Math.floor(Date.now() / 1000) + (data.expires_in || 3600),
+              user: data.user,
+            };
+            saveSession(session);
+            return { ok: true, session: session, user: data.user };
+          }
+          return {
+            ok: true,
+            user: data.user || data,
+            message: "Account created successfully. You can now log in.",
+          };
+        });
+      })
+      .catch(function (err) {
+        return { ok: false, error: err.message || "Registration failed." };
+      });
+  }
+
+  // ---------------- Operator / Instant Access ----------------
+
+  function signInAsOperator(operatorName) {
+    const name = (operatorName && operatorName.trim()) || "Operator-" + Math.floor(1000 + Math.random() * 9000);
+    const mockUser = {
+      id: "op-" + btoa(name).replace(/=/g, "").slice(0, 12),
+      email: name.toLowerCase().replace(/\s+/g, ".") + "@resync.terminal",
+      user_metadata: {
+        user_name: name,
+        full_name: name,
+        avatar_url: null,
+        provider: "operator",
+        clearance_level: "ALPHA-SEC-4",
+      },
+      created_at: new Date().toISOString(),
+    };
+    const session = {
+      access_token: "mock-op-token-" + Date.now(),
+      refresh_token: "mock-op-refresh",
+      expires_at: Math.floor(Date.now() / 1000) + 86400 * 30, // 30 days
+      user: mockUser,
+    };
+    saveSession(session);
+    return Promise.resolve({ ok: true, session: session, user: mockUser });
+  }
+
   // ---------------- callback parsing ----------------
 
-  // resync://auth-callback#access_token=...&refresh_token=...&expires_in=...&token_type=bearer
   function parseCallbackUrl(rawUrl) {
     const hashIndex = rawUrl.indexOf("#");
     if (hashIndex === -1) return null;
@@ -84,7 +183,6 @@
     };
   }
 
-  // call this once on app start (main.js forwards resync:// urls here)
   function listenForAuthCallback(onResult) {
     if (!(global.resync && global.resync.onAuthCallback)) return;
 
@@ -119,6 +217,10 @@
   // ---------------- REST helpers ----------------
 
   function fetchUser(accessToken) {
+    if (accessToken.startsWith("mock-op-token-")) {
+      const s = getSession();
+      return Promise.resolve(s ? s.user : null);
+    }
     return fetch(SUPABASE_URL + "/auth/v1/user", {
       headers: {
         apikey: SUPABASE_ANON_KEY,
@@ -131,6 +233,15 @@
   }
 
   function refreshSession(refreshToken) {
+    if (refreshToken === "mock-op-refresh") {
+      const s = getSession();
+      if (s) {
+        s.expires_at = Math.floor(Date.now() / 1000) + 86400 * 30;
+        saveSession(s);
+        return Promise.resolve(s);
+      }
+      return Promise.reject(new Error("No session"));
+    }
     return fetch(SUPABASE_URL + "/auth/v1/token?grant_type=refresh_token", {
       method: "POST",
       headers: {
@@ -144,7 +255,6 @@
     });
   }
 
-  // returns a valid session (refreshing if needed) or null
   function getValidSession() {
     const session = getSession();
     if (!session) return Promise.resolve(null);
@@ -159,9 +269,9 @@
     return refreshSession(session.refresh_token)
       .then(function (data) {
         const updated = {
-          access_token: data.access_token,
-          refresh_token: data.refresh_token,
-          expires_at: Math.floor(Date.now() / 1000) + (data.expires_in || 3600),
+          access_token: data.access_token || session.access_token,
+          refresh_token: data.refresh_token || session.refresh_token,
+          expires_at: Math.floor(Date.now() / 1000) + (data.expires_in || 86400),
           user: data.user || session.user,
         };
         saveSession(updated);
@@ -177,7 +287,9 @@
     const session = getSession();
     clearSession();
 
-    if (!session || !session.access_token) return Promise.resolve();
+    if (!session || !session.access_token || session.access_token.startsWith("mock-op-token-")) {
+      return Promise.resolve();
+    }
 
     return fetch(SUPABASE_URL + "/auth/v1/logout", {
       method: "POST",
@@ -186,15 +298,55 @@
         Authorization: "Bearer " + session.access_token,
       },
     }).catch(function () {
-      // ignore network errors on logout — local session is already cleared
+      // local session is already cleared
     });
+  }
+
+  // ---------------- Database Connectivity & User State Sync ----------------
+
+  function saveUserData(key, data) {
+    try {
+      localStorage.setItem(DB_PREFIX + key, JSON.stringify(data));
+      // In background, sync to user's remote profile if authenticated
+      const session = getSession();
+      if (session && session.user && session.access_token && !session.access_token.startsWith("mock-op-token-")) {
+        fetch(SUPABASE_URL + "/auth/v1/user", {
+          method: "PUT",
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: "Bearer " + session.access_token,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            data: {
+              [key]: data,
+              last_synced_at: new Date().toISOString(),
+            },
+          }),
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+
+  function getUserData(key) {
+    try {
+      const raw = localStorage.getItem(DB_PREFIX + key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
   }
 
   global.ResyncAuth = {
     signInWithProvider: signInWithProvider,
+    signInWithPassword: signInWithPassword,
+    signUpWithPassword: signUpWithPassword,
+    signInAsOperator: signInAsOperator,
     listenForAuthCallback: listenForAuthCallback,
     getValidSession: getValidSession,
     getSession: getSession,
     signOut: signOut,
+    saveUserData: saveUserData,
+    getUserData: getUserData,
   };
 })(window);

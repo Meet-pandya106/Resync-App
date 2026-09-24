@@ -658,14 +658,14 @@ header {
     </main>
 
     <script src="js/supabase-auth.js"></script>
+    <script src="js/scenario-data.js"></script>
     <script>
-      // route guard — bounce to login if no valid Supabase session
+      // Route guard — redirect to login if no active session
       ResyncAuth.getValidSession().then(function (session) {
         if (!session || !session.user) {
           window.location.href = "login.html?redirect=" + encodeURIComponent("menu.html");
           return;
         }
-        
 
         const user = session.user;
         const displayName =
@@ -675,66 +675,68 @@ header {
               user.user_metadata.full_name ||
               user.user_metadata.name)) ||
           user.email ||
-          "operator";
+          "Operator";
 
         document.getElementById("operatorName").textContent = displayName;
 
-         const avatarUrl = user.user_metadata?.avatar_url || user.user_metadata?.picture || null;
-
-
-         const avatarImg = document.getElementById("operatorAvatar");
-          const avatarFallback = document.getElementById("avatarFallback");
-          if (avatarUrl) {
-            avatarImg.src = avatarUrl;
-            avatarImg.style.display = "block";
-            avatarFallback.style.display = "none";
-          } else {
-            avatarFallback.textContent = displayName.charAt(0).toUpperCase();
-          }
-        
-
+        const avatarUrl = user.user_metadata?.avatar_url || user.user_metadata?.picture || null;
+        const avatarImg = document.getElementById("operatorAvatar");
+        if (avatarUrl) {
+          avatarImg.src = avatarUrl;
+        } else {
+          avatarImg.src = "assets/images/default-avatar.svg";
+        }
       });
 
-      
+      // Load scenario progress
+      function getScenarioSyncCount(scenarioKey, nodeCount) {
+        try {
+          const raw = localStorage.getItem("resync_progress_v2_" + scenarioKey);
+          if (!raw) return 0;
+          const data = JSON.parse(raw);
+          let synced = 0;
+          for (const k in data) {
+            if (data[k] && data[k].status === "SYNCED") synced++;
+          }
+          return synced;
+        } catch (e) {
+          return 0;
+        }
+      }
 
-      // document.getElementById("logoutBtn").addEventListener("click", function () {
-      //   ResyncAuth.signOut().then(function () {
-      //     window.location.href = "init.html";
-      //   });
-      // });
-
-      // ===== Scenario data =====
       const scenarios = [
         {
           id: "SCN-001",
-          key: "c",
-          name: "C Language",
-          desc: "Trace pointer corruption and memory faults in a live low-level service under time pressure.",
-          difficulty: 3,
+          key: "python",
+          name: "Python // Nexus Core Architecture",
+          tag: "Distributed Data & Auth Pipeline",
+          desc: "Repair an interconnected 6-node data pipeline: payload sanitization, token encryption, LRU session caching, rate-limited routing, latency aggregation, and cluster state consensus.",
+          difficulty: 2,
           modules: 6,
           objective:
-            "Restore a crashing multi-file C service to a stable, memory-safe state without breaking its existing public API.",
+            "Re-synchronize the distributed Python data & security architecture across all 6 dependent nodes, eliminate timing attacks, and harden the cluster against exploits.",
           constraints: [
-            "No external libraries beyond libc",
-            "Manual memory management only",
-            "Must compile with -Wall -Wextra clean",
-            "Fix regressions without rewriting untouched modules",
+            "Python standard library with constant-time equality validation",
+            "Preserve function contract & input types",
+            "Pass dynamic behavioral test fixtures with zero regressions",
+            "Eliminate security vulnerabilities and lower exploit exposure rate",
           ],
         },
         {
           id: "SCN-002",
-          key: "python",
-          name: "Python",
-          desc: "Untangle a misbehaving data pipeline and patch broken logic across interdependent modules.",
-          difficulty: 2,
-          modules: 5,
+          key: "c",
+          name: "C // Vortex Kernel Pipeline",
+          tag: "High-Performance Embedded Packet Engine",
+          desc: "Debug a 6-node low-level network processing kernel: packet header parsing, circular ring buffer queuing, fixed-block memory allocation, CIDR firewall filtering, QoS scheduling, and payload stream cipher encryption.",
+          difficulty: 3,
+          modules: 6,
           objective:
-            "Repair a Python data-processing pipeline so it produces correct output across all provided test fixtures.",
+            "Restore the multi-stage C packet processing pipeline to a stable, memory-safe, zero-leak state with deterministic QoS throughput and crypto integrity.",
           constraints: [
-            "Python 3.10+ standard library only",
-            "Preserve existing function signatures",
-            "All unit tests must pass unmodified",
-            "No suppressing exceptions to mask failures",
+            "Standard C (libc / stdint) with manual memory management",
+            "Bounds-checked buffer operations & zero-fragmentation bitmap allocation",
+            "Prevent buffer overflows (CWE-120) and memory underflow",
+            "Deterministic lock-free FIFO throughput across all nodes",
           ],
         },
       ];
@@ -745,22 +747,27 @@ header {
 
       function renderList() {
         listEl.innerHTML = scenarios
-          .map(
-            (s) => `
+          .map((s) => {
+            const syncedCount = getScenarioSyncCount(s.key, s.modules);
+            const isComplete = syncedCount === s.modules;
+            return `
           <div class="scenario-card${s.key === activeKey ? " active" : ""}" data-key="${s.key}">
             <div class="scenario-top">
-              <span class="scenario-id mono">${s.id}</span>
-              <span class="scenario-status mono"><span class="dot"></span>Online</span>
+              <span class="scenario-id mono">${s.id} · ${s.tag}</span>
+              <span class="scenario-status mono" style="color: ${isComplete ? "var(--cyan)" : syncedCount > 0 ? "var(--yellow)" : "#8bff9a"}">
+                <span class="dot" style="background: ${isComplete ? "var(--cyan)" : syncedCount > 0 ? "var(--yellow)" : "#8bff9a"}"></span>
+                ${isComplete ? "100% RE-SYNCED" : syncedCount > 0 ? `${syncedCount}/${s.modules} SYNCED` : "ONLINE"}
+              </span>
             </div>
             <h2>${s.name}</h2>
             <p class="scenario-desc">${s.desc}</p>
             <div class="scenario-meta">
               <span>Difficulty :: <strong>${"★".repeat(s.difficulty)}${"☆".repeat(3 - s.difficulty)}</strong></span>
-              <span>Modules :: <strong>${s.modules}</strong></span>
+              <span>Modules :: <strong>${s.modules} Interconnected Nodes</strong></span>
             </div>
           </div>
-        `,
-          )
+        `;
+          })
           .join("");
 
         listEl.querySelectorAll(".scenario-card").forEach((card) => {
@@ -774,8 +781,9 @@ header {
 
       function renderInfo() {
         const s = scenarios.find((x) => x.key === activeKey);
+        const syncedCount = getScenarioSyncCount(s.key, s.modules);
         infoEl.innerHTML = `
-          <div class="info-tag mono">// ${s.id}</div>
+          <div class="info-tag mono">// ${s.id} :: ${s.tag}</div>
           <h3>${s.name}</h3>
 
           <div class="info-block">
@@ -791,13 +799,16 @@ header {
           </div>
 
           <div class="info-block">
-            <div class="info-block-label mono">Constraints</div>
+            <div class="info-block-label mono">Constraints &amp; Hardening</div>
             <ul class="constraint-list">
               ${s.constraints.map((c) => `<li>${c}</li>`).join("")}
             </ul>
           </div>
 
-          <button class="start-btn" id="startBtn">Start Scenario<span class="cursor-blink"></span></button>
+          <button class="start-btn" id="startBtn">
+            ${syncedCount > 0 ? "Resume Simulation" : "Enter Network Matrix"}
+            <span class="cursor-blink"></span>
+          </button>
         `;
 
         document.getElementById("startBtn").addEventListener("click", () => {
