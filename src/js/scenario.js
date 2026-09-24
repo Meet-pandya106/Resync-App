@@ -266,6 +266,47 @@
     applyTransform();
   });
 
+  // ---------------- Audio Cues (Synthesized Web Audio) ----------------
+  function playSuccessTone() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6 arpeggio
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.07);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime + idx * 0.07);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.07 + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + idx * 0.07);
+        osc.stop(ctx.currentTime + idx * 0.07 + 0.25);
+      });
+    } catch (e) {}
+  }
+
+  function playDenyTone() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(160, ctx.currentTime);
+      osc.frequency.linearRampToValueAtTime(90, ctx.currentTime + 0.16);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.2);
+    } catch (e) {}
+  }
+
   // ---------------- Node & Edge Graph Rendering ----------------
 
   let activeNodeId = null;
@@ -282,18 +323,31 @@
       const state = getNodeState(node.id);
 
       const el = document.createElement("div");
-      let cls = "node " + state.toLowerCase();
+      let cls = "node";
+      let stateBadgeText = "🔒 LOCKED";
+
+      if (state === "SYNCED") {
+        cls += " completed synced";
+        stateBadgeText = "✓ SOLVED";
+      } else if (state === "FAILED") {
+        cls += " failed";
+        stateBadgeText = "✗ FAILED";
+      } else if (state === "UNSYNC") {
+        cls += " unsync failed";
+        stateBadgeText = "⚠ UNSYNC";
+      } else if (state === "READY") {
+        cls += " ready unlocked";
+        stateBadgeText = "🔓 UNLOCKED";
+      } else {
+        cls += " locked";
+        stateBadgeText = "🔒 LOCKED";
+      }
+
       if (activeNodeId === node.id) cls += " active-node";
       el.className = cls;
       el.style.left = pos.x + "px";
       el.style.top = pos.y + "px";
       el.dataset.nodeId = node.id;
-
-      let stateBadgeText = "◉ READY";
-      if (state === "SYNCED") stateBadgeText = "✓ SYNCED";
-      else if (state === "FAILED") stateBadgeText = "✗ FAILED";
-      else if (state === "UNSYNC") stateBadgeText = "⚠ UNSYNC";
-      else if (state === "LOCKED") stateBadgeText = "🔒 LOCKED";
 
       el.innerHTML = `
         <span class="node-port port-in"></span>
@@ -321,12 +375,18 @@
           return;
         }
         if (state === "LOCKED") {
-          showToast("Node Locked — Complete upstream prerequisite nodes first.", "error");
+          el.classList.add("denied");
+          playDenyTone();
+          setTimeout(() => el.classList.remove("denied"), 450);
+
+          const parentNames = (node.dependencies || [])
+            .map((depId) => nodeMap[depId]?.name || depId)
+            .join(", ");
+          showToast(`🔒 ACCESS DENIED — Solve parent [${parentNames || "prerequisite nodes"}] first!`, "error");
           return;
         }
         if (state === "UNSYNC") {
-          showToast("Node Unsynchronized — Upstream failure detected. Fix ancestors first.", "error");
-          // User can still open to inspect/fix, but alert them
+          showToast("Node Unsynchronized — Upstream ancestor failure detected. Fix ancestors to restore branch.", "error");
         }
         openEditor(node);
       });
@@ -341,16 +401,13 @@
     edgeLayer.innerHTML = `
       <defs>
         <marker id="arrow-default" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#8a7d10" />
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#555555" />
         </marker>
         <marker id="arrow-ready" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#28f0d8" />
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#ff8c00" />
         </marker>
         <marker id="arrow-completed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#8bff9a" />
-        </marker>
-        <marker id="arrow-unsync" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#ff8c00" />
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#00ff88" />
         </marker>
         <marker id="arrow-failed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#ff2e6c" />
@@ -368,7 +425,6 @@
         const posA = nodePos(a);
         const posB = nodePos(b);
 
-        // Node width is 215px, center height is ~44px
         const x1 = posA.x + 215;
         const y1 = posA.y + 44;
         const x2 = posB.x;
@@ -389,12 +445,15 @@
         if (stateA === "SYNCED" && stateB === "SYNCED") {
           cls += " completed";
           marker = "arrow-completed";
-        } else if (stateA === "FAILED" || stateB === "UNSYNC") {
-          cls += " unsync";
-          marker = "arrow-unsync";
         } else if (stateA === "SYNCED" && (stateB === "READY" || stateB === "LOCKED")) {
           cls += " ready";
           marker = "arrow-ready";
+        } else if (stateA === "FAILED" || stateB === "FAILED" || stateB === "UNSYNC") {
+          cls += " failed";
+          marker = "arrow-failed";
+        } else {
+          cls += " locked";
+          marker = "arrow-default";
         }
 
         path.setAttribute("class", cls);
@@ -731,7 +790,15 @@
         resultTag.className = "result-tag ok";
         resultTag.textContent = "✓ BEHAVIOR SYNCHRONIZED";
 
+        playSuccessTone();
+
+        // Trigger celebratory pulse burst on node
         renderNodes();
+        const activeNodeEl = document.querySelector(`.node[data-node-id="${currentNode.id}"]`);
+        if (activeNodeEl) {
+          activeNodeEl.classList.add("just-solved");
+          setTimeout(() => activeNodeEl.classList.remove("just-solved"), 1400);
+        }
 
         // Check if entire scenario is complete
         const allCompleted = scenario.nodes.every((n) => getNodeState(n.id) === "SYNCED");
@@ -740,9 +807,9 @@
           if (allCompleted) {
             showGameFinishScreen();
           } else {
-            showToast(`Node ${currentNode.name} synchronized! Downstream branch re-evaluating...`, "ok");
+            showToast(`⚡ NODE RESTORED: ${currentNode.name} solved! Downstream nodes unlocked.`, "ok");
           }
-        }, 800);
+        }, 600);
       } else {
         // Node failed! Trigger Failure Propagation
         progress[currentNode.id].status = "FAILED";
@@ -750,6 +817,7 @@
 
         resultTag.className = "result-tag error";
         resultTag.textContent = "✗ VERIFICATION FAILED";
+        playDenyTone();
 
         // Propagate failure to all downstream descendants
         const descendants = getDescendantIds(currentNode.id);
@@ -761,7 +829,7 @@
         saveProgress(progress);
 
         renderNodes();
-        showToast(`Verification Failed! ${descendants.length} dependent nodes unsynchronized.`, "error");
+        showToast(`Verification Failed! ${descendants.length} dependent nodes remain unsynchronized.`, "error");
       }
     }, 350);
   });

@@ -234,6 +234,7 @@
         border: 1px solid rgba(244, 217, 0, 0.1);
       }
 
+      /* DAG Connection Edges */
       svg.edge-layer {
         position: absolute;
         top: 0;
@@ -242,108 +243,154 @@
         pointer-events: none;
       }
       .edge-line {
-        stroke: var(--yellow-dim);
+        stroke: #444444;
         stroke-width: 2.5;
         fill: none;
         transition: stroke 0.3s ease, stroke-width 0.3s ease;
       }
+      .edge-line.locked {
+        stroke: #333333;
+        stroke-dasharray: 4, 4;
+      }
       .edge-line.ready {
-        stroke: var(--cyan);
+        stroke: var(--orange);
         stroke-dasharray: 5, 3;
+        stroke-width: 2.5;
       }
       .edge-line.completed {
         stroke: var(--green);
         stroke-width: 3;
       }
-      .edge-line.unsync {
-        stroke: var(--orange);
-        stroke-dasharray: 6, 4;
-        animation: pulseRing 3s infinite;
-      }
+      .edge-line.unsync,
       .edge-line.failed {
         stroke: var(--magenta);
-        stroke-dasharray: 4, 2;
+        stroke-dasharray: 5, 2;
+        stroke-width: 2.5;
       }
 
       /* Nodes in DAG */
       .node {
         position: absolute;
         width: 215px;
-        border: 1.5px solid var(--yellow-dim);
-        background: var(--black-2);
+        border: 1.5px solid #444444;
+        background: #141414;
         cursor: grab;
         user-select: none;
-        transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+        transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease, opacity 0.25s ease;
         z-index: 2;
         border-radius: 4px;
       }
+      .node:active {
+        cursor: grabbing;
+      }
+
+      /* Node Connection Ports */
       .node-port {
         position: absolute;
         width: 8px;
         height: 8px;
         border-radius: 50%;
         background: var(--black);
-        border: 1.5px solid var(--yellow-dim);
+        border: 1.5px solid #555555;
         top: 50%;
         transform: translateY(-50%);
         z-index: 3;
         transition: all 0.25s ease;
       }
-      .node-port.port-in {
-        left: -5px;
-      }
-      .node-port.port-out {
-        right: -5px;
-      }
-      .node.ready .node-port {
-        border-color: var(--cyan);
-        box-shadow: 0 0 8px var(--cyan);
-      }
-      .node.completed .node-port {
-        border-color: var(--green);
-        background: var(--green);
-        box-shadow: 0 0 10px var(--green);
-      }
-      .node.failed .node-port {
-        border-color: var(--magenta);
-        box-shadow: 0 0 10px var(--magenta);
-      }
-      .node.unsync .node-port {
-        border-color: var(--orange);
-        box-shadow: 0 0 10px var(--orange);
-      }
-      .node:active {
-        cursor: grabbing;
-      }
+      .node-port.port-in { left: -5px; }
+      .node-port.port-out { right: -5px; }
+
+      /* GREY: Locked Nodes (Strictly inaccessible) */
       .node.locked {
-        opacity: 0.45;
+        opacity: 0.5;
         cursor: not-allowed;
-        border-color: #383830;
+        border-color: #444444;
+        background: #111111;
+        box-shadow: none;
       }
-      .node.ready {
-        border-color: var(--cyan);
-        box-shadow: 0 0 20px rgba(40, 240, 216, 0.16);
+      .node.locked .node-port {
+        border-color: #555555;
+        background: #222222;
+        box-shadow: none;
       }
-      .node.ready:hover {
-        box-shadow: 0 0 30px rgba(40, 240, 216, 0.35);
+      .node.locked .node-name { color: #666666; }
+      .node.locked .node-filename { color: #555555; }
+      .node.locked .node-state-badge { color: #777777; }
+      .node.locked.denied {
+        animation: denyShake 0.4s ease;
+        border-color: var(--magenta) !important;
+      }
+
+      /* ORANGE: Unlocked / Ready Nodes (Active for debugging) */
+      .node.ready,
+      .node.unlocked {
+        border-color: var(--orange);
+        background: #19140f;
+        box-shadow: 0 0 22px rgba(255, 140, 0, 0.28);
+      }
+      .node.ready:hover,
+      .node.unlocked:hover {
+        box-shadow: 0 0 32px rgba(255, 140, 0, 0.45);
         transform: translateY(-2px);
       }
-      .node.completed {
-        border-color: var(--green);
-        animation: okPulse 3.5s ease-in-out infinite;
+      .node.ready .node-port,
+      .node.unlocked .node-port {
+        border-color: var(--orange);
+        background: var(--orange);
+        box-shadow: 0 0 10px var(--orange);
       }
-      .node.failed {
+      .node.ready .node-name,
+      .node.unlocked .node-name { color: #ffb84d; }
+      .node.ready .node-state-badge,
+      .node.unlocked .node-state-badge { color: var(--orange); }
+
+      /* RED: Failed / Unsynchronized / Remaining Error */
+      .node.failed,
+      .node.unsync {
         border-color: var(--magenta);
+        background: #1e0d14;
+        box-shadow: 0 0 24px rgba(255, 46, 108, 0.35);
         animation: failPulse 2s ease-in-out infinite;
       }
-      .node.unsync {
-        border-color: var(--orange);
-        border-style: dashed;
-        animation: unsyncPulse 2.5s ease-in-out infinite;
+      .node.failed .node-port,
+      .node.unsync .node-port {
+        border-color: var(--magenta);
+        background: var(--magenta);
+        box-shadow: 0 0 12px var(--magenta);
       }
+      .node.failed .node-name,
+      .node.unsync .node-name { color: #ff6b8b; }
+      .node.failed .node-state-badge,
+      .node.unsync .node-state-badge { color: var(--magenta); }
+
+      /* GREEN: Solved / Synchronized Nodes */
+      .node.completed,
+      .node.synced {
+        border-color: var(--green);
+        background: #0d1e14;
+        box-shadow: 0 0 24px rgba(139, 255, 154, 0.25);
+        animation: okPulse 3.5s ease-in-out infinite;
+      }
+      .node.completed .node-port,
+      .node.synced .node-port {
+        border-color: var(--green);
+        background: var(--green);
+        box-shadow: 0 0 12px var(--green);
+      }
+      .node.completed .node-name,
+      .node.synced .node-name { color: var(--green); }
+      .node.completed .node-state-badge,
+      .node.synced .node-state-badge { color: var(--green); }
+
+      /* Active Selected Node in Editor */
       .node.active-node {
-        border-color: var(--yellow);
-        box-shadow: 0 0 32px rgba(244, 217, 0, 0.4);
+        border-width: 2px;
+        box-shadow: 0 0 35px rgba(244, 217, 0, 0.5) !important;
+      }
+
+      /* Solve Burst Animation */
+      .node.just-solved {
+        animation: pulseRing 1.2s ease-out;
       }
 
       .node-bar {
