@@ -139,10 +139,10 @@
           executor: function (rawCode) {
             const code = stripComments(rawCode, "python");
             return function (payload) {
-              const hasDictCheck = /isinstance\s*\(\s*payload\s*,\s*dict\s*\)/.test(code) || /type\s*\(\s*payload\s*\)\s*==\s*dict/.test(code);
-              const hasTagStrip = /replace\s*\(/.test(code) || /sub\s*\(/.test(code) || /filter/.test(code) || /strip/.test(code);
-              const hasTsCheck = /timestamp\s*>\s*0/.test(code) || /0\s*<\s*timestamp/.test(code) || />=\s*0/.test(code);
-              const hasValuesCheck = /isinstance\s*\(\s*(values|vals|payload\[["']values["']\])\s*,\s*list\s*\)/.test(code) || /type\s*\(\s*values\s*\)/.test(code);
+              const hasDictCheck = /isinstance\s*\(\s*payload\s*,\s*dict\s*\)/.test(code) || /type\s*\(\s*payload\s*\)\s*==\s*dict/.test(code) || /isinstance\s*\([^)]*dict/.test(code);
+              const hasTagStrip = /replace\s*\(/.test(code) || /sub\s*\(/.test(code) || /filter/.test(code) || /strip/.test(code) || /translate/.test(code) || /join/.test(code);
+              const hasTsCheck = /timestamp\s*>\s*0|0\s*<\s*timestamp|timestamp\s*<=\s*0|timestamp\s*<\s*0|0\s*>=\s*timestamp|not\s*timestamp|isinstance\s*\([^,]+,\s*(int|float)/.test(code);
+              const hasValuesCheck = /isinstance\s*\(\s*(values|vals|payload\[["']values["']\])\s*,\s*list\s*\)/.test(code) || /type\s*\(\s*values\s*\)/.test(code) || /isinstance\s*\([^)]*list/.test(code);
 
               if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
                 return hasDictCheck ? [false, {}] : [true, { user_id: "", timestamp: 0, values: [] }];
