@@ -296,6 +296,8 @@
       else if (state === "LOCKED") stateBadgeText = "🔒 LOCKED";
 
       el.innerHTML = `
+        <span class="node-port port-in"></span>
+        <span class="node-port port-out"></span>
         <div class="node-bar">
           <span class="tdot"></span><span class="tdot"></span><span class="tdot"></span>
           <span class="node-state-badge">${stateBadgeText}</span>
@@ -336,7 +338,25 @@
 
   function renderEdges() {
     const svgNS = "http://www.w3.org/2000/svg";
-    edgeLayer.innerHTML = "";
+    edgeLayer.innerHTML = `
+      <defs>
+        <marker id="arrow-default" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#8a7d10" />
+        </marker>
+        <marker id="arrow-ready" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#28f0d8" />
+        </marker>
+        <marker id="arrow-completed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#8bff9a" />
+        </marker>
+        <marker id="arrow-unsync" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#ff8c00" />
+        </marker>
+        <marker id="arrow-failed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#ff2e6c" />
+        </marker>
+      </defs>
+    `;
 
     scenario.nodes.forEach((a) => {
       if (!a.children || a.children.length === 0) return;
@@ -348,25 +368,37 @@
         const posA = nodePos(a);
         const posB = nodePos(b);
 
+        // Node width is 215px, center height is ~44px
         const x1 = posA.x + 215;
-        const y1 = posA.y + 40;
+        const y1 = posA.y + 44;
         const x2 = posB.x;
-        const y2 = posB.y + 40;
+        const y2 = posB.y + 44;
 
-        const midX = (x1 + x2) / 2;
+        const dx = Math.max(50, Math.abs(x2 - x1) * 0.45);
 
         const path = document.createElementNS(svgNS, "path");
-        const d = `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
+        const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
         path.setAttribute("d", d);
 
         const stateA = getNodeState(a.id);
         const stateB = getNodeState(b.id);
 
         let cls = "edge-line";
-        if (stateA === "SYNCED" && stateB === "SYNCED") cls += " completed";
-        else if (stateA === "FAILED" || stateB === "UNSYNC") cls += " unsync";
-        else if (stateA === "SYNCED" && stateB === "READY") cls += " ready";
+        let marker = "arrow-default";
+
+        if (stateA === "SYNCED" && stateB === "SYNCED") {
+          cls += " completed";
+          marker = "arrow-completed";
+        } else if (stateA === "FAILED" || stateB === "UNSYNC") {
+          cls += " unsync";
+          marker = "arrow-unsync";
+        } else if (stateA === "SYNCED" && (stateB === "READY" || stateB === "LOCKED")) {
+          cls += " ready";
+          marker = "arrow-ready";
+        }
+
         path.setAttribute("class", cls);
+        path.setAttribute("marker-end", `url(#${marker})`);
 
         edgeLayer.appendChild(path);
       });

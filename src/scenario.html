@@ -249,7 +249,7 @@
       }
       .edge-line.ready {
         stroke: var(--cyan);
-        stroke-dasharray: 4, 3;
+        stroke-dasharray: 5, 3;
       }
       .edge-line.completed {
         stroke: var(--green);
@@ -276,6 +276,41 @@
         transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
         z-index: 2;
         border-radius: 4px;
+      }
+      .node-port {
+        position: absolute;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--black);
+        border: 1.5px solid var(--yellow-dim);
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 3;
+        transition: all 0.25s ease;
+      }
+      .node-port.port-in {
+        left: -5px;
+      }
+      .node-port.port-out {
+        right: -5px;
+      }
+      .node.ready .node-port {
+        border-color: var(--cyan);
+        box-shadow: 0 0 8px var(--cyan);
+      }
+      .node.completed .node-port {
+        border-color: var(--green);
+        background: var(--green);
+        box-shadow: 0 0 10px var(--green);
+      }
+      .node.failed .node-port {
+        border-color: var(--magenta);
+        box-shadow: 0 0 10px var(--magenta);
+      }
+      .node.unsync .node-port {
+        border-color: var(--orange);
+        box-shadow: 0 0 10px var(--orange);
       }
       .node:active {
         cursor: grabbing;
