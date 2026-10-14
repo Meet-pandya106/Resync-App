@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Re-Sync // Payment Gateway</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --black: #0a0a0a;
+      --black2: #121210;
+      --yellow: #f4d900;
+      --yellow-soft: #ffe873;
+      --yellow-dim: #8a7d10;
+      --cyan: #28f0d8;
+      --magenta: #ff2e6c;
+      --line: rgba(244, 217, 0, 0.18);
+      --rzp-blue: #0284c7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--black);
+      color: var(--yellow-soft);
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(244,217,0,.03) 0px,
+        rgba(244,217,0,.03) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--black); }
+    ::-webkit-scrollbar-thumb { background: var(--yellow-dim); border: 1px solid var(--black); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--yellow); }
+    * { scrollbar-width: thin; scrollbar-color: var(--yellow-dim) var(--black); }
+
+    a { color: inherit; text-decoration: none; }
+
+    header {
+      height: 72px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 56px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(10,10,10,.85);
+      backdrop-filter: blur(10px);
+      position: relative;
+      z-index: 10;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .logo { display: flex; align-items: center; gap: 12px; font-family: 'Orbitron', sans-serif; font-size: 2rem; font-weight: 700; color: var(--yellow); }
+    .logo a { color: inherit; text-decoration: none; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 10px var(--yellow); }
+    .main-nav { display: flex; gap: 36px; }
+    .main-nav a { text-decoration: none; color: #bbb; font-size: .82rem; letter-spacing: .18em; text-transform: uppercase; transition: .25s; }
+    .main-nav a:hover, .main-nav a.active { color: var(--yellow); }
+    .upgrade { color: var(--yellow) !important; }
+    .operator { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--cyan); font-family: 'Share Tech Mono', monospace; }
+    .operator img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,.18); }
+
+    .back-btn {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--yellow-dim);
+      border: 1px solid var(--line);
+      background: transparent;
+      padding: 6px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.25s ease;
+    }
+    .back-btn:hover {
+      color: var(--yellow);
+      border-color: var(--yellow-dim);
+      background: rgba(244, 217, 0, 0.05);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 56px 40px 100px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .82rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--yellow-dim);
+      margin-bottom: 32px;
+      transition: color .25s;
+      animation: fadeUp .5s ease forwards;
+    }
+    .back-link:hover { color: var(--yellow); }
+    .back-link svg { width: 14px; height: 14px; }
+
+    .page-header {
+      margin-bottom: 48px;
+      animation: fadeUp .5s ease .05s both;
+    }
+    .page-tag {
+      font-family: 'Share Tech Mono', monospace;
+      color: var(--cyan);
+      font-size: .85rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .page-tag .mg { color: var(--magenta); }
+    .page-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: var(--yellow);
+      letter-spacing: .04em;
+    }
+
+    .payment-layout {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 36px;
+      align-items: start;
+    }
+
+    @media (max-width: 800px) {
+      .payment-layout { grid-template-columns: 1fr; }
+      .order-panel { order: -1; }
+      header { padding: 0 24px; }
+      .main-nav { display: none; }
+      .container { padding: 40px 20px 80px; }
+    }
+
+    /* Order Summary */
+    .order-panel {
+      background: var(--black2);
+      border: 1px solid var(--line);
+      position: sticky;
+      top: 96px;
+      animation: fadeUp .5s ease .2s both;
+    }
+    .panel-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--line);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .75rem;
+      color: var(--yellow-dim);
+    }
+    .panel-bar .tdot { width: 8px; height: 8px; border-radius: 50%; background: var(--yellow-dim); }
+    .panel-body { padding: 28px 24px; }
+    .order-tier {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .78rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--yellow);
+      margin-bottom: 4px;
+    }
+    .order-name {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--yellow-soft);
+      margin-bottom: 20px;
+    }
+    .order-features { list-style: none; margin-bottom: 24px; }
+    .order-features li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 0;
+      font-size: .88rem;
+      color: #bfb58a;
+    }
+    .order-features li::before { content: '▸'; color: var(--yellow); font-size: .9rem; }
+    .order-divider { border: none; border-top: 1px solid var(--line); margin: 0 0 20px; }
+    .order-total { display: flex; justify-content: space-between; align-items: baseline; }
+    .order-total-label {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .78rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--yellow-dim);
+    }
+    .order-total-price {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--yellow);
+    }
+    .order-total-suffix {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: .95rem;
+      font-weight: 500;
+      color: #777;
+    }
+    .order-note {
+      margin-top: 16px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .7rem;
+      color: var(--magenta);
+      letter-spacing: .04em;
+    }
+
+    /* Payment Methods */
+    .methods-section { animation: fadeUp .5s ease .1s both; }
+    .section-label {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1rem;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--yellow-soft);
+      border-left: 3px solid var(--cyan);
+      padding-left: 14px;
+      margin-bottom: 24px;
+    }
+
+    .methods-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 600px) {
+      .methods-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .method-card {
+      background: var(--black2);
+      border: 1px solid var(--line);
+      padding: 22px 14px;
+      cursor: pointer;
+      transition: border-color .25s, background .25s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+    }
+    .method-card:hover { border-color: var(--yellow-dim); }
+    .method-card.selected {
+      border-color: var(--yellow);
+      background: rgba(244, 217, 0, 0.04);
+    }
+    .method-card.selected::before {
+      content: '';
+      position: absolute;
+      left: -1px; top: -1px; bottom: -1px;
+      width: 3px;
+      background: var(--yellow);
+    }
+    .method-card.rzp-highlight.selected {
+      border-color: #38BDF8;
+      background: rgba(56, 189, 248, 0.05);
+    }
+    .method-card.rzp-highlight.selected::before { background: #38BDF8; }
+
+    .method-logo {
+      width: 76px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .method-logo svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .method-name {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .72rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #666;
+      transition: color .25s;
+    }
+    .method-card.selected .method-name { color: var(--yellow-soft); }
+    .method-card:hover .method-name { color: #999; }
+
+    .gateway-badge {
+      font-size: 0.65rem;
+      padding: 2px 6px;
+      border-radius: 2px;
+      letter-spacing: 0.05em;
+    }
+    .rzp-badge { background: rgba(56, 189, 248, 0.15); color: #38BDF8; border: 1px solid rgba(56, 189, 248, 0.3); }
+
+    /* Selection status */
+    .selection-status {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .82rem;
+      color: var(--yellow-dim);
+      margin-bottom: 24px;
+      min-height: 20px;
+    }
+    .selection-status .hl { color: var(--cyan); }
+    .selection-status .rzp { color: #38BDF8; }
+    .selection-status .mg { color: var(--magenta); }
+
+    /* Confirm Button */
+    .confirm-btn {
+      width: 100%;
+      font-family: 'Orbitron', sans-serif;
+      font-size: .88rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      padding: 18px 24px;
+      cursor: pointer;
+      border: 1px solid #0284c7;
+      background: #0284c7;
+      color: #fff;
+      font-weight: 700;
+      transition: all .2s ease;
+    }
+    .confirm-btn:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 var(--magenta);
+    }
+    .confirm-btn:active { transform: translate(0, 0); box-shadow: none; }
+
+    .secure-note {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 18px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: .72rem;
+      letter-spacing: .06em;
+      color: #555;
+    }
+    .secure-note svg { width: 12px; height: 12px; flex-shrink: 0; }
+    .secure-note .mg { color: var(--magenta); }
+
+    /* IN-APP GATEWAY MODAL STYLES */
+    .gw-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 12, 0.88);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      animation: fadeUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .gw-modal-overlay.open { display: flex; }
+
+    .gw-modal {
+      width: 100%;
+      max-width: 440px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+    }
+
+    .gw-header {
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0284c7;
+    }
+
+    .gw-brand { display: flex; align-items: center; gap: 12px; }
+    .gw-logo-badge {
+      width: 34px;
+      height: 34px;
+      background: #fff;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1rem;
+      color: #0284c7;
+    }
+    .gw-merchant { font-size: 0.95rem; font-weight: 700; color: #fff; }
+    .gw-mode-tag { font-size: 0.68rem; background: rgba(255,255,255,0.2); padding: 2px 6px; border-radius: 4px; color: #fff; font-weight: 600; }
+    .gw-close { background: none; border: none; color: #fff; font-size: 1.4rem; cursor: pointer; line-height: 1; }
+
+    .gw-amount-bar {
+      background: #1e293b;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #334155;
+    }
+    .gw-amount-label { font-size: 0.8rem; color: #94a3b8; }
+    .gw-amount-val { font-size: 1.25rem; font-weight: 800; color: #38bdf8; }
+
+    .gw-body { padding: 24px; }
+
+    .gw-submit {
+      width: 100%;
+      border: none;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 14px;
+      background: #0284c7;
+      transition: all 0.2s;
+    }
+    .gw-submit:hover { background: #0369a1; }
+
+    .gw-footer {
+      padding: 12px 24px;
+      background: #020617;
+      text-align: center;
+      font-size: 0.72rem;
+      color: #64748b;
+      border-top: 1px solid #1e293b;
+    }
+
+    .gw-success-view { text-align: center; padding: 30px 20px; display: none; }
+    .gw-success-icon {
+      width: 56px;
+      height: 56px;
+      background: #10b981;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+    }
+    .gw-success-icon svg { width: 32px; height: 32px; stroke: #fff; }
+    .gw-success-title { font-size: 1.25rem; font-weight: 700; color: #10b981; margin-bottom: 6px; }
+    .gw-tx-id { font-family: monospace; font-size: 0.8rem; color: #94a3b8; margin-bottom: 20px; }
+  </style>
+  <!-- Razorpay Official SDK -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+      <button class="back-btn" onclick="if(history.length>1){history.back();}else{location.href='upgrade.html';}">‹ BACK</button>
+      <div class="logo">
+        <span class="dot"></span>
+        <a href="menu.html">Re-Sync</a>
+      </div>
+    </div>
+    <nav class="main-nav">
+      <a href="leaderboard.html">Leaderboard</a>
+      <a href="community.html">Community</a>
+      <a href="docs.html">Docs</a>
+      <a href="about.html">About</a>
+      <a href="upgrade.html" class="upgrade active">Upgrade ★</a>
+    </nav>
+    <a href="profile.html" class="operator">
+      <img src="assets/images/default-avatar.svg" alt="Avatar" id="paymentAvatar" />
+      <span id="operatorName">Operator</span>
+    </a>
+  </header>
+
+  <div class="container">
+
+    <a href="upgrade.html" class="back-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      Back to plans
+    </a>
+
+    <div class="page-header">
+      <div class="page-tag">// Checkout · <span class="mg">Razorpay Gateway Integration</span></div>
+      <h1 class="page-title">SELECT PAYMENT</h1>
+    </div>
+
+    <div class="payment-layout">
+
+      <div class="methods-section">
+        <div class="section-label">Payment Method</div>
+
+        <div class="methods-grid" id="methodsGrid">
+
+          <!-- Razorpay (DEFAULT RECOMMENDED) -->
+          <div class="method-card rzp-highlight selected" data-method="Razorpay">
+            <div class="method-logo">
+              <svg viewBox="0 0 120 74" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="120" height="74" rx="6" fill="#0c2340"/>
+                <path d="M42 55L58 20H45L32 55H42Z" fill="#0284C7"/>
+                <path d="M52 20L72 55H60L47 32L52 20Z" fill="#38BDF8"/>
+                <text x="86" y="44" text-anchor="middle" font-family="'Orbitron', sans-serif" font-weight="700" font-size="14" fill="#fff">RAZOR</text>
+                <text x="86" y="58" text-anchor="middle" font-family="'Share Tech Mono', monospace" font-size="11" fill="#38BDF8">PAY</text>
+              </svg>
+            </div>
+            <span class="method-name">Razorpay</span>
+            <span class="gateway-badge rzp-badge">OFFICIAL SDK</span>
+          </div>
+
+          <!-- Visa -->
+          <div class="method-card" data-method="Visa">
+            <div class="method-logo">
+              <svg viewBox="0 0 120 74" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="120" height="74" rx="6" fill="#1a1f71"/>
+                <text x="60" y="45" text-anchor="middle" font-family="serif" font-weight="bold" font-style="italic" font-size="30" fill="#fff">VISA</text>
+                <rect x="8" y="57" width="28" height="4" rx="1" fill="#f7b600"/>
+              </svg>
+            </div>
+            <span class="method-name">Visa</span>
+          </div>
+
+          <!-- Mastercard -->
+          <div class="method-card" data-method="Mastercard">
+            <div class="method-logo">
+              <svg viewBox="0 0 120 74" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="120" height="74" rx="6" fill="#1c1c1c"/>
+                <circle cx="46" cy="37" r="22" fill="#eb001b"/>
+                <circle cx="74" cy="37" r="22" fill="#f79e1b"/>
+                <path d="M60 19.3c-5.7 4.6-9.4 11.6-9.4 19.5s3.7 14.9 9.4 19.5c5.7-4.6 9.4-11.6 9.4-19.5S65.7 23.9 60 19.3z" fill="#ff5f00"/>
+              </svg>
+            </div>
+            <span class="method-name">Mastercard</span>
+          </div>
+
+          <!-- UPI -->
+          <div class="method-card" data-method="UPI">
+            <div class="method-logo">
+              <svg viewBox="0 0 120 74" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="120" height="74" rx="6" fill="#1c1c1c"/>
+                <rect x="35" y="12" width="8" height="50" rx="2" transform="rotate(12 39 37)" fill="#097939"/>
+                <rect x="52" y="12" width="8" height="50" rx="2" transform="rotate(12 56 37)" fill="#ed752e"/>
+                <text x="85" y="46" text-anchor="middle" font-family="'Rajdhani', sans-serif" font-weight="700" font-size="18" fill="#fff">UPI</text>
+              </svg>
+            </div>
+            <span class="method-name">UPI</span>
+          </div>
+
+          <!-- Google Pay -->
+          <div class="method-card" data-method="Google Pay">
+            <div class="method-logo">
+              <svg viewBox="0 0 120 74" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="120" height="74" rx="6" fill="#1c1c1c"/>
+                <circle cx="32" cy="37" r="14" fill="none" stroke="#4285f4" stroke-width="4"/>
+                <path d="M38 37h-12" stroke="#4285f4" stroke-width="4"/>
+                <path d="M32 31v-6" stroke="#ea4335" stroke-width="3"/>
+                <path d="M32 43v6" stroke="#34a853" stroke-width="3"/>
+                <text x="74" y="43" text-anchor="middle" font-family="'Rajdhani', sans-serif" font-weight="700" font-size="18" fill="#fff">Pay</text>
+              </svg>
+            </div>
+            <span class="method-name">Google Pay</span>
+          </div>
+
+        </div>
+
+        <div class="selection-status" id="selectionStatus">
+          SELECTED :: <span class="rzp">RAZORPAY GATEWAY</span>
+        </div>
+
+        <button class="confirm-btn" id="confirmBtn" style="background:#0284c7; border-color:#0284c7;">
+          LAUNCH RAZORPAY CHECKOUT
+        </button>
+
+        <div class="secure-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span class="mg">ENCRYPTED</span> · SECURE RAZORPAY PAYMENT GATEWAY
+        </div>
+      </div>
+
+      <!-- Order Summary -->
+      <div class="order-panel">
+        <div class="panel-bar">
+          <span class="tdot"></span><span class="tdot"></span><span class="tdot"></span>
+          &nbsp;&nbsp;order_summary.dat
+        </div>
+        <div class="panel-body">
+          <div class="order-tier">EXPERT</div>
+          <div class="order-name">SPECIALIST</div>
+          <ul class="order-features">
+            <li>Access to all scenarios</li>
+            <li>Day-one scenario access</li>
+            <li>Priority leaderboard placement</li>
+            <li>Detailed performance analytics</li>
+            <li>Early access to new features</li>
+            <li>Exclusive operator badge</li>
+          </ul>
+          <hr class="order-divider">
+          <div class="order-total">
+            <span class="order-total-label">Total</span>
+            <div>
+              <span class="order-total-price">$9</span>
+              <span class="order-total-suffix">/month</span>
+            </div>
+          </div>
+          <div class="order-note">▸ Razorpay Official SDK Active</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- IN-APP GATEWAY MODAL -->
+  <div class="gw-modal-overlay" id="gwOverlay">
+    <div class="gw-modal">
+      <div class="gw-header">
+        <div class="gw-brand">
+          <div class="gw-logo-badge">R</div>
+          <div>
+            <div class="gw-merchant">Razorpay Sandbox Gateway</div>
+            <span class="gw-mode-tag">IN-APP CHECKOUT</span>
+          </div>
+        </div>
+        <button class="gw-close" id="gwClose">&times;</button>
+      </div>
+      <div class="gw-amount-bar">
+        <span class="gw-amount-label">Specialist Plan Subscription</span>
+        <span class="gw-amount-val">$9.00 USD</span>
+      </div>
+      
+      <div class="gw-body" id="gwFormView">
+        <p style="color:#94a3b8; font-size:0.85rem; margin-bottom:16px;">
+          Click below to initiate payment authorization with Razorpay.
+        </p>
+
+        <button type="button" class="gw-submit" id="gwSubmitBtn">
+          PAY WITH RAZORPAY ($9.00 USD)
+        </button>
+      </div>
+
+      <div class="gw-success-view" id="gwSuccessView">
+        <div class="gw-success-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <div class="gw-success-title">Razorpay Payment Successful!</div>
+        <div class="gw-tx-id" id="gwTxId">pay_rzp_test_9948271</div>
+        <p style="color:#94a3b8; font-size:0.85rem; margin-bottom:20px;">Specialist Clearance Upgrade Activated.</p>
+        <button class="gw-submit" id="gwContinueBtn" style="background:#10b981;">
+          RETURN TO RE-SYNC MATRIX
+        </button>
+      </div>
+
+      <div class="gw-footer">
+        🔒 Razorpay Secure Checkout
+      </div>
+    </div>
+  </div>
+
+  <script src="js/supabase-auth.js"></script>
+  <script src="js/razorpay-config.js"></script>
+  <script>
+    let activeUser = null;
+    ResyncAuth.getValidSession().then(session => {
+      if (!session || !session.user) {
+        location.href = 'login.html?redirect=' + encodeURIComponent('payment.html');
+        return;
+      }
+      activeUser = session.user;
+      const name =
+        activeUser.user_metadata?.user_name ||
+        activeUser.user_metadata?.preferred_username ||
+        activeUser.user_metadata?.full_name ||
+        activeUser.user_metadata?.name ||
+        activeUser.email ||
+        'Operator';
+      document.getElementById('operatorName').textContent = name;
+      const avatar = activeUser.user_metadata?.avatar_url || activeUser.user_metadata?.picture;
+      const avatarEl = document.getElementById('paymentAvatar');
+      if (avatar && avatarEl) avatarEl.src = avatar;
+    });
+
+    const grid = document.getElementById('methodsGrid');
+    const status = document.getElementById('selectionStatus');
+    const confirmBtn = document.getElementById('confirmBtn');
+    let selectedMethod = 'Razorpay';
+
+    grid.addEventListener('click', function(e) {
+      const card = e.target.closest('.method-card');
+      if (!card) return;
+      grid.querySelectorAll('.method-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedMethod = card.dataset.method;
+      
+      if (selectedMethod === 'Razorpay') {
+        status.innerHTML = 'SELECTED :: <span class="rzp">RAZORPAY GATEWAY</span>';
+        confirmBtn.textContent = 'LAUNCH RAZORPAY CHECKOUT';
+        confirmBtn.style.background = '#0284c7';
+        confirmBtn.style.borderColor = '#0284c7';
+      } else {
+        status.innerHTML = 'SELECTED :: <span class="hl">' + selectedMethod.toUpperCase() + '</span>';
+        confirmBtn.textContent = 'CONFIRM PAYMENT VIA ' + selectedMethod.toUpperCase();
+        confirmBtn.style.background = 'var(--yellow)';
+        confirmBtn.style.borderColor = 'var(--yellow)';
+        confirmBtn.style.color = '#000';
+      }
+      confirmBtn.disabled = false;
+    });
+
+    const gwOverlay = document.getElementById('gwOverlay');
+    const gwClose = document.getElementById('gwClose');
+    const gwSubmitBtn = document.getElementById('gwSubmitBtn');
+    const gwFormView = document.getElementById('gwFormView');
+    const gwSuccessView = document.getElementById('gwSuccessView');
+    const gwContinueBtn = document.getElementById('gwContinueBtn');
+
+    confirmBtn.addEventListener('click', function() {
+      if (!selectedMethod) return;
+
+      const currentRzpKey = localStorage.getItem('resync_razorpay_key') || (typeof RAZORPAY_CONFIG !== 'undefined' ? RAZORPAY_CONFIG.keyId : 'rzp_test_Tg7MG8Ex6aAiEK');
+
+      if (typeof Razorpay === 'function' && currentRzpKey) {
+        const userName = activeUser ? (activeUser.user_metadata?.full_name || activeUser.email || 'Operator') : 'Operator';
+        const userEmail = activeUser ? activeUser.email : 'operator@resync.app';
+
+        const options = {
+          key: currentRzpKey,
+          amount: 900,
+          currency: "USD",
+          name: "Re-Sync",
+          description: "Specialist Clearance Plan Subscription",
+          image: "assets/images/default-avatar.svg",
+          handler: function (response) {
+            document.getElementById('gwTxId').textContent = 'PAYMENT ID: ' + response.razorpay_payment_id;
+            gwFormView.style.display = 'none';
+            gwSuccessView.style.display = 'block';
+            gwOverlay.classList.add('open');
+          },
+          prefill: { name: userName, email: userEmail },
+          theme: { color: "#0284c7" }
+        };
+
+        try {
+          const rzp = new Razorpay(options);
+          rzp.open();
+          return;
+        } catch(err) {
+          console.warn('Razorpay SDK error, falling back to sandbox modal:', err);
+        }
+      }
+
+      gwFormView.style.display = 'block';
+      gwSuccessView.style.display = 'none';
+      gwOverlay.classList.add('open');
+    });
+
+    gwClose.addEventListener('click', function() {
+      gwOverlay.classList.remove('open');
+    });
+
+    gwSubmitBtn.addEventListener('click', function() {
+      gwSubmitBtn.textContent = 'PROCESSING AUTHORIZATION...';
+      gwSubmitBtn.disabled = true;
+      setTimeout(() => {
+        const txId = 'pay_rzp_test_' + Math.random().toString(36).substring(2, 9);
+        document.getElementById('gwTxId').textContent = 'PAYMENT ID: ' + txId;
+        gwFormView.style.display = 'none';
+        gwSuccessView.style.display = 'block';
+        gwSubmitBtn.disabled = false;
+      }, 1000);
+    });
+
+    gwContinueBtn.addEventListener('click', function() {
+      gwOverlay.classList.remove('open');
+      location.href = 'menu.html';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Re-Sync | Leaderboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --black: #0a0a0a;
+      --black2: #121210;
+      --yellow: #f4d900;
+      --yellow-soft: #ffe873;
+      --yellow-dim: #8a7d10;
+      --cyan: #28f0d8;
+      --magenta: #ff2e6c;
+      --line: rgba(244, 217, 0, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      scrollbar-width: thin; 
+      scrollbar-color: var(--yellow-dim) var(--black);
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--black); }
+    ::-webkit-scrollbar-thumb { background: var(--yellow-dim); border: 1px solid var(--black); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--yellow); }
+
+    body {
+      background: var(--black);
+      color: var(--yellow-soft);
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(244,217,0,.03) 0px,
+        rgba(244,217,0,.03) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes flicker {
+      0%, 100% { opacity: 1; }
+      92% { opacity: 1; }
+      93% { opacity: 0.4; }
+      94% { opacity: 1; }
+      96% { opacity: 0.6; }
+      97% { opacity: 1; }
+    }
+
+    header {
+      height: 72px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 56px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(10,10,10,.85);
+      backdrop-filter: blur(10px);
+      position: relative;
+      z-index: 10;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--yellow);
+    }
+    .logo a { color: inherit; text-decoration: none; }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--yellow);
+      box-shadow: 0 0 10px var(--yellow);
+    }
+    .main-nav { display: flex; gap: 36px; }
+    .main-nav a {
+      text-decoration: none;
+      color: #bbb;
+      font-size: .82rem;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      transition: .25s;
+    }
+    .main-nav a:hover, .main-nav a.active { color: var(--yellow); }
+    .upgrade { color: var(--yellow) !important; }
+    .operator {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--cyan);
+      font-family: 'Share Tech Mono', monospace;
+    }
+    .operator img {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(255,255,255,.18);
+    }
+
+    .back-btn {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--yellow-dim);
+      border: 1px solid var(--line);
+      background: transparent;
+      padding: 6px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.25s ease;
+    }
+    .back-btn:hover {
+      color: var(--yellow);
+      border-color: var(--yellow-dim);
+      background: rgba(244, 217, 0, 0.05);
+    }
+
+    main {
+      padding: 56px;
+      max-width: 1200px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    .page-header {
+      margin-bottom: 40px;
+      animation: fadeUp 0.6s ease-out forwards;
+    }
+    .page-tag {
+      font-family: 'Share Tech Mono', monospace;
+      color: var(--yellow-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 12px;
+    }
+    .page-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 3rem;
+      font-weight: 700;
+      color: var(--yellow);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .controls {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+      animation: fadeUp 0.6s ease-out 0.1s forwards;
+      opacity: 0;
+    }
+    
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .filter-label {
+      font-family: 'Share Tech Mono', monospace;
+      color: #bbb;
+      text-transform: uppercase;
+      font-size: 0.85rem;
+    }
+
+    select.filter-select {
+      appearance: none;
+      background: var(--black2);
+      border: 1px solid var(--yellow-dim);
+      color: var(--yellow-soft);
+      font-family: 'Share Tech Mono', monospace;
+      padding: 10px 36px 10px 16px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.25s;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23f4d900' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+    }
+    select.filter-select:hover, select.filter-select:focus {
+      border-color: var(--yellow);
+    }
+
+    .leaderboard-panel {
+      background: var(--black2);
+      border: 1px solid var(--line);
+      animation: fadeUp 0.6s ease-out 0.2s forwards;
+      opacity: 0;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      font-family: 'Share Tech Mono', monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--line);
+      font-weight: normal;
+      font-size: 0.9rem;
+    }
+
+    td {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--line);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 1.1rem;
+      color: #ddd;
+    }
+
+    tbody tr {
+      transition: background 0.2s;
+    }
+
+    tbody tr:hover {
+      background: rgba(244, 217, 0, 0.03);
+    }
+
+    .rank-1 { border-left: 4px solid var(--yellow); }
+
+    .rank-col {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: 1.2rem;
+    }
+
+    .rank-1 .rank-col { color: var(--yellow); }
+    .rank-2 .rank-col { color: var(--cyan); }
+    .rank-3 .rank-col { color: var(--magenta); }
+
+    .username-col {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 600;
+      color: var(--yellow-soft);
+      letter-spacing: 0.05em;
+    }
+
+    .score-col {
+      color: var(--yellow);
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 500;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      border-radius: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-weight: 700;
+    }
+
+    .status-synced {
+      background: rgba(40, 240, 216, 0.1);
+      color: var(--cyan);
+      border: 1px solid rgba(40, 240, 216, 0.3);
+    }
+
+    .status-partial {
+      background: rgba(255, 46, 108, 0.1);
+      color: var(--magenta);
+      border: 1px solid rgba(255, 46, 108, 0.3);
+    }
+
+    /* Animation classes for JS injection */
+    .animate-row {
+      opacity: 0;
+      animation: fadeUp 0.4s ease-out forwards;
+    }
+
+    @media (max-width: 768px) {
+      header { padding: 0 24px; }
+      .main-nav { display: none; }
+      main { padding: 32px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+      <button class="back-btn" onclick="if(history.length>1){history.back();}else{location.href='menu.html';}">‹ BACK</button>
+      <div class="logo">
+        <span class="dot"></span>
+        <a href="menu.html">Re-Sync</a>
+      </div>
+    </div>
+    <nav class="main-nav">
+      <a href="leaderboard.html" class="active">Leaderboard</a>
+      <a href="community.html">Community</a>
+      <a href="docs.html">Docs</a>
+      <a href="about.html">About</a>
+      <a href="upgrade.html" class="upgrade">Upgrade ★</a>
+    </nav>
+    <a href="profile.html" class="operator">
+      <img src="assets/images/default-avatar.svg" alt="Avatar" id="leaderboardAvatar" />
+      <span id="operatorName">Operator</span>
+    </a>
+  </header>
+
+  <main>
+    <div class="page-header">
+      <div class="page-tag">// Leaderboard · <span style="color: var(--magenta);">Global Grid</span></div>
+      <h1 class="page-title">Operator Rankings</h1>
+    </div>
+
+    <div class="controls">
+      <div class="filter-group">
+        <span class="filter-label">Scenario</span>
+        <select id="scenarioFilter" class="filter-select">
+          <option value="all">All Scenarios</option>
+          <option value="nexus">Python // Nexus Core</option>
+          <option value="vortex">C // Vortex Kernel</option>
+        </select>
+      </div>
+      
+      <div class="filter-group">
+        <span class="filter-label">Time</span>
+        <select id="timeFilter" class="filter-select">
+          <option value="all">All Time</option>
+          <option value="month">This Month</option>
+          <option value="week">This Week</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-label">Sort By</span>
+        <select id="sortFilter" class="filter-select">
+          <option value="score">Total Score</option>
+          <option value="nodes">Nodes Synced</option>
+          <option value="time">Fastest Time</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="leaderboard-panel">
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Operator</th>
+            <th>Nodes Synced</th>
+            <th>Avg Time</th>
+            <th>Score</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody">
+          <!-- Rows injected by JS -->
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- Auth Script -->
+  <script src="js/supabase-auth.js"></script>
+  <script>
+    if (typeof ResyncAuth !== 'undefined') {
+      ResyncAuth.getValidSession().then(session => {
+        if (!session || !session.user) {
+          location.href = 'login.html?redirect=' + encodeURIComponent('leaderboard.html');
+          return;
+        }
+        const user = session.user;
+        const name =
+          user.user_metadata?.user_name ||
+          user.user_metadata?.preferred_username ||
+          user.user_metadata?.full_name ||
+          user.user_metadata?.name ||
+          user.email ||
+          'Operator';
+        document.getElementById('operatorName').textContent = name;
+        const avatar = user.user_metadata?.avatar_url || user.user_metadata?.picture;
+        const avatarEl = document.getElementById('leaderboardAvatar');
+        if (avatar && avatarEl) avatarEl.src = avatar;
+      }).catch(err => console.warn('Auth check failed:', err));
+    }
+  </script>
+
+  <!-- Leaderboard Logic -->
+  <script>
+    // Mock Data
+    const mockData = [
+      { id: 1, username: "Kaelen_X", nodesSynced: 12, maxNodes: 12, avgTimeSeconds: 112, score: 9850, scenario: "nexus" },
+      { id: 2, username: "NyxOperator", nodesSynced: 12, maxNodes: 12, avgTimeSeconds: 130, score: 9500, scenario: "vortex" },
+      { id: 3, username: "Zer0_Cool", nodesSynced: 12, maxNodes: 12, avgTimeSeconds: 145, score: 9200, scenario: "nexus" },
+      { id: 4, username: "Cipher99", nodesSynced: 11, maxNodes: 12, avgTimeSeconds: 150, score: 8750, scenario: "vortex" },
+      { id: 5, username: "GhostInTheShell", nodesSynced: 12, maxNodes: 12, avgTimeSeconds: 160, score: 8600, scenario: "nexus" },
+      { id: 6, username: "Trinity_Node", nodesSynced: 10, maxNodes: 12, avgTimeSeconds: 180, score: 7900, scenario: "nexus" },
+      { id: 7, username: "Vector", nodesSynced: 12, maxNodes: 12, avgTimeSeconds: 195, score: 7800, scenario: "vortex" },
+      { id: 8, username: "NeoCore", nodesSynced: 9, maxNodes: 12, avgTimeSeconds: 210, score: 7100, scenario: "nexus" },
+      { id: 9, username: "Morpheus2", nodesSynced: 12, maxNodes: 12, avgTimeSeconds: 250, score: 6800, scenario: "vortex" },
+      { id: 10, username: "ByteMe", nodesSynced: 8, maxNodes: 12, avgTimeSeconds: 175, score: 6500, scenario: "nexus" },
+      { id: 11, username: "SyntaxTerror", nodesSynced: 7, maxNodes: 12, avgTimeSeconds: 200, score: 5800, scenario: "vortex" },
+      { id: 12, username: "RootUser", nodesSynced: 12, maxNodes: 12, avgTimeSeconds: 320, score: 5500, scenario: "nexus" },
+      { id: 13, username: "KernelPanic", nodesSynced: 6, maxNodes: 12, avgTimeSeconds: 220, score: 4900, scenario: "nexus" },
+      { id: 14, username: "BitRunner", nodesSynced: 5, maxNodes: 12, avgTimeSeconds: 190, score: 4200, scenario: "vortex" },
+      { id: 15, username: "NullPointer", nodesSynced: 4, maxNodes: 12, avgTimeSeconds: 150, score: 3500, scenario: "nexus" }
+    ];
+
+    const tbody = document.getElementById('leaderboardBody');
+    const scenarioFilter = document.getElementById('scenarioFilter');
+    const timeFilter = document.getElementById('timeFilter');
+    const sortFilter = document.getElementById('sortFilter');
+
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      return m + 'm ' + s + 's';
+    }
+
+    function renderTable() {
+      const scenario = scenarioFilter.value;
+      const sortBy = sortFilter.value;
+
+      // Filter
+      let filtered = mockData.filter(d => scenario === 'all' || d.scenario === scenario);
+
+      // Sort
+      filtered.sort((a, b) => {
+        if (sortBy === 'score') {
+          return b.score - a.score;
+        } else if (sortBy === 'nodes') {
+          if (b.nodesSynced === a.nodesSynced) {
+            return a.avgTimeSeconds - b.avgTimeSeconds;
+          }
+          return b.nodesSynced - a.nodesSynced;
+        } else if (sortBy === 'time') {
+          return a.avgTimeSeconds - b.avgTimeSeconds;
+        }
+        return 0;
+      });
+
+      // Clear existing
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 32px;">No operators found matching criteria.</td></tr>';
+        return;
+      }
+
+      // Render
+      filtered.forEach((entry, index) => {
+        const isSynced = entry.nodesSynced === entry.maxNodes;
+        const statusClass = isSynced ? 'status-synced' : 'status-partial';
+        const statusText = isSynced ? 'SYNCED' : 'PARTIAL';
+        const delay = index * 0.05;
+
+        const tr = document.createElement('tr');
+        const rankClass = index < 3 ? ' rank-' + (index + 1) : '';
+        tr.className = 'animate-row' + rankClass;
+        tr.style.animationDelay = delay + 's';
+        
+        tr.innerHTML = 
+          '<td class="rank-col">#' + (index + 1) + '</td>' +
+          '<td class="username-col">' + entry.username + '</td>' +
+          '<td>' + entry.nodesSynced + ' / ' + entry.maxNodes + '</td>' +
+          '<td>' + formatTime(entry.avgTimeSeconds) + '</td>' +
+          '<td class="score-col">' + entry.score.toLocaleString() + '</td>' +
+          '<td><span class="status-badge ' + statusClass + '">' + statusText + '</span></td>';
+        
+        tbody.appendChild(tr);
+      });
+    }
+
+    scenarioFilter.addEventListener('change', renderTable);
+    sortFilter.addEventListener('change', renderTable);
+    timeFilter.addEventListener('change', renderTable);
+
+    renderTable();
+  </script>
+</body>
+</html>

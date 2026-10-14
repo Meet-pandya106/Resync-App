@@ -161,6 +161,33 @@ header {
     backdrop-filter: blur(10px);
 }
 
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.back-btn {
+    font-family: "Share Tech Mono", monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--yellow-dim);
+    border: 1px solid var(--line);
+    background: transparent;
+    padding: 6px 12px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.25s ease;
+}
+.back-btn:hover {
+    color: var(--yellow);
+    border-color: var(--yellow-dim);
+    background: rgba(244, 217, 0, 0.05);
+}
+
 .logo {
     display: flex;
     align-items: center;
@@ -606,17 +633,20 @@ header {
     <div class="scanline"></div>
 
 <header>
-    <div class="logo">
-        <span class="dot"></span>
-        <a href="#">Re-Sync</a>
+    <div class="header-left">
+        <button class="back-btn" onclick="if(history.length>1){history.back();}else{location.href='index.html';}">‹ BACK</button>
+        <div class="logo">
+            <span class="dot"></span>
+            <a href="menu.html">Re-Sync</a>
+        </div>
     </div>
 
     <nav class="main-nav">
-        <a href="#">LEADERBOARD</a>
+        <a href="leaderboard.html">LEADERBOARD</a>
         <a href="community.html">COMMUNITY</a>
-        <a href="#">DOCS</a>
-        <a href="#">ABOUT</a>
-        <a href="#" class="upgrade-link">
+        <a href="docs.html">DOCS</a>
+        <a href="about.html">ABOUT</a>
+        <a href="upgrade.html" class="upgrade-link">
             UPGRADE <span>★</span>
         </a>
     </nav>
@@ -625,11 +655,11 @@ header {
         <a href="profile.html" class="operator-tag mono" id="operatorLink">
             <img
                 id="operatorAvatar"
-                src="assets/images/default-avatar.png"
+                src="assets/images/default-avatar.svg"
                 alt="Profile"
                 class="operator-avatar"
             >
-            <span id="operatorName">Meet-pandya106</span>
+            <span id="operatorName">Operator</span>
         </a>
     </div>
 </header>   

@@ -106,6 +106,31 @@
         position: relative;
         z-index: 20;
       }
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .back-btn {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.76rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--yellow-dim);
+        border: 1px solid var(--line);
+        background: transparent;
+        padding: 5px 10px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        transition: all 0.25s ease;
+      }
+      .back-btn:hover {
+        color: var(--yellow);
+        border-color: var(--yellow-dim);
+        background: rgba(244, 217, 0, 0.05);
+      }
       .logo {
         font-family: "Orbitron", sans-serif;
         font-weight: 900;
@@ -116,6 +141,7 @@
         align-items: center;
         gap: 10px;
       }
+      .logo a { color: inherit; text-decoration: none; }
       .logo .dot {
         width: 8px; height: 8px;
         background: var(--yellow);
@@ -938,7 +964,10 @@
   </head>
   <body>
     <header>
-      <div class="logo"><span class="dot"></span>Re-Sync</div>
+      <div class="header-left">
+        <button class="back-btn" onclick="if(history.length>1){history.back();}else{location.href='menu.html';}">‹ BACK</button>
+        <div class="logo"><span class="dot"></span><a href="menu.html">Re-Sync</a></div>
+      </div>
       <div class="scenario-title mono" id="scenarioTitle">// loading scenario</div>
       <div class="header-right">
         <div class="sync-status-badge mono" id="syncStatusBadge">

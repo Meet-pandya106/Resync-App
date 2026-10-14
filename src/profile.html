@@ -116,6 +116,11 @@
         backdrop-filter: blur(6px);
         border-bottom: 1px solid var(--line);
       }
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
       .logo {
         font-family: "Orbitron", sans-serif;
         font-weight: 900;
@@ -126,11 +131,16 @@
         align-items: center;
         gap: 10px;
       }
+      .logo a { color: inherit; text-decoration: none; }
       .logo .dot {
         width: 9px; height: 9px;
         background: var(--yellow);
         box-shadow: 0 0 10px var(--yellow);
       }
+      .main-nav { display: flex; gap: 36px; }
+      .main-nav a { text-decoration: none; color: #bbb; font-size: .82rem; letter-spacing: .18em; text-transform: uppercase; transition: .25s; }
+      .main-nav a:hover, .main-nav a.active { color: var(--yellow); }
+      .upgrade { color: var(--yellow) !important; }
       .back-btn {
         font-family: "Share Tech Mono", monospace;
         font-size: 0.78rem;
@@ -667,8 +677,20 @@
     <div class="scanline"></div>
 
     <header>
-      <div class="logo"><span class="dot"></span>Re-Sync</div>
-      <button class="back-btn" id="backBtn">&lt; Back to Menu</button>
+      <div class="header-left">
+        <button class="back-btn" id="backBtn" onclick="if(history.length>1){history.back();}else{location.href='menu.html';}">‹ BACK</button>
+        <div class="logo">
+          <span class="dot"></span>
+          <a href="menu.html">Re-Sync</a>
+        </div>
+      </div>
+      <nav class="main-nav">
+        <a href="leaderboard.html">Leaderboard</a>
+        <a href="community.html">Community</a>
+        <a href="docs.html">Docs</a>
+        <a href="about.html">About</a>
+        <a href="upgrade.html" class="upgrade">Upgrade ★</a>
+      </nav>
     </header>
 
     <main>
@@ -687,6 +709,7 @@
       <div class="settings-layout">
         <div class="tab-nav">
           <button class="tab-btn active" data-tab="account">Account</button>
+          <button class="tab-btn" data-tab="gateways">API Gateways</button>
           <button class="tab-btn" data-tab="general">General</button>
           <button class="tab-btn" data-tab="privacy">Privacy</button>
           <button class="tab-btn" data-tab="appearance">Appearance</button>
@@ -725,6 +748,28 @@
             <div class="logout-section">
               <button class="logout-btn-full" id="logoutBtn">Log Out</button>
             </div>
+          </div>
+
+          <!-- API GATEWAYS -->
+          <div class="panel-body hidden" id="tab-gateways">
+            <div class="section-title mono">// Payment Gateways</div>
+            <h2>Razorpay API Configuration</h2>
+
+            <div class="account-field" style="margin-bottom: 18px;">
+              <label style="color: var(--cyan); font-family: 'Share Tech Mono', monospace; text-transform: uppercase;">Razorpay Key ID</label>
+              <input type="text" id="prefRzpKeyId" placeholder="rzp_test_..." style="width: 100%; background: var(--black); border: 1px solid var(--line); color: var(--yellow-soft); font-family: 'Share Tech Mono', monospace; font-size: 0.88rem; padding: 11px 14px; margin-top: 6px; outline: none;" />
+              <div class="setting-desc" style="margin-top: 4px;">Get your API Key ID from your <a href="https://dashboard.razorpay.com/app/keys" target="_blank" style="color: var(--cyan); text-decoration: underline;">Razorpay Dashboard</a></div>
+            </div>
+
+            <div class="account-field" style="margin-bottom: 24px;">
+              <label style="color: var(--cyan); font-family: 'Share Tech Mono', monospace; text-transform: uppercase;">Razorpay Key Secret</label>
+              <input type="password" id="prefRzpSecret" placeholder="••••••••••••••••" style="width: 100%; background: var(--black); border: 1px solid var(--line); color: var(--yellow-soft); font-family: 'Share Tech Mono', monospace; font-size: 0.88rem; padding: 11px 14px; margin-top: 6px; outline: none;" />
+              <div class="setting-desc" style="margin-top: 4px;">Used for HMAC-SHA256 signature verification in backend</div>
+            </div>
+
+            <button id="saveGatewaysBtn" style="font-family: 'Orbitron', sans-serif; font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 14px 22px; border: 1px solid var(--yellow); background: var(--yellow); color: var(--black); cursor: pointer; font-weight: 700; transition: all 0.2s ease;">
+              SAVE RAZORPAY API CREDENTIALS
+            </button>
           </div>
 
           <!-- GENERAL -->
@@ -1028,6 +1073,50 @@
             window.location.href = "init.html";
           });
         });
+
+        // ---------------- API Gateway Config ----------------
+        const prefRzpKeyId = document.getElementById("prefRzpKeyId");
+        const prefRzpSecret = document.getElementById("prefRzpSecret");
+        const prefPpClientId = document.getElementById("prefPpClientId");
+        const prefPpSecret = document.getElementById("prefPpSecret");
+        const saveGatewaysBtn = document.getElementById("saveGatewaysBtn");
+
+        if (prefRzpKeyId) {
+          prefRzpKeyId.value = localStorage.getItem("resync_razorpay_key") || "";
+          prefRzpSecret.value = localStorage.getItem("resync_razorpay_secret") || "";
+          if (prefPpClientId) prefPpClientId.value = localStorage.getItem("resync_paypal_client_id") || "";
+          if (prefPpSecret) prefPpSecret.value = localStorage.getItem("resync_paypal_secret_key") || "";
+        }
+
+        if (saveGatewaysBtn) {
+          saveGatewaysBtn.addEventListener("click", function () {
+            if (prefRzpKeyId.value.trim()) {
+              localStorage.setItem("resync_razorpay_key", prefRzpKeyId.value.trim());
+            } else {
+              localStorage.removeItem("resync_razorpay_key");
+            }
+
+            if (prefRzpSecret.value.trim()) {
+              localStorage.setItem("resync_razorpay_secret", prefRzpSecret.value.trim());
+            } else {
+              localStorage.removeItem("resync_razorpay_secret");
+            }
+
+            if (prefPpClientId && prefPpClientId.value.trim()) {
+              localStorage.setItem("resync_paypal_client_id", prefPpClientId.value.trim());
+            } else {
+              localStorage.removeItem("resync_paypal_client_id");
+            }
+
+            if (prefPpSecret && prefPpSecret.value.trim()) {
+              localStorage.setItem("resync_paypal_secret_key", prefPpSecret.value.trim());
+            } else {
+              localStorage.removeItem("resync_paypal_secret_key");
+            }
+
+            showToast("Razorpay & PayPal API credentials saved successfully!");
+          });
+        }
 
         // ---------------- tabs ----------------
 

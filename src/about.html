@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About - Re-Sync</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --black: #0a0a0a;
+      --black2: #121210;
+      --yellow: #f4d900;
+      --yellow-soft: #ffe873;
+      --yellow-dim: #8a7d10;
+      --cyan: #28f0d8;
+      --magenta: #ff2e6c;
+      --line: rgba(244, 217, 0, 0.18);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--black);
+      color: var(--yellow-soft);
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(244,217,0,.03) 0px,
+        rgba(244,217,0,.03) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--black); }
+    ::-webkit-scrollbar-thumb { background: var(--yellow-dim); border: 1px solid var(--black); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--yellow); }
+    * { scrollbar-width: thin; scrollbar-color: var(--yellow-dim) var(--black); }
+
+    a { color: inherit; text-decoration: none; }
+
+    header {
+      height: 72px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 56px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(10,10,10,.85);
+      backdrop-filter: blur(10px);
+      position: relative;
+      z-index: 10;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .logo { display: flex; align-items: center; gap: 12px; font-family: 'Orbitron', sans-serif; font-size: 2rem; font-weight: 700; color: var(--yellow); }
+    .logo a { color: inherit; text-decoration: none; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 10px var(--yellow); }
+    .main-nav { display: flex; align-items: center; gap: 36px; }
+    .main-nav a { text-decoration: none; color: #bbb; font-size: .82rem; letter-spacing: .18em; text-transform: uppercase; transition: .25s; }
+    .main-nav a:hover, .main-nav a.active { color: var(--yellow); }
+    .upgrade { color: var(--yellow) !important; }
+    .operator { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--cyan); font-family: 'Share Tech Mono', monospace; }
+    .operator img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,.18); }
+
+    .back-btn {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--yellow-dim);
+      border: 1px solid var(--line);
+      background: transparent;
+      padding: 6px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.25s ease;
+    }
+    .back-btn:hover {
+      color: var(--yellow);
+      border-color: var(--yellow-dim);
+      background: rgba(244, 217, 0, 0.05);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 56px 40px 100px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .page-header {
+      margin-bottom: 48px;
+      animation: fadeUp .5s ease both;
+    }
+    .page-tag {
+      font-family: 'Share Tech Mono', monospace;
+      color: var(--cyan);
+      font-size: .85rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .page-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--yellow);
+      letter-spacing: .04em;
+    }
+
+    .section-block {
+      background: var(--black2);
+      border: 1px solid var(--line);
+      padding: 36px 40px;
+      margin-bottom: 28px;
+      position: relative;
+      animation: fadeUp .5s ease both;
+    }
+    .section-block::before {
+      content: '';
+      position: absolute;
+      left: -1px; top: -1px; bottom: -1px;
+      width: 3px;
+      background: var(--yellow);
+    }
+
+    .section-label {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--yellow);
+      margin-bottom: 16px;
+      letter-spacing: .04em;
+    }
+
+    p {
+      color: #bfb58a;
+      line-height: 1.75;
+      font-size: 1.05rem;
+      margin-bottom: 14px;
+    }
+    p:last-child { margin-bottom: 0; }
+
+    .bold { font-weight: 700; }
+    .cyan-text { color: var(--cyan); }
+    .magenta-text { color: var(--magenta); }
+    .yellow-text { color: var(--yellow); }
+    .mono { font-family: 'Share Tech Mono', monospace; }
+
+    .list-item {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.05rem;
+      color: #d8cf9e;
+      padding: 8px 0;
+      display: flex;
+      gap: 10px;
+    }
+    .list-item::before {
+      content: '▸';
+      color: var(--yellow);
+    }
+
+    blockquote {
+      border-left: 3px solid var(--cyan);
+      padding: 12px 20px;
+      margin: 16px 0;
+      background: rgba(40, 240, 216, 0.04);
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+    blockquote.emphasized {
+      border-left-color: var(--yellow);
+      background: rgba(244, 217, 0, 0.04);
+      color: var(--yellow);
+    }
+
+    .tagline {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--yellow-soft);
+      margin: 20px 0 12px;
+      letter-spacing: .06em;
+    }
+    .closing {
+      font-size: 1.1rem;
+      color: var(--cyan);
+    }
+
+    @media (max-width: 768px) {
+      header { padding: 0 24px; }
+      .main-nav { display: none; }
+      main { padding: 40px 20px 80px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+      <button class="back-btn" onclick="if(history.length>1){history.back();}else{location.href='menu.html';}">‹ BACK</button>
+      <div class="logo">
+        <span class="dot"></span>
+        <a href="menu.html">Re-Sync</a>
+      </div>
+    </div>
+    <nav class="main-nav">
+      <a href="leaderboard.html">Leaderboard</a>
+      <a href="community.html">Community</a>
+      <a href="docs.html">Docs</a>
+      <a href="about.html" class="active">About</a>
+      <a href="upgrade.html" class="upgrade">Upgrade ★</a>
+    </nav>
+    <a href="profile.html" class="operator">
+      <img src="assets/images/default-avatar.svg" alt="Avatar" id="aboutAvatar" />
+      <span id="operatorName">Operator</span>
+    </a>
+  </header>
+
+  <main>
+    <div class="page-header">
+      <div class="page-tag">// Platform Manifest · <span class="magenta-text">Mission Statement</span></div>
+      <h1 class="page-title">ABOUT RE-SYNC</h1>
+    </div>
+
+    <!-- Section 1: The Core Concept -->
+    <div class="section-block" style="animation-delay: 0.1s;">
+      <h3 class="section-label">The Core Concept</h3>
+      <p>Re-Sync is an interactive system debugging platform where codebases are structured as visual, interconnected dependency networks.</p>
+      <p>Instead of isolated programming puzzles, operators enter a live simulation where code modules depend on upstream data pipelines, cryptographic tokens, rate limiters, and buffer handlers.</p>
+    </div>
+
+    <!-- Section 2: Cascade Synchronization -->
+    <div class="section-block" style="animation-delay: 0.2s;">
+      <h3 class="section-label">Cascade Synchronization</h3>
+      <p>When an upstream node experiences an unhandled exception or memory leak, downstream branches automatically lose synchronization. Fixing the underlying problem allows the affected branch to be evaluated and synchronized again.</p>
+      <p>This creates a debugging experience where every change can have consequences across the system.</p>
+    </div>
+
+    <!-- Section 3: Learn Through Debugging -->
+    <div class="section-block" style="animation-delay: 0.3s;">
+      <h3 class="section-label">Learn Through Debugging</h3>
+      <p>Re-Sync focuses on an important part of programming that is often overlooked: understanding and fixing <span class="magenta-text bold">broken code</span>.</p>
+      <p>The platform currently focuses on two programming languages:</p>
+      <div class="list-item"><span class="cyan-text bold">C</span> — focusing on fundamental programming concepts and algorithmic logic.</div>
+      <div class="list-item"><span class="cyan-text bold">Python</span> — focusing on practical programming, data processing, and application-oriented problems.</div>
+      <p style="margin-top: 16px;">Each scenario provides a progressively connected codebase where players must understand how different parts of a program work together.</p>
+    </div>
+
+    <!-- Section 4: Our Goal -->
+    <div class="section-block" style="animation-delay: 0.45s;">
+      <h3 class="section-label">Our Goal</h3>
+      <p>Our goal with Re-Sync is to turn debugging from a frustrating necessity into an interactive learning experience.</p>
+      <p>Rather than asking only:</p>
+      <blockquote style="border-left-color: var(--magenta); color: var(--magenta);">"Can you write the code?"</blockquote>
+      <p>Re-Sync asks:</p>
+      <blockquote class="emphasized">"Can you understand the system, find what went wrong, and make it work again?"</blockquote>
+      <p>Because real-world programming is rarely about writing everything from scratch. Developers spend a significant amount of time reading existing code, tracing dependencies, identifying problems, testing changes, and maintaining systems.</p>
+      <p>Re-Sync is built around that idea.</p>
+    </div>
+
+    <!-- Section 5: Built for Programmers -->
+    <div class="section-block" style="animation-delay: 0.6s;">
+      <h3 class="section-label">Built for Programmers</h3>
+      <p>Re-Sync combines programming challenges with a visual dependency-based environment to create a different way of approaching coding practice.</p>
+      <div class="tagline">Inspect. <span class="magenta-text">Diagnose.</span> Fix. Test. <span class="cyan-text">Resynchronize.</span></div>
+      <div class="closing mono">That's Re-Sync.</div>
+    </div>
+  </main>
+
+  <script src="js/supabase-auth.js"></script>
+  <script>
+  ResyncAuth.getValidSession().then(session => {
+    if (!session || !session.user) {
+      location.href = 'login.html?redirect=' + encodeURIComponent('about.html');
+      return;
+    }
+    const user = session.user;
+    const name = user.user_metadata?.user_name || user.user_metadata?.preferred_username || user.user_metadata?.full_name || user.user_metadata?.name || user.email || 'Operator';
+    document.getElementById('operatorName').textContent = name;
+    const avatar = user.user_metadata?.avatar_url || user.user_metadata?.picture;
+    const avatarEl = document.getElementById('aboutAvatar');
+    if (avatar && avatarEl) avatarEl.src = avatar;
+  });
+  </script>
+</body>
+</html>

@@ -49,6 +49,31 @@ border-bottom:1px solid var(--line);
 background:rgba(10,10,10,.85);
 backdrop-filter:blur(10px);
 }
+.header-left {
+display:flex;
+align-items:center;
+gap:20px;
+}
+.back-btn {
+font-family:"Share Tech Mono",monospace;
+font-size:0.8rem;
+letter-spacing:0.08em;
+text-transform:uppercase;
+color:var(--yellow-soft);
+border:1px solid var(--line);
+background:transparent;
+padding:6px 12px;
+cursor:pointer;
+display:inline-flex;
+align-items:center;
+gap:6px;
+transition:all 0.25s ease;
+}
+.back-btn:hover {
+color:var(--yellow);
+border-color:var(--yellow);
+background:rgba(244, 217, 0, 0.05);
+}
 .logo{
 display:flex;
 align-items:center;
@@ -166,9 +191,12 @@ font-size:.82rem;
 <body>
 
 <header>
+<div class="header-left">
+<button class="back-btn" onclick="if(history.length>1){history.back();}else{location.href='menu.html';}">‹ BACK</button>
 <div class="logo">
 <span class="dot"></span>
 <a href="menu.html">Re-Sync</a>
+</div>
 </div>
 
 <nav class="main-nav">
