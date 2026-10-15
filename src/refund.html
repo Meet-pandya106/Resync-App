@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' 'unsafe-inline';
+    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+    font-src 'self' https://fonts.gstatic.com data:;
+    connect-src 'self' http://localhost:* https://*.supabase.co;
+    img-src 'self' data: https:;
+    base-uri 'self';
+  ">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Re-Sync // Cancellation & Refund Policy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --black: #0a0a0a;
+      --yellow: #f4d900;
+      --yellow-soft: #ffe873;
+      --line: rgba(244, 217, 0, 0.18);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--black);
+      color: #d4d4d8;
+      font-family: 'Rajdhani', sans-serif;
+      line-height: 1.6;
+      padding: 40px 20px;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: rgba(18, 18, 16, 0.95);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 40px;
+    }
+    h1, h2 {
+      font-family: 'Orbitron', sans-serif;
+      color: var(--yellow);
+      margin-bottom: 16px;
+    }
+    h1 { font-size: 1.8rem; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 24px; }
+    h2 { font-size: 1.2rem; margin-top: 24px; }
+    p, li { font-size: 0.95rem; margin-bottom: 12px; }
+    ul { margin-left: 20px; margin-bottom: 16px; }
+    .mono { font-family: 'Share Tech Mono', monospace; color: var(--yellow-soft); }
+    .back-btn {
+      display: inline-block;
+      margin-bottom: 20px;
+      color: var(--yellow);
+      text-decoration: none;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a href="menu.html" class="back-btn">‹ RETURN TO RE-SYNC MATRIX</a>
+    <h1>CANCELLATION &amp; REFUND POLICY</h1>
+    <div class="mono" style="margin-bottom: 20px;">// TRANSACTION SETTLEMENT POLICY — LAST UPDATED: 2026-10-14</div>
+
+    <h2>1. Refund Eligibility Window</h2>
+    <p>Subscriptions to Re-Sync Specialist Clearance may be cancelled within 7 calendar days of the initial transaction date if technical impediments prevent simulation access.</p>
+
+    <h2>2. Refund Request Procedure</h2>
+    <p>To request a refund, submit an inquiry referencing your Razorpay Payment ID and registered Operator email address to the project support contact.</p>
+
+    <h2>3. Processing Timeline</h2>
+    <p>Once validated, approved refunds are credited back to the original source payment method (bank account, UPI, or card) via Razorpay within 5–7 business days.</p>
+
+    <h2>4. Subscription Cancellation</h2>
+    <p>Users may discontinue automatic monthly renewals at any time prior to the commencement of the subsequent billing cycle.</p>
+  </div>
+</body>
+</html>

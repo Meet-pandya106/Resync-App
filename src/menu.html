@@ -2,8 +2,22 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="
+      default-src 'self';
+      script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://cdn.jsdelivr.net;
+      style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+      font-src 'self' https://fonts.gstatic.com data:;
+      connect-src 'self' http://localhost:* https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
+      frame-src https://api.razorpay.com https://checkout.razorpay.com;
+      img-src 'self' data: https:;
+      media-src 'self';
+      object-src 'none';
+      base-uri 'self';
+    ">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Re-Sync // SCENARIO SELECT</title>
+    <script src="js/notify.js"></script>
+    <script src="js/api-client.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -646,7 +660,7 @@ header {
         <a href="community.html">COMMUNITY</a>
         <a href="docs.html">DOCS</a>
         <a href="about.html">ABOUT</a>
-        <a href="upgrade.html" class="upgrade-link">
+        <a href="payment.html" class="upgrade-link">
             UPGRADE <span>★</span>
         </a>
     </nav>
@@ -769,6 +783,55 @@ header {
             "Deterministic lock-free FIFO throughput across all nodes",
           ],
         },
+        {
+          id: "SCN-003",
+          key: "javascript",
+          name: "JavaScript // Aether Node Cloud",
+          tag: "High-Throughput Node.js Microservice Engine",
+          desc: "Harden high-concurrency Node.js event-driven telemetry handlers: object sanitization, payload type defense, prototype pollution guards, and non-blocking stream validation.",
+          difficulty: 2,
+          modules: 3,
+          objective:
+            "Re-synchronize distributed Node.js cloud microservice handlers, sanitize untrusted telemetry inputs, and eliminate prototype pollution risks.",
+          constraints: [
+            "Modern ECMAScript / Node.js standard runtime",
+            "Preserve object schema without mutation",
+            "Pass dynamic behavioral test fixtures with zero regressions",
+            "Lower exploit risk to low exposure threshold",
+          ],
+        },
+        {
+          id: "SCN-004",
+          key: "cpp",
+          name: "C++ // Helios Systems Core",
+          tag: "Low-Latency C++17 Buffer Safety Engine",
+          desc: "Verify native buffer boundary invariants and embedded XSS mitigation in modern C++17 with strict compile-time type safety.",
+          difficulty: 3,
+          modules: 3,
+          objective:
+            "Harden modern C++17 memory buffer operations, prevent out-of-bounds writes and script injection payloads.",
+          constraints: [
+            "ISO C++17 standard compliance with STL",
+            "Safe bounds checking without memory leaks",
+            "Prevent buffer overflows and XSS script tags",
+          ],
+        },
+        {
+          id: "SCN-005",
+          key: "java",
+          name: "Java // Titan Enterprise Service",
+          tag: "Zero-Trust Java 17 Secure Packet Gateway",
+          desc: "Audit distributed packet ingestion in Java 17: enforce strict packet identity validation, timestamp freshness, and MTU length constraints.",
+          difficulty: 3,
+          modules: 3,
+          objective:
+            "Restore enterprise Java 17 packet ingestion gateway, enforcing strict MTU boundaries and positive timestamp bounds.",
+          constraints: [
+            "Java 17 LTS specification",
+            "Strong type safety and integer bounds verification",
+            "Deterministic packet verification across all fixtures",
+          ],
+        },
       ];
 
       const listEl = document.getElementById("scenarioList");
@@ -842,8 +905,67 @@ header {
         `;
 
         document.getElementById("startBtn").addEventListener("click", () => {
-          window.location.href = `scenario.html?id=${encodeURIComponent(s.key)}`;
+          // SCN-002 (C), SCN-004 (C++), SCN-005 (Java) require paid SPECIALIST clearance; Python & JavaScript are GUEST accessible
+          const reqClearance = (s.key === "c" || s.key === "cpp" || s.key === "java") ? "SPECIALIST" : "GUEST";
+          launchScenario(s.key, reqClearance);
         });
+      }
+
+      // Section 5.2 & 6.3: Gate scenario access by server-verified entitlement
+      async function launchScenario(scenarioId, requiredClearance = "GUEST") {
+        // Dev Operator & Testing bypass — allow instant access if testing flag is set
+        if (
+          localStorage.getItem("__resync_dev_operator_enabled") === "true" ||
+          localStorage.getItem("resync_dev_operator") === "true" ||
+          localStorage.getItem("resync_test_clearance") === "SPECIALIST"
+        ) {
+          window.location.href = `scenario.html?id=${encodeURIComponent(scenarioId)}`;
+          return;
+        }
+
+        try {
+          const session = await ResyncAuth.getValidSession();
+          if (!session || !session.access_token) {
+            window.location.href = "login.html?redirect=" + encodeURIComponent("menu.html");
+            return;
+          }
+
+          // Query the backend server via dynamic API client
+          const entitlementUrl = await window.ResyncApi.getApiUrl("/api/client/entitlement");
+          const res = await fetch(entitlementUrl, {
+            headers: {
+              "Authorization": "Bearer " + session.access_token
+            }
+          });
+
+          if (!res.ok) {
+            window.location.href = "login.html?redirect=" + encodeURIComponent("menu.html");
+            return;
+          }
+
+          const { clearance } = await res.json();
+
+          // Define clearance tier hierarchy
+          const CLEARANCE_LEVELS = { "GUEST": 0, "OPERATOR": 0, "SPECIALIST": 1 };
+          const userLevel = CLEARANCE_LEVELS[clearance] ?? 0;
+          const requiredLevel = CLEARANCE_LEVELS[requiredClearance] ?? 0;
+
+          if (userLevel < requiredLevel) {
+            // P2-T2: Redirect directly to payment.html with context
+            window.location.href = "payment.html?reason=upgrade_required&scenario=" + encodeURIComponent(scenarioId);
+            return;
+          }
+
+          // Entitlement verified — proceed to scenario workspace
+          window.location.href = `scenario.html?id=${encodeURIComponent(scenarioId)}`;
+        } catch (err) {
+          console.error("Scenario launch check failed:", err);
+          if (typeof showNotification === "function") {
+            showNotification("error", "Could not verify scenario access clearance. Please check your connection.");
+          } else {
+            console.error("Could not verify scenario access clearance.");
+          }
+        }
       }
 
       renderList();

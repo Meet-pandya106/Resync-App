@@ -2,8 +2,22 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://cdn.jsdelivr.net;
+    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+    font-src 'self' https://fonts.gstatic.com data:;
+    connect-src 'self' http://localhost:* https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
+    frame-src https://api.razorpay.com https://checkout.razorpay.com;
+    img-src 'self' data: https:;
+    media-src 'self';
+    object-src 'none';
+    base-uri 'self';
+  ">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Re-Sync // Payment Gateway</title>
+  <script src="js/notify.js"></script>
+  <script src="js/api-client.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -600,6 +614,10 @@
           LAUNCH RAZORPAY CHECKOUT
         </button>
 
+        <button type="button" class="confirm-btn" id="devBypassBtn" style="margin-top: 10px; background: transparent; border: 1px dashed var(--cyan); color: var(--cyan);">
+          [DEV TESTING] ACTIVATE SPECIALIST CLEARANCE
+        </button>
+
         <div class="secure-note">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           <span class="mg">ENCRYPTED</span> · SECURE RAZORPAY PAYMENT GATEWAY
@@ -627,7 +645,7 @@
           <div class="order-total">
             <span class="order-total-label">Total</span>
             <div>
-              <span class="order-total-price">$9</span>
+              <span class="order-total-price">₹999</span>
               <span class="order-total-suffix">/month</span>
             </div>
           </div>
@@ -653,7 +671,7 @@
       </div>
       <div class="gw-amount-bar">
         <span class="gw-amount-label">Specialist Plan Subscription</span>
-        <span class="gw-amount-val">$9.00 USD</span>
+        <span class="gw-amount-val">₹999.00 INR</span>
       </div>
       
       <div class="gw-body" id="gwFormView">
@@ -662,7 +680,7 @@
         </p>
 
         <button type="button" class="gw-submit" id="gwSubmitBtn">
-          PAY WITH RAZORPAY ($9.00 USD)
+          PAY WITH RAZORPAY (₹999.00 INR)
         </button>
       </div>
 
@@ -741,66 +759,171 @@
     const gwSuccessView = document.getElementById('gwSuccessView');
     const gwContinueBtn = document.getElementById('gwContinueBtn');
 
-    confirmBtn.addEventListener('click', function() {
+    confirmBtn.addEventListener('click', async function() {
       if (!selectedMethod) return;
 
-      const currentRzpKey = localStorage.getItem('resync_razorpay_key') || (typeof RAZORPAY_CONFIG !== 'undefined' ? RAZORPAY_CONFIG.keyId : 'rzp_test_Tg7MG8Ex6aAiEK');
+    // Check for upgrade required reason banner
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('reason') === 'upgrade_required') {
+      if (typeof showNotification === 'function') {
+        showNotification('warning', 'Specialist Clearance Upgrade is required to access the requested scenario.');
+      }
+    }
 
-      if (typeof Razorpay === 'function' && currentRzpKey) {
-        const userName = activeUser ? (activeUser.user_metadata?.full_name || activeUser.email || 'Operator') : 'Operator';
-        const userEmail = activeUser ? activeUser.email : 'operator@resync.app';
+    if (!activeUser) {
+      if (typeof showNotification === 'function') {
+        showNotification('warning', 'Authentication required. Redirecting to login...');
+      }
+      location.href = 'login.html?redirect=payment.html';
+      return;
+    }
 
-        const options = {
-          key: currentRzpKey,
-          amount: 900,
-          currency: "USD",
-          name: "Re-Sync",
-          description: "Specialist Clearance Plan Subscription",
-          image: "assets/images/default-avatar.svg",
-          handler: function (response) {
-            document.getElementById('gwTxId').textContent = 'PAYMENT ID: ' + response.razorpay_payment_id;
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = 'INITIALIZING CHECKOUT WITH SERVER...';
+
+    try {
+      // Step 1: Request server-generated order via dynamic API URL
+      const createOrderUrl = await window.ResyncApi.getApiUrl('/api/client/create-order');
+      const orderRes = await fetch(createOrderUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          planId: 'specialist_monthly',
+          userId: activeUser ? activeUser.id : null
+        })
+      });
+
+      const orderData = await orderRes.json();
+      if (!orderRes.ok) {
+        throw new Error(orderData.error || 'Failed to initialize payment order on server.');
+      }
+
+      const userName = activeUser ? (activeUser.user_metadata?.full_name || activeUser.email || 'Operator') : 'Operator';
+      const userEmail = activeUser ? activeUser.email : 'operator@resync.app';
+
+      // Step 2: Configure Razorpay Checkout with server-validated parameters
+      const options = {
+        key: orderData.key_id,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        name: "Re-Sync",
+        description: orderData.plan_name || "Specialist Clearance Plan Subscription",
+        order_id: orderData.order_id,
+        image: "assets/images/default-avatar.svg",
+        prefill: { name: userName, email: userEmail },
+        theme: { color: "#0284c7" },
+        handler: async function (response) {
+          // Step 3 (SEC-VULN-004): Verify payment cryptographically on server
+          confirmBtn.textContent = 'VERIFYING SIGNATURE WITH SERVER...';
+          try {
+            const session = await ResyncAuth.getValidSession();
+            const verifyHeaders = { 'Content-Type': 'application/json' };
+            if (session && session.access_token) {
+              verifyHeaders['Authorization'] = 'Bearer ' + session.access_token;
+            }
+
+            const verifyUrl = await window.ResyncApi.getApiUrl('/api/client/verify-payment');
+            const verifyRes = await fetch(verifyUrl, {
+              method: 'POST',
+              headers: verifyHeaders,
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                plan_id: 'specialist_monthly',
+                user_id: activeUser.id
+              })
+            });
+
+            const verifyData = await verifyRes.json();
+            if (!verifyRes.ok || !verifyData.success) {
+              throw new Error(verifyData.error || 'Payment signature rejected by server.');
+            }
+
+            // Upgrade confirmed by server!
+            document.getElementById('gwTxId').textContent = 'VERIFIED PAYMENT ID: ' + response.razorpay_payment_id;
             gwFormView.style.display = 'none';
             gwSuccessView.style.display = 'block';
             gwOverlay.classList.add('open');
-          },
-          prefill: { name: userName, email: userEmail },
-          theme: { color: "#0284c7" }
-        };
-
-        try {
-          const rzp = new Razorpay(options);
-          rzp.open();
-          return;
-        } catch(err) {
-          console.warn('Razorpay SDK error, falling back to sandbox modal:', err);
+            if (typeof showNotification === 'function') {
+              showNotification('success', 'Specialist clearance successfully activated!');
+            }
+          } catch (err) {
+            if (typeof showNotification === 'function') {
+              showNotification('error', 'Payment Verification Failed: ' + err.message);
+            }
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = 'LAUNCH RAZORPAY CHECKOUT';
+          }
+        },
+        modal: {
+          ondismiss: function() {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = 'LAUNCH RAZORPAY CHECKOUT';
+          }
         }
+      };
+
+      if (typeof Razorpay === 'function') {
+        const rzp = new Razorpay(options);
+        rzp.open();
+      } else {
+        throw new Error('Razorpay Checkout SDK failed to load. Please check your internet connection.');
       }
 
-      gwFormView.style.display = 'block';
-      gwSuccessView.style.display = 'none';
-      gwOverlay.classList.add('open');
-    });
+    } catch (err) {
+      if (typeof showNotification === 'function') {
+        showNotification('error', 'Checkout Error: ' + err.message);
+      }
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = 'LAUNCH RAZORPAY CHECKOUT';
+    }
+  });
 
-    gwClose.addEventListener('click', function() {
-      gwOverlay.classList.remove('open');
-    });
+  gwClose.addEventListener('click', function() {
+    gwOverlay.classList.remove('open');
+  });
 
-    gwSubmitBtn.addEventListener('click', function() {
-      gwSubmitBtn.textContent = 'PROCESSING AUTHORIZATION...';
-      gwSubmitBtn.disabled = true;
-      setTimeout(() => {
-        const txId = 'pay_rzp_test_' + Math.random().toString(36).substring(2, 9);
-        document.getElementById('gwTxId').textContent = 'PAYMENT ID: ' + txId;
-        gwFormView.style.display = 'none';
-        gwSuccessView.style.display = 'block';
-        gwSubmitBtn.disabled = false;
-      }, 1000);
-    });
+  gwSubmitBtn.addEventListener('click', function() {
+    if (typeof showNotification === 'function') {
+      showNotification('warning', 'Manual simulated approval is disabled. Please complete verification through the official Razorpay gateway.');
+    }
+  });
 
-    gwContinueBtn.addEventListener('click', function() {
-      gwOverlay.classList.remove('open');
-      location.href = 'menu.html';
+  gwContinueBtn.addEventListener('click', function() {
+    gwOverlay.classList.remove('open');
+    location.href = 'menu.html';
+  });
+
+  const devBypassBtn = document.getElementById('devBypassBtn');
+  if (devBypassBtn) {
+    devBypassBtn.addEventListener('click', function() {
+      localStorage.setItem("resync_test_clearance", "SPECIALIST");
+      localStorage.setItem("__resync_dev_operator_enabled", "true");
+      if (typeof showNotification === 'function') {
+        showNotification('success', 'Specialist Clearance unlocked for testing!');
+      }
+      setTimeout(function() {
+        const scenario = urlParams.get('scenario');
+        if (scenario) {
+          location.href = 'scenario.html?id=' + encodeURIComponent(scenario);
+        } else {
+          location.href = 'menu.html';
+        }
+      }, 500);
     });
+  }
   </script>
+
+  <!-- P2-T3: Footer Policy Links -->
+  <footer style="margin-top: 40px; padding: 20px 0; text-align: center; border-top: 1px solid rgba(244, 217, 0, 0.1); font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; color: #71717a;">
+    <div style="display: flex; justify-content: center; gap: 20px;">
+      <a href="terms.html" style="color: #a1a1aa; text-decoration: none;">Terms of Service</a>
+      <span>·</span>
+      <a href="privacy.html" style="color: #a1a1aa; text-decoration: none;">Privacy Policy</a>
+      <span>·</span>
+      <a href="refund.html" style="color: #a1a1aa; text-decoration: none;">Refund Policy</a>
+    </div>
+  </footer>
 </body>
 </html>

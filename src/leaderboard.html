@@ -2,8 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://cdn.jsdelivr.net;
+    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+    font-src 'self' https://fonts.gstatic.com data:;
+    connect-src 'self' http://localhost:* https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
+    frame-src https://api.razorpay.com https://checkout.razorpay.com;
+    img-src 'self' data: https:;
+    media-src 'self';
+    object-src 'none';
+    base-uri 'self';
+  ">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Re-Sync | Leaderboard</title>
+  <script src="js/notify.js"></script>
+  <script src="js/api-client.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -334,7 +347,7 @@
       <a href="community.html">Community</a>
       <a href="docs.html">Docs</a>
       <a href="about.html">About</a>
-      <a href="upgrade.html" class="upgrade">Upgrade ★</a>
+      <a href="payment.html" class="upgrade">Upgrade ★</a>
     </nav>
     <a href="profile.html" class="operator">
       <img src="assets/images/default-avatar.svg" alt="Avatar" id="leaderboardAvatar" />
@@ -423,8 +436,8 @@
 
   <!-- Leaderboard Logic -->
   <script>
-    // Mock Data
-    const mockData = [
+    // Leaderboard Data (Live Backend + Fallback)
+    let mockData = [
       { id: 1, username: "Kaelen_X", nodesSynced: 12, maxNodes: 12, avgTimeSeconds: 112, score: 9850, scenario: "nexus" },
       { id: 2, username: "NyxOperator", nodesSynced: 12, maxNodes: 12, avgTimeSeconds: 130, score: 9500, scenario: "vortex" },
       { id: 3, username: "Zer0_Cool", nodesSynced: 12, maxNodes: 12, avgTimeSeconds: 145, score: 9200, scenario: "nexus" },
@@ -511,7 +524,26 @@
     sortFilter.addEventListener('change', renderTable);
     timeFilter.addEventListener('change', renderTable);
 
+    async function loadLiveLeaderboard() {
+      if (typeof window !== "undefined" && window.ResyncApi) {
+        try {
+          const url = await window.ResyncApi.getApiUrl("/api/client/leaderboard");
+          const resp = await fetch(url);
+          if (resp.ok) {
+            const json = await resp.json();
+            if (json && json.leaderboard && json.leaderboard.length > 0) {
+              mockData = json.leaderboard.concat(mockData);
+              renderTable();
+            }
+          }
+        } catch (e) {
+          // Gracefully retain default operators if backend is unreachable
+        }
+      }
+    }
+
     renderTable();
+    loadLiveLeaderboard();
   </script>
 </body>
 </html>

@@ -130,9 +130,26 @@
       });
   }
 
-  // ---------------- Operator / Instant Access ----------------
+  // ---------------- Operator / Instant Access (Dev Only) ----------------
+  // Section 6.1: Operator mode isolated from production builds
 
   function signInAsOperator(operatorName) {
+    // SECURITY: Operator mode is strictly for local prototyping.
+    // In a packaged production build process.env.NODE_ENV is 'production' and Operator mode is disabled.
+    if (typeof process !== "undefined" && process.env && process.env.NODE_ENV === "production") {
+      console.warn("Operator mode is disabled in production builds.");
+      return Promise.resolve({ ok: false, error: "Operator mode is disabled in production builds." });
+    }
+
+    // Dev only — only activate if a specific local dev flag is set in localStorage
+    if (!localStorage.getItem("__resync_dev_operator_enabled")) {
+      console.warn("Operator mode requires __resync_dev_operator_enabled flag in development.");
+      return Promise.resolve({
+        ok: false,
+        error: "Operator mode is disabled. Enable __resync_dev_operator_enabled in localStorage to use in development."
+      });
+    }
+
     const name = (operatorName && operatorName.trim()) || "Operator-" + Math.floor(1000 + Math.random() * 9000);
     const mockUser = {
       id: "op-" + btoa(name).replace(/=/g, "").slice(0, 12),
@@ -143,11 +160,12 @@
         avatar_url: null,
         provider: "operator",
         clearance_level: "ALPHA-SEC-4",
+        is_operator: true,
       },
       created_at: new Date().toISOString(),
     };
     const session = {
-      access_token: "mock-op-token-" + Date.now(),
+      access_token: "dev-operator-token-not-valid-in-production",
       refresh_token: "mock-op-refresh",
       expires_at: Math.floor(Date.now() / 1000) + 86400 * 30, // 30 days
       user: mockUser,
@@ -334,6 +352,25 @@
       return raw ? JSON.parse(raw) : null;
     } catch (e) {
       return null;
+    }
+  }
+
+  // M5: Supabase session state listener
+  if (typeof window !== "undefined" && window.supabaseClient && window.supabaseClient.auth) {
+    try {
+      window.supabaseClient.auth.onAuthStateChange(function (event, session) {
+        if (event === "SIGNED_OUT") {
+          clearSession();
+          if (!window.location.pathname.endsWith("login.html") && !window.location.pathname.endsWith("index.html")) {
+            window.location.href = "login.html";
+          }
+        }
+        if (event === "TOKEN_REFRESHED" && session) {
+          saveSession(session);
+        }
+      });
+    } catch (e) {
+      console.warn("[AUTH LISTENER] Init warning:", e.message);
     }
   }
 

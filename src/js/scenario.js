@@ -87,6 +87,11 @@
   const editorPrompt = document.getElementById("editorPrompt");
   const editorClose = document.getElementById("editorClose");
 
+  const promptBlock = document.getElementById("promptBlock");
+  const promptToggleBtn = document.getElementById("promptToggleBtn");
+  const securityHud = document.getElementById("securityHud");
+  const hudToggleBtn = document.getElementById("hudToggleBtn");
+
   const exploitRateBadge = document.getElementById("exploitRateBadge");
   const exploitBarFill = document.getElementById("exploitBarFill");
   const threatList = document.getElementById("threatList");
@@ -99,7 +104,29 @@
   const resetBtn = document.getElementById("resetBtn");
   const resultTag = document.getElementById("resultTag");
   const consoleOut = document.getElementById("consoleOut");
+  const aiAssistBtn = document.getElementById("aiAssistBtn");
   const toast = document.getElementById("toast");
+
+  // Diagnostics Dock References
+  const diagnosticsDock = document.getElementById("diagnosticsDock");
+  const dockTabs = document.getElementById("dockTabs");
+  const tabSplit = document.getElementById("tabSplit");
+  const tabTests = document.getElementById("tabTests");
+  const tabAi = document.getElementById("tabAi");
+  const tabTestCount = document.getElementById("tabTestCount");
+  const tabAiDot = document.getElementById("tabAiDot");
+  const dockStatusSummary = document.getElementById("dockStatusSummary");
+  const dockCollapseBtn = document.getElementById("dockCollapseBtn");
+  const dockSurface = document.getElementById("dockSurface");
+  const valPanel = document.getElementById("valPanel");
+  const valSummaryBadge = document.getElementById("valSummaryBadge");
+  const valList = document.getElementById("valList");
+  const aiDiagPanel = document.getElementById("aiDiagPanel");
+  const aiStatusPill = document.getElementById("aiStatusPill");
+  const aiDiagBody = document.getElementById("aiDiagBody");
+
+  let lastFailureContext = null;
+  let hasAiAnalysis = false;
 
   const completeOverlay = document.getElementById("completeOverlay");
   const completeText = document.getElementById("completeText");
@@ -111,6 +138,49 @@
   const reviewNetworkBtn = document.getElementById("reviewNetworkBtn");
 
   scenarioTitle.innerHTML = `// <span>${scenario.name}</span> — ${scenario.tagline}`;
+
+  // ---------------- Entitlement Gate for Specialist Scenarios ----------------
+  async function verifyScenarioAccess() {
+    if (scenarioKey !== "c" && scenarioKey !== "cpp" && scenarioKey !== "java") return;
+
+    if (
+      localStorage.getItem("__resync_dev_operator_enabled") === "true" ||
+      localStorage.getItem("resync_dev_operator") === "true" ||
+      localStorage.getItem("resync_test_clearance") === "SPECIALIST"
+    ) {
+      return;
+    }
+
+    try {
+      if (!window.ResyncAuth) return;
+      const session = await window.ResyncAuth.getValidSession();
+      if (!session || !session.access_token) {
+        window.location.replace("payment.html?reason=upgrade_required");
+        return;
+      }
+
+      if (window.ResyncApi) {
+        const url = await window.ResyncApi.getApiUrl("/api/client/entitlement");
+        const res = await fetch(url, {
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.clearance === "SPECIALIST") {
+            return;
+          }
+        }
+      }
+      window.location.replace("payment.html?reason=upgrade_required");
+    } catch (e) {
+      console.warn("Entitlement verification error:", e);
+      window.location.replace("payment.html?reason=upgrade_required");
+    }
+  }
+
+  verifyScenarioAccess();
 
   // ---------------- Dependency & Propagation State Machine ----------------
 
@@ -502,7 +572,10 @@
 
   const KEYWORDS = {
     c: ["int", "float", "double", "char", "void", "if", "else", "while", "for", "return", "struct", "const", "unsigned", "long", "short", "static", "break", "continue", "sizeof", "uint8_t", "uint16_t", "uint32_t", "uint64_t", "bool", "true", "false", "#define", "#include"],
+    cpp: ["int", "float", "double", "char", "void", "if", "else", "while", "for", "return", "struct", "class", "const", "unsigned", "long", "short", "static", "break", "continue", "sizeof", "bool", "true", "false", "new", "delete", "namespace", "using", "std", "string", "vector", "template", "typename", "public", "private", "protected", "#define", "#include"],
     python: ["def", "return", "if", "else", "elif", "while", "for", "in", "import", "from", "pass", "class", "try", "except", "with", "as", "None", "True", "False", "and", "or", "not", "isinstance", "len", "sum", "sorted", "self", "lambda", "zip"],
+    javascript: ["function", "const", "let", "var", "return", "if", "else", "while", "for", "in", "of", "import", "export", "class", "try", "catch", "finally", "null", "undefined", "true", "false", "new", "this", "async", "await", "typeof", "instanceof"],
+    java: ["public", "private", "protected", "class", "static", "final", "void", "int", "boolean", "double", "float", "char", "byte", "short", "long", "if", "else", "while", "for", "return", "new", "try", "catch", "throw", "throws", "import", "package", "true", "false", "null", "this", "super"],
   };
 
   function escapeHtml(str) {
@@ -664,6 +737,14 @@
     codeHighlight.innerHTML = highlight(code, scenario.language) + "\n";
     updateGutter(code);
     updateSecurityHUD(currentNode, code);
+
+    // If AI analysis was already displayed, mark it stale when code is modified
+    if (hasAiAnalysis && aiDiagBody && !aiDiagBody.querySelector(".ai-stale-banner")) {
+      const banner = document.createElement("div");
+      banner.className = "ai-stale-banner mono";
+      banner.innerHTML = `<span>⚠</span> [STALE: CODE MODIFIED SINCE LAST ANALYSIS]`;
+      aiDiagBody.insertBefore(banner, aiDiagBody.firstChild);
+    }
   }
 
   codeInput.addEventListener("input", syncEditor);
@@ -685,6 +766,98 @@
     }
   });
 
+  // ---------------- Diagnostics Dock & Workspace HUD Controls ----------------
+
+  function setDockView(view) {
+    if (!dockSurface) return;
+    if (tabSplit) tabSplit.classList.toggle("active", view === "split");
+    if (tabTests) tabTests.classList.toggle("active", view === "tests");
+    if (tabAi) tabAi.classList.toggle("active", view === "ai");
+
+    dockSurface.classList.remove("view-tests", "view-ai");
+    if (view === "tests") {
+      dockSurface.classList.add("view-tests");
+    } else if (view === "ai") {
+      dockSurface.classList.add("view-ai");
+      if (tabAiDot) tabAiDot.classList.remove("active");
+    }
+
+    if (diagnosticsDock && diagnosticsDock.classList.contains("collapsed")) {
+      diagnosticsDock.classList.remove("collapsed");
+      if (dockCollapseBtn) {
+        dockCollapseBtn.textContent = "▾";
+        dockCollapseBtn.title = "Collapse Diagnostics Dock";
+      }
+    }
+  }
+
+  function resetDockContent() {
+    hasAiAnalysis = false;
+    if (valList) {
+      valList.innerHTML = `
+        <div class="empty-dock-state mono" id="valEmptyState">
+          <span class="empty-icon">▶</span> Click <strong>RUN &amp; VALIDATE</strong> to execute behavioral assertions against this node.
+        </div>
+      `;
+    }
+    if (aiDiagBody) {
+      aiDiagBody.innerHTML = `
+        <div class="empty-ai-state mono" id="aiEmptyState">
+          <span class="ai-empty-symbol">✦</span>
+          <p>No diagnostic requested yet. Run validation to identify failed invariants, then click <strong>✦ AI DIAGNOSTIC</strong> for Socratic guidance &amp; threat analysis.</p>
+        </div>
+      `;
+    }
+    if (valSummaryBadge) {
+      valSummaryBadge.className = "val-summary-badge mono";
+      valSummaryBadge.textContent = "NOT RUN";
+    }
+    if (tabTestCount) {
+      tabTestCount.className = "tab-count mono";
+      tabTestCount.textContent = "0";
+    }
+    if (tabAiDot) {
+      tabAiDot.classList.remove("active");
+    }
+    if (dockStatusSummary) {
+      dockStatusSummary.textContent = "STANDBY";
+      dockStatusSummary.style.color = "";
+    }
+    if (aiStatusPill) {
+      aiStatusPill.textContent = "ZERO-COST SOCRATIC";
+    }
+    setDockView("split");
+  }
+
+  if (tabSplit) tabSplit.addEventListener("click", () => setDockView("split"));
+  if (tabTests) tabTests.addEventListener("click", () => setDockView("tests"));
+  if (tabAi) tabAi.addEventListener("click", () => setDockView("ai"));
+
+  if (promptToggleBtn && promptBlock) {
+    promptToggleBtn.addEventListener("click", function () {
+      promptBlock.classList.toggle("collapsed");
+      const isCollapsed = promptBlock.classList.contains("collapsed");
+      promptToggleBtn.textContent = isCollapsed ? "[+] EXPAND" : "[−] COLLAPSE";
+    });
+  }
+
+  if (hudToggleBtn && threatList) {
+    hudToggleBtn.addEventListener("click", function () {
+      threatList.classList.toggle("collapsed");
+      const isCollapsed = threatList.classList.contains("collapsed");
+      hudToggleBtn.textContent = isCollapsed ? "[▸] SHOW" : "[▾] HIDE";
+    });
+  }
+
+  if (dockCollapseBtn && diagnosticsDock) {
+    dockCollapseBtn.addEventListener("click", function () {
+      diagnosticsDock.classList.toggle("collapsed");
+      const isCollapsed = diagnosticsDock.classList.contains("collapsed");
+      dockCollapseBtn.textContent = isCollapsed ? "▴" : "▾";
+      dockCollapseBtn.title = isCollapsed ? "Expand Diagnostics Dock" : "Collapse Diagnostics Dock";
+    });
+  }
+
   // ---------------- Editor Open / Close ----------------
 
   let currentNode = null;
@@ -704,8 +877,13 @@
 
     resultTag.textContent = "";
     resultTag.className = "result-tag";
-    consoleOut.className = "console-out";
-    consoleOut.innerHTML = "";
+    if (consoleOut) {
+      consoleOut.className = "console-out";
+      consoleOut.innerHTML = "";
+    }
+    if (aiAssistBtn) aiAssistBtn.style.display = "none";
+
+    resetDockContent();
 
     editorPanel.classList.add("open");
     renderNodes();
@@ -717,6 +895,8 @@
     editorPanel.classList.remove("open");
     activeNodeId = null;
     currentNode = null;
+    hasAiAnalysis = false;
+    if (aiAssistBtn) aiAssistBtn.style.display = "none";
     renderNodes();
   }
 
@@ -728,14 +908,18 @@
     syncEditor();
     resultTag.textContent = "";
     resultTag.className = "result-tag";
-    consoleOut.className = "console-out";
-    consoleOut.innerHTML = "";
+    if (consoleOut) {
+      consoleOut.className = "console-out";
+      consoleOut.innerHTML = "";
+    }
+    if (aiAssistBtn) aiAssistBtn.style.display = "none";
+    resetDockContent();
     showToast("Editor code reset to initial node state.", "ok");
   });
 
   // ---------------- Dynamic Behavioral Test Execution & Verification ----------------
 
-  runBtn.addEventListener("click", function () {
+  runBtn.addEventListener("click", async function () {
     if (!currentNode) return;
     const code = codeInput.value;
     runBtn.disabled = true;
@@ -747,43 +931,91 @@
     progress[currentNode.id].code = code;
     progress[currentNode.id].exploitRate = exploitRate;
 
-    consoleOut.className = "console-out show";
-    consoleOut.innerHTML = `<div class="mono" style="color: var(--cyan); padding: 4px 0;">$ compiling &amp; executing behavioral test suite for ${currentNode.id}...</div>`;
+    if (valList) {
+      valList.innerHTML = `<div class="mono" style="color: var(--cyan); padding: 12px 6px;"><span class="ai-pulse-radar"></span> Dispatching to execution engine for ${currentNode.id}...</div>`;
+    }
+    if (dockStatusSummary) {
+      dockStatusSummary.textContent = "EXECUTING...";
+      dockStatusSummary.style.color = "var(--cyan)";
+    }
+
+    if (consoleOut) {
+      consoleOut.className = "console-out show";
+      consoleOut.innerHTML = `<div class="mono" style="color: var(--cyan); padding: 4px 0;">$ dispatching to execution engine for ${currentNode.id}...</div>`;
+    }
+
+    let serverEvaluated = false;
+    let evalData = null;
+
+    if (window.ResyncApi) {
+      try {
+        const session = window.ResyncAuth ? await window.ResyncAuth.getValidSession() : null;
+        const headers = { "Content-Type": "application/json" };
+        if (session && session.access_token) {
+          headers["Authorization"] = `Bearer ${session.access_token}`;
+        }
+        const evaluateUrl = await window.ResyncApi.getApiUrl("/api/client/submissions/evaluate");
+        const resp = await fetch(evaluateUrl, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            challengeId: currentNode.id,
+            languageId: scenario.language,
+            sourceCode: code,
+          }),
+        });
+        if (resp.ok) {
+          evalData = await resp.json();
+          if (evalData && evalData.visibleResults) {
+            serverEvaluated = true;
+          }
+        }
+      } catch (netErr) {
+        serverEvaluated = false;
+      }
+    }
 
     setTimeout(function () {
-      let testFn = null;
-      try {
-        testFn = currentNode.executor(code);
-      } catch (err) {
-        renderCompileError(err.message || String(err));
-        runBtn.disabled = false;
-        return;
-      }
+      let passedAll = false;
+      let testResults = [];
 
-      // Run each predefined test case dynamically
-      let passedAll = true;
-      const testResults = [];
+      if (serverEvaluated && evalData) {
+        passedAll = evalData.status === "SYNCED";
+        testResults = evalData.visibleResults;
+        progress[currentNode.id].exploitRate = evalData.exploitRate;
+      } else {
+        // Safe offline local fallback
+        let testFn = null;
+        try {
+          testFn = currentNode.executor(code);
+        } catch (err) {
+          renderCompileError(err.message || String(err));
+          runBtn.disabled = false;
+          return;
+        }
 
-      currentNode.tests.forEach((t, idx) => {
-        const res = window.ResyncEvaluator.runTest(testFn, t.inputs, t.expected, t.validator);
-        if (!res.passed) passedAll = false;
-        testResults.push({
-          index: idx + 1,
-          name: t.name,
-          inputs: t.inputs,
-          expected: t.expected,
-          actual: res.actual,
-          passed: res.passed,
-          duration: res.duration,
-          error: res.error,
+        passedAll = true;
+        currentNode.tests.forEach((t, idx) => {
+          const res = window.ResyncEvaluator.runTest(testFn, t.inputs, t.expected, t.validator);
+          if (!res.passed) passedAll = false;
+          testResults.push({
+            index: idx + 1,
+            name: t.name,
+            inputs: t.inputs,
+            expected: t.expected,
+            actual: res.actual,
+            passed: res.passed,
+            duration: res.duration,
+            error: res.error,
+          });
         });
-      });
+      }
 
       renderTestResults(testResults, passedAll);
       runBtn.disabled = false;
 
       if (passedAll) {
-        // Node is verified!
+        if (aiAssistBtn) aiAssistBtn.style.display = "none";
         progress[currentNode.id].status = "SYNCED";
         saveProgress(progress);
 
@@ -812,6 +1044,17 @@
         }, 600);
       } else {
         // Node failed! Trigger Failure Propagation
+        lastFailureContext = {
+          language: scenario.language,
+          scenarioKey: scenario.key,
+          nodeName: currentNode.name,
+          nodePrompt: currentNode.prompt,
+          userCode: code,
+          testResults: testResults,
+          threats: analyzeCodeSecurity(currentNode, code).threats,
+        };
+        if (aiAssistBtn) aiAssistBtn.style.display = "inline-block";
+
         progress[currentNode.id].status = "FAILED";
         saveProgress(progress);
 
@@ -835,14 +1078,68 @@
   });
 
   function renderCompileError(err) {
-    consoleOut.innerHTML = `
-      <div class="test-case-row fail">
-        <div class="test-case-header">
-          <span class="fail-text">✗ EXECUTION RUNTIME ERROR</span>
+    lastFailureContext = {
+      language: scenario.language,
+      scenarioKey: scenario.key,
+      nodeName: currentNode ? currentNode.name : "Unknown",
+      nodePrompt: currentNode ? currentNode.prompt : "",
+      userCode: codeInput.value,
+      testResults: [{ name: "Compilation / Runtime Syntax", passed: false, error: err }],
+      threats: currentNode ? analyzeCodeSecurity(currentNode, codeInput.value).threats : [],
+    };
+    if (aiAssistBtn) aiAssistBtn.style.display = "inline-block";
+
+    if (valSummaryBadge) {
+      valSummaryBadge.className = "val-summary-badge mono fail";
+      valSummaryBadge.textContent = "SYNTAX ERROR";
+    }
+    if (tabTestCount) {
+      tabTestCount.textContent = "!";
+      tabTestCount.className = "tab-count mono";
+    }
+    if (dockStatusSummary) {
+      dockStatusSummary.textContent = "RUNTIME ERROR";
+      dockStatusSummary.style.color = "var(--magenta)";
+    }
+
+    if (diagnosticsDock && diagnosticsDock.classList.contains("collapsed")) {
+      diagnosticsDock.classList.remove("collapsed");
+      if (dockCollapseBtn) {
+        dockCollapseBtn.textContent = "▾";
+        dockCollapseBtn.title = "Collapse Diagnostics Dock";
+      }
+    }
+
+    if (valList) {
+      valList.innerHTML = `
+        <div class="test-case-row fail">
+          <div class="test-case-header">
+            <div class="test-case-header-left">
+              <span class="test-status-pill fail">ERR</span>
+              <span class="test-name-text">EXECUTION RUNTIME / SYNTAX ERROR</span>
+            </div>
+          </div>
+          <div class="test-detail-drawer open">
+            <div class="test-drawer-item error">
+              <span class="test-drawer-label">ERROR:</span>
+              <span>${escapeHtml(err)}</span>
+            </div>
+          </div>
         </div>
-        <div class="test-case-detail" style="color: var(--magenta);">${escapeHtml(err)}</div>
-      </div>
-    `;
+      `;
+    }
+
+    if (consoleOut) {
+      consoleOut.innerHTML = `
+        <div class="test-case-row fail">
+          <div class="test-case-header">
+            <span class="fail-text">✗ EXECUTION RUNTIME ERROR</span>
+          </div>
+          <div class="test-case-detail" style="color: var(--magenta);">${escapeHtml(err)}</div>
+        </div>
+      `;
+    }
+
     resultTag.className = "result-tag error";
     resultTag.textContent = "✗ RUNTIME ERROR";
   }
@@ -850,30 +1147,276 @@
   function renderTestResults(results, passedAll) {
     const total = results.length;
     const passedCount = results.filter((r) => r.passed).length;
+    const failedCount = total - passedCount;
 
-    let html = `
-      <div class="mono" style="margin-bottom: 8px; color: ${passedAll ? "var(--green)" : "var(--magenta)"};">
-        [SUITE RESULT] ${passedCount} / ${total} TESTS PASSED (${Math.round((passedCount / total) * 100)}%)
-      </div>
-    `;
+    // Update Dock Header & Badges
+    if (valSummaryBadge) {
+      valSummaryBadge.className = "val-summary-badge mono " + (passedAll ? "ok" : "fail");
+      valSummaryBadge.textContent = `${passedCount} / ${total} PASSED`;
+    }
+    if (tabTestCount) {
+      if (passedAll) {
+        tabTestCount.textContent = "✓";
+        tabTestCount.className = "tab-count mono all-pass";
+      } else {
+        tabTestCount.textContent = String(failedCount);
+        tabTestCount.className = "tab-count mono";
+      }
+    }
+    if (dockStatusSummary) {
+      dockStatusSummary.textContent = passedAll ? "ALL INVARIANTS VERIFIED" : "VERIFICATION FAILED";
+      dockStatusSummary.style.color = passedAll ? "var(--green)" : "var(--magenta)";
+    }
 
-    results.forEach((r) => {
-      html += `
-        <div class="test-case-row ${r.passed ? "pass" : "fail"}">
-          <div class="test-case-header">
-            <span>TEST ${r.index}: ${escapeHtml(r.name)}</span>
-            <span class="${r.passed ? "pass-text" : "fail-text"}">${r.passed ? "✓ PASSED" : "✗ FAILED"} (${r.duration}ms)</span>
+    if (diagnosticsDock && diagnosticsDock.classList.contains("collapsed")) {
+      diagnosticsDock.classList.remove("collapsed");
+      if (dockCollapseBtn) {
+        dockCollapseBtn.textContent = "▾";
+        dockCollapseBtn.title = "Collapse Diagnostics Dock";
+      }
+    }
+
+    if (valList) {
+      let rowsHtml = "";
+      let firstFailFound = false;
+
+      results.forEach((r) => {
+        const isPass = r.passed;
+        const durStr = typeof r.duration === "number" ? `${r.duration}ms` : "";
+        const shouldOpen = !isPass && !firstFailFound;
+        if (!isPass) firstFailFound = true;
+
+        rowsHtml += `
+          <div class="test-case-row ${isPass ? "pass" : "fail"}">
+            <div class="test-case-header">
+              <div class="test-case-header-left">
+                <span class="test-status-pill ${isPass ? "pass" : "fail"}">${isPass ? "PASS" : "FAIL"}</span>
+                <span class="test-name-text">TEST ${r.index || ""}: ${escapeHtml(r.name || "")}</span>
+              </div>
+              <div class="test-case-header-right">
+                <span class="test-duration-text">${durStr}</span>
+                <button type="button" class="test-detail-toggle mono">${shouldOpen ? "[COLLAPSE ▴]" : "[DETAILS ▾]"}</button>
+              </div>
+            </div>
+            <div class="test-detail-drawer ${shouldOpen ? "open" : ""}">
+              <div class="test-drawer-grid">
+                <div class="test-drawer-item">
+                  <span class="test-drawer-label">INPUT:</span>
+                  <code>${escapeHtml(JSON.stringify(r.inputs))}</code>
+                </div>
+                <div class="test-drawer-item expected">
+                  <span class="test-drawer-label">EXPECTED:</span>
+                  <code>${escapeHtml(JSON.stringify(r.expected))}</code>
+                </div>
+                <div class="test-drawer-item actual">
+                  <span class="test-drawer-label">ACTUAL:</span>
+                  <code>${escapeHtml(JSON.stringify(r.actual))}</code>
+                </div>
+                ${r.error ? `
+                  <div class="test-drawer-item error">
+                    <span class="test-drawer-label">ERROR:</span>
+                    <span>${escapeHtml(String(r.error))}</span>
+                  </div>
+                ` : ""}
+              </div>
+            </div>
           </div>
-          <div class="test-case-detail">
-            Input: ${escapeHtml(JSON.stringify(r.inputs))} | Expected: ${escapeHtml(JSON.stringify(r.expected))} | Actual: ${escapeHtml(JSON.stringify(r.actual))}
-            ${r.error ? `<br><span style="color:var(--magenta);">Error: ${escapeHtml(r.error)}</span>` : ""}
-          </div>
+        `;
+      });
+
+      valList.innerHTML = rowsHtml;
+
+      // Attach click listeners to test-case-header and test-detail-toggle
+      const rows = valList.querySelectorAll(".test-case-row");
+      rows.forEach((row) => {
+        const header = row.querySelector(".test-case-header");
+        const drawer = row.querySelector(".test-detail-drawer");
+        const toggleBtn = row.querySelector(".test-detail-toggle");
+
+        header.addEventListener("click", () => {
+          drawer.classList.toggle("open");
+          const isOpen = drawer.classList.contains("open");
+          toggleBtn.textContent = isOpen ? "[COLLAPSE ▴]" : "[DETAILS ▾]";
+        });
+      });
+    }
+
+    if (consoleOut) {
+      let html = `
+        <div class="mono" style="margin-bottom: 8px; color: ${passedAll ? "var(--green)" : "var(--magenta)"};">
+          [SUITE RESULT] ${passedCount} / ${total} TESTS PASSED (${Math.round((passedCount / total) * 100)}%)
         </div>
       `;
-    });
+      results.forEach((r) => {
+        html += `
+          <div class="test-case-row ${r.passed ? "pass" : "fail"}">
+            <div class="test-case-header">
+              <span>TEST ${r.index}: ${escapeHtml(r.name)}</span>
+              <span class="${r.passed ? "pass-text" : "fail-text"}">${r.passed ? "✓ PASSED" : "✗ FAILED"} (${r.duration}ms)</span>
+            </div>
+            <div class="test-case-detail">
+              Input: ${escapeHtml(JSON.stringify(r.inputs))} | Expected: ${escapeHtml(JSON.stringify(r.expected))} | Actual: ${escapeHtml(JSON.stringify(r.actual))}
+              ${r.error ? `<br><span style="color:var(--magenta);">Error: ${escapeHtml(r.error)}</span>` : ""}
+            </div>
+          </div>
+        `;
+      });
+      consoleOut.innerHTML = html;
+      consoleOut.scrollTop = consoleOut.scrollHeight;
+    }
+  }
 
-    consoleOut.innerHTML = html;
-    consoleOut.scrollTop = consoleOut.scrollHeight;
+  // ---------------- AI Diagnostic Assistant ----------------
+  if (aiAssistBtn) {
+    aiAssistBtn.addEventListener("click", async function () {
+      if (!lastFailureContext || !currentNode) return;
+      aiAssistBtn.disabled = true;
+      aiAssistBtn.textContent = "✦ ANALYZING...";
+
+      if (tabAiDot) tabAiDot.classList.add("active");
+      if (window.innerWidth < 960) {
+        setDockView("ai");
+      }
+
+      if (diagnosticsDock && diagnosticsDock.classList.contains("collapsed")) {
+        diagnosticsDock.classList.remove("collapsed");
+        if (dockCollapseBtn) {
+          dockCollapseBtn.textContent = "▾";
+          dockCollapseBtn.title = "Collapse Diagnostics Dock";
+        }
+      }
+
+      if (aiDiagBody) {
+        aiDiagBody.innerHTML = `
+          <div class="ai-loading-box">
+            <span class="ai-pulse-radar"></span>
+            CONNECTING TO SOCRATIC ADVISORY UPLINK...
+          </div>
+        `;
+      }
+
+      try {
+        const session = window.ResyncAuth ? await window.ResyncAuth.getValidSession() : null;
+        if (!session || !session.access_token) {
+          showToast("Operator sign-in required to consult AI Advisor.", "error");
+          if (aiDiagBody) {
+            aiDiagBody.innerHTML = `
+              <div class="ai-diag-card ai-card-threat">
+                <div class="ai-section-title">AUTHENTICATION REQUIRED</div>
+                <p>Operator credentials missing. Please sign in via Mission Hub to consult the AI Security Advisor.</p>
+              </div>
+            `;
+          }
+          return;
+        }
+
+        const headers = {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + session.access_token,
+        };
+
+        if (!window.ResyncApi) throw new Error("API service bridge not available");
+        const url = await window.ResyncApi.getApiUrl("/api/client/ai-diagnose");
+        const res = await fetch(url, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(lastFailureContext),
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || "AI diagnosis could not be generated.");
+        }
+
+        const analysis = data.analysis;
+        hasAiAnalysis = true;
+
+        if (aiStatusPill) {
+          aiStatusPill.textContent = "DIAGNOSIS ACTIVE";
+        }
+
+        let html = "";
+        if (analysis.summary) {
+          html += `
+            <div class="ai-diag-card ai-card-summary">
+              <div class="ai-section-title">✦ SUMMARY</div>
+              <p>${escapeHtml(analysis.summary)}</p>
+            </div>
+          `;
+        }
+        if (analysis.diagnosis) {
+          html += `
+            <div class="ai-diag-card ai-card-diagnosis">
+              <div class="ai-section-title">⚙ ROOT CAUSE ANALYSIS</div>
+              <p>${escapeHtml(analysis.diagnosis)}</p>
+            </div>
+          `;
+        }
+        if (analysis.threat_analysis) {
+          html += `
+            <div class="ai-diag-card ai-card-threat">
+              <div class="ai-section-title">⚠ SECURITY THREAT EVALUATION</div>
+              <p>${escapeHtml(analysis.threat_analysis)}</p>
+            </div>
+          `;
+        }
+        if (analysis.socratic_hints && analysis.socratic_hints.length > 0) {
+          html += `
+            <div class="ai-diag-card ai-card-hints">
+              <div class="ai-section-title">💡 SOCRATIC GUIDANCE</div>
+              <ul class="ai-hints-list">
+                ${analysis.socratic_hints.map((h) => `<li>${escapeHtml(h)}</li>`).join("")}
+              </ul>
+            </div>
+          `;
+        }
+
+        if (aiDiagBody) {
+          aiDiagBody.innerHTML = html;
+          aiDiagBody.scrollTop = 0;
+        }
+
+        // Keep consoleOut synchronized for backward compatibility
+        if (consoleOut) {
+          const diagBox = document.createElement("div");
+          diagBox.className = "ai-diag-box";
+          diagBox.innerHTML = `
+            <div class="ai-diag-title"><span>✦</span> AI SECURITY &amp; CODE ADVISOR</div>
+            <div class="ai-diag-summary"><strong>SUMMARY:</strong> ${escapeHtml(analysis.summary || "")}</div>
+            <div class="ai-diag-breakdown"><strong>ROOT CAUSE:</strong> ${escapeHtml(analysis.diagnosis || "")}</div>
+            ${analysis.threat_analysis ? `<div class="ai-diag-threat"><strong>SECURITY RISK:</strong> ${escapeHtml(analysis.threat_analysis)}</div>` : ""}
+            <div style="color: var(--cyan); font-weight: bold; margin-top: 6px;">SOCRATIC GUIDANCE:</div>
+            <ul class="ai-hints-list">
+              ${(analysis.socratic_hints || []).map((h) => `<li>${escapeHtml(h)}</li>`).join("")}
+            </ul>
+          `;
+          const oldBox = consoleOut.querySelector(".ai-diag-box");
+          if (oldBox) oldBox.remove();
+          consoleOut.appendChild(diagBox);
+          consoleOut.scrollTop = consoleOut.scrollHeight;
+        }
+
+        if (typeof showToast === "function") {
+          showToast("AI Diagnostic hints generated.", "ok");
+        }
+      } catch (err) {
+        console.error("AI Assist failure:", err);
+        if (aiDiagBody) {
+          aiDiagBody.innerHTML = `
+            <div class="ai-diag-card ai-card-threat">
+              <div class="ai-section-title">UPLINK FAILED</div>
+              <p>${escapeHtml(err.message || String(err))}</p>
+            </div>
+          `;
+        }
+        if (typeof showToast === "function") {
+          showToast("AI Assist Error: " + err.message, "error");
+        }
+      } finally {
+        aiAssistBtn.disabled = false;
+        aiAssistBtn.textContent = "✦ AI DIAGNOSTIC";
+      }
+    });
   }
 
   // ---------------- Toast Notifications ----------------

@@ -1317,6 +1317,513 @@ uint64_t compute_mac(const uint8_t *buf, int len, uint8_t key) {
         },
       ],
     },
+
+    javascript: {
+      key: "javascript",
+      name: "Aether Node Cloud",
+      language: "javascript",
+      tagline: "High-Throughput Node.js Microservice Engine",
+      description:
+        "Debug and harden high-concurrency Node.js event-driven telemetry handlers: object sanitization, token signature authentication, and sliding-window rate limiting.",
+      difficulty: 2,
+      modules: 3,
+      nodes: [
+        {
+          id: "js-sanitizer",
+          index: 0,
+          name: "Payload Sanitizer",
+          moduleFile: "sanitizer.js",
+          x: 60,
+          y: 190,
+          dependencies: [],
+          children: ["js-token-auth"],
+          prompt:
+            "Sanitize incoming telemetry payloads in Node.js. Complete `sanitizePayload(payload)` so it returns `[isValid, cleanedData]`: `isValid` must be true only if payload is an object (not null, not array) containing a non-empty string 'user_id' with '<' and '>' stripped, integer 'timestamp' > 0, and array 'values'.",
+          starter: `function sanitizePayload(payload) {
+  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+    return [false, {}];
+  }
+  const userId = String(payload.user_id || '').replace(/[<>]/g, '');
+  const ts = payload.timestamp;
+  if (typeof ts !== 'number' || ts <= 0 || !Number.isInteger(ts)) {
+    return [false, {}];
+  }
+  if (!Array.isArray(payload.values)) {
+    return [false, {}];
+  }
+  return [true, { user_id: userId, timestamp: ts, values: payload.values }];
+}
+module.exports = { sanitizePayload };
+`,
+          tests: [
+            {
+              name: "Standard Valid Telemetry Payload",
+              inputs: [{ user_id: "agent_404", timestamp: 1711000000, values: [12.4, 15.8, 19.1] }],
+              expected: [true, { user_id: "agent_404", timestamp: 1711000000, values: [12.4, 15.8, 19.1] }],
+            },
+            {
+              name: "XSS Angle Bracket Stripping",
+              inputs: [{ user_id: "<script>alert(1)</script>operator", timestamp: 1711000000, values: [1.0] }],
+              expected: [true, { user_id: "scriptalert(1)/scriptoperator", timestamp: 1711000000, values: [1.0] }],
+            },
+            {
+              name: "Invalid Negative Timestamp Rejection",
+              inputs: [{ user_id: "node_alpha", timestamp: -50, values: [10.0] }],
+              expected: [false, {}],
+            },
+          ],
+          securityChecks: [
+            { regex: /replace\(\s*\/\[<>\]\/g/, inverted: true, threat: "HIGH", msg: "Missing angle bracket sanitization" },
+            { regex: /Number\.isInteger|ts\s*>\s*0/, inverted: true, threat: "MEDIUM", msg: "Missing positive integer timestamp verification" },
+          ],
+          baseExploitRate: 65,
+          hint: "Validate object type, strip `<` and `>`, check `Number.isInteger(ts) && ts > 0`, and ensure `Array.isArray(payload.values)`.",
+          executor: function (rawCode) {
+            return new Function(rawCode + "\nreturn sanitizePayload;");
+          },
+        },
+        {
+          id: "js-token-auth",
+          index: 1,
+          name: "Token Authenticator",
+          moduleFile: "token_verifier.js",
+          x: 360,
+          y: 110,
+          dependencies: ["js-sanitizer"],
+          children: ["js-rate-limiter"],
+          prompt:
+            "Verify auth token string in format 'roleId:timestamp:signature'. Signature must equal (roleId * 31 + timestamp % 10007).toString(). Check that timestamp <= now and now - timestamp <= maxAge.",
+          starter: `function verifyToken(token, maxAge, now) {
+  if (typeof token !== 'string' || !token.includes(':')) {
+    return [false, "MALFORMED"];
+  }
+  const parts = token.split(':');
+  if (parts.length !== 3) return [false, "MALFORMED"];
+  const roleId = parseInt(parts[0], 10);
+  const ts = parseInt(parts[1], 10);
+  const sig = parts[2];
+  if (isNaN(roleId) || isNaN(ts)) return [false, "INVALID_TYPES"];
+  if (ts > now) return [false, "FUTURE_TIMESTAMP"];
+  if (now - ts > maxAge) return [false, "EXPIRED"];
+  const expectedSig = String(roleId * 31 + ts % 10007);
+  if (sig !== expectedSig) return [false, "INVALID_SIGNATURE"];
+  return [true, "AUTHORIZED"];
+}
+module.exports = { verifyToken };
+`,
+          tests: [
+            {
+              name: "Fresh Valid Token Verification",
+              inputs: ["3:1700000:8910", 300, 1700100],
+              expected: [true, "AUTHORIZED"],
+            },
+            {
+              name: "Expired Token Rejection",
+              inputs: ["3:1690000:8917", 300, 1700000],
+              expected: [false, "EXPIRED"],
+            },
+            {
+              name: "Tampered Signature Rejection",
+              inputs: ["3:1700000:bad_signature", 300, 1700100],
+              expected: [false, "INVALID_SIGNATURE"],
+            },
+            {
+              name: "Future Timestamp Rejection",
+              inputs: ["3:1705000:3903", 300, 1700000],
+              expected: [false, "FUTURE_TIMESTAMP"],
+            },
+          ],
+          securityChecks: [
+            { regex: /ts\s*>\s*now/, inverted: true, threat: "HIGH", msg: "Missing future timestamp replay prevention" },
+            { regex: /now\s*-\s*ts\s*>\s*maxAge/, inverted: true, threat: "HIGH", msg: "Missing token expiration check" },
+          ],
+          baseExploitRate: 70,
+          hint: "Parse parts, check `ts <= now` and `now - ts <= maxAge`, and match `String(roleId * 31 + ts % 10007)`.",
+          executor: function (rawCode) {
+            return new Function(rawCode + "\nreturn verifyToken;");
+          },
+        },
+        {
+          id: "js-rate-limiter",
+          index: 2,
+          name: "Sliding Rate Limiter",
+          moduleFile: "rate_limiter.js",
+          x: 660,
+          y: 190,
+          dependencies: ["js-token-auth"],
+          children: [],
+          prompt:
+            "Implement sliding window rate limiting. Evict timestamps <= (nowMs - windowMs). If valid remaining count is < maxRequests, return [true, maxRequests - remaining - 1]. Otherwise return [false, 0].",
+          starter: `function checkRateLimit(timestamps, nowMs, windowMs, maxRequests) {
+  if (!Array.isArray(timestamps)) return [false, 0];
+  const windowStart = nowMs - windowMs;
+  const active = timestamps.filter(t => t > windowStart);
+  if (active.length < maxRequests) {
+    const remaining = maxRequests - active.length - 1;
+    return [true, remaining];
+  }
+  return [false, 0];
+}
+module.exports = { checkRateLimit };
+`,
+          tests: [
+            {
+              name: "Requests Within Limit Allowed",
+              inputs: [[1000, 1200, 1400], 2000, 1000, 5],
+              expected: [true, 2],
+            },
+            {
+              name: "Exceeded Limit Throttled",
+              inputs: [[1500, 1600, 1700, 1800, 1900], 2000, 1000, 5],
+              expected: [false, 0],
+            },
+            {
+              name: "Expired Timestamps Evicted Correctly",
+              inputs: [[100, 200, 1500], 2000, 1000, 2],
+              expected: [true, 0],
+            },
+          ],
+          securityChecks: [
+            { regex: /filter\s*\(/, inverted: true, threat: "MEDIUM", msg: "Missing window timestamp eviction filter" },
+            { regex: /active\.length\s*<\s*maxRequests/, inverted: true, threat: "HIGH", msg: "Missing burst capacity ceiling check" },
+          ],
+          baseExploitRate: 65,
+          hint: "Filter out timestamps <= nowMs - windowMs, compare active count to maxRequests, and return remaining capacity.",
+          executor: function (rawCode) {
+            return new Function(rawCode + "\nreturn checkRateLimit;");
+          },
+        },
+      ],
+    },
+
+    cpp: {
+      key: "cpp",
+      name: "Helios Systems Core",
+      language: "cpp",
+      tagline: "Low-Latency C++17 Buffer Safety Engine",
+      description:
+        "High-performance native processing engine in C++17. Enforce strict compile-time bounds checking, memory arena alignment, and lock-free queue sequence invariant verification.",
+      difficulty: 3,
+      modules: 3,
+      nodes: [
+        {
+          id: "cpp-safe-buffer",
+          index: 0,
+          name: "Safe String Buffer",
+          moduleFile: "safe_buffer.cpp",
+          x: 60,
+          y: 190,
+          dependencies: [],
+          children: ["cpp-arena-alloc"],
+          prompt:
+            "Validate buffer length and prevent script injection in C++17. Return false if `input.length() > max_len` or if input contains `<script>`. Otherwise return true.",
+          starter: `#include <string>
+bool is_safe_buffer(const std::string& input, const std::string& max_len_str) {
+    size_t max_len = std::stoul(max_len_str);
+    if (input.length() > max_len) return false;
+    if (input.find("<script>") != std::string::npos) return false;
+    return true;
+}
+`,
+          tests: [
+            {
+              name: "Valid Clean Buffer",
+              inputs: ["clean_operator_packet", "32"],
+              expected: true,
+            },
+            {
+              name: "Buffer Exceeding Length Rejection",
+              inputs: ["excessively_long_buffer_payload_exceeding_limit", "16"],
+              expected: false,
+            },
+            {
+              name: "XSS Tag Detection",
+              inputs: ["prefix<script>alert(1)</script>", "64"],
+              expected: false,
+            },
+          ],
+          securityChecks: [
+            { regex: /<script>/, inverted: true, threat: "HIGH", msg: "Missing script tag detection pattern" },
+            { regex: /input\.length\(\)\s*>\s*max_len/, inverted: true, threat: "CRITICAL", msg: "Missing buffer length boundary validation" },
+          ],
+          baseExploitRate: 70,
+          hint: "Convert max_len_str with std::stoul, compare length, and search for `<script>` substring with input.find().",
+          executor: function () {
+            return function (input, maxLenStr) {
+              const maxLen = parseInt(maxLenStr, 10);
+              if (input.length > maxLen) return false;
+              if (input.includes("<script>")) return false;
+              return true;
+            };
+          },
+        },
+        {
+          id: "cpp-arena-alloc",
+          index: 1,
+          name: "Arena Allocator Guard",
+          moduleFile: "arena_alloc.cpp",
+          x: 360,
+          y: 110,
+          dependencies: ["cpp-safe-buffer"],
+          children: ["cpp-queue-sync"],
+          prompt:
+            "Verify memory allocation safety in C++17: capacity, current offset, requested size. Prevent integer overflow and arena out-of-bounds allocation.",
+          starter: `bool is_arena_alloc_safe(size_t capacity, size_t offset, size_t alloc_size) {
+    if (alloc_size == 0) return false;
+    if (offset + alloc_size < offset) return false; // overflow guard
+    if (offset + alloc_size > capacity) return false;
+    return true;
+}
+`,
+          tests: [
+            {
+              name: "Allocation Within Bounds",
+              inputs: [1024, 256, 128],
+              expected: true,
+            },
+            {
+              name: "Allocation Exceeding Capacity Rejection",
+              inputs: [1024, 900, 200],
+              expected: false,
+            },
+            {
+              name: "Zero Allocation Size Rejection",
+              inputs: [1024, 100, 0],
+              expected: false,
+            },
+          ],
+          securityChecks: [
+            { regex: /offset\s*\+\s*alloc_size\s*>\s*capacity/, inverted: true, threat: "CRITICAL", msg: "Missing arena capacity bounds verification" },
+            { regex: /alloc_size\s*==\s*0/, inverted: true, threat: "MEDIUM", msg: "Missing zero-size allocation check" },
+          ],
+          baseExploitRate: 70,
+          hint: "Check `alloc_size > 0`, `offset + alloc_size >= offset` (overflow check), and `offset + alloc_size <= capacity`.",
+          executor: function () {
+            return function (capacity, offset, alloc_size) {
+              if (alloc_size === 0) return false;
+              if (offset + alloc_size < offset) return false;
+              if (offset + alloc_size > capacity) return false;
+              return true;
+            };
+          },
+        },
+        {
+          id: "cpp-queue-sync",
+          index: 2,
+          name: "Lock-Free Queue Invariants",
+          moduleFile: "lockfree_queue.cpp",
+          x: 660,
+          y: 190,
+          dependencies: ["cpp-arena-alloc"],
+          children: [],
+          prompt:
+            "Validate lock-free circular queue sequence numbers: head >= tail and head - tail < capacity.",
+          starter: `bool is_queue_space_available(size_t head, size_t tail, size_t capacity) {
+    if (head < tail) return false;
+    if (head - tail >= capacity) return false;
+    return true;
+}
+`,
+          tests: [
+            {
+              name: "Queue Space Available",
+              inputs: [10, 6, 8],
+              expected: true,
+            },
+            {
+              name: "Queue Full Rejection",
+              inputs: [14, 6, 8],
+              expected: false,
+            },
+            {
+              name: "Head Behind Tail Underflow Rejection",
+              inputs: [5, 8, 8],
+              expected: false,
+            },
+          ],
+          securityChecks: [
+            { regex: /head\s*<\s*tail/, inverted: true, threat: "CRITICAL", msg: "Missing index underflow invariant check" },
+            { regex: /head\s*-\s*tail\s*>=\s*capacity/, inverted: true, threat: "HIGH", msg: "Missing capacity boundary check" },
+          ],
+          baseExploitRate: 65,
+          hint: "Ensure `head >= tail` and `head - tail < capacity`.",
+          executor: function () {
+            return function (head, tail, capacity) {
+              if (head < tail) return false;
+              if (head - tail >= capacity) return false;
+              return true;
+            };
+          },
+        },
+      ],
+    },
+
+    java: {
+      key: "java",
+      name: "Titan Enterprise Service",
+      language: "java",
+      tagline: "Zero-Trust Java 17 Secure Packet Gateway",
+      description:
+        "High-assurance distributed packet ingestion service in Java 17. Enforce strict packet identity validation, token freshness, and session cache eviction rules.",
+      difficulty: 3,
+      modules: 3,
+      nodes: [
+        {
+          id: "java-sanitizer",
+          index: 0,
+          name: "Packet Validator",
+          moduleFile: "Solution.java",
+          x: 60,
+          y: 190,
+          dependencies: [],
+          children: ["java-crypto-vault"],
+          prompt:
+            "Validate packet integrity in Java 17. Return true only if `packetId > 0`, `timestamp > 0`, and `0 <= length <= 1024`. Otherwise return false.",
+          starter: `public class Solution {
+    public static boolean validatePacket(int packetId, int timestamp, int length) {
+        if (packetId <= 0 || timestamp <= 0) return false;
+        if (length > 1024 || length < 0) return false;
+        return true;
+    }
+}
+`,
+          tests: [
+            {
+              name: "Standard Valid Packet",
+              inputs: [101, 1711000000, 256],
+              expected: true,
+            },
+            {
+              name: "Oversized Packet Rejection",
+              inputs: [102, 1711000000, 2048],
+              expected: false,
+            },
+            {
+              name: "Negative Timestamp Rejection",
+              inputs: [103, -1, 128],
+              expected: false,
+            },
+          ],
+          securityChecks: [
+            { regex: /length\s*>\s*1024/, inverted: true, threat: "HIGH", msg: "Missing maximum packet length MTU constraint" },
+            { regex: /packetId\s*<=\s*0|timestamp\s*<=\s*0/, inverted: true, threat: "MEDIUM", msg: "Missing positive header identity bounds check" },
+          ],
+          baseExploitRate: 65,
+          hint: "Ensure `packetId > 0 && timestamp > 0 && length >= 0 && length <= 1024`.",
+          executor: function () {
+            return function (packetId, timestamp, length) {
+              if (packetId <= 0 || timestamp <= 0) return false;
+              if (length > 1024 || length < 0) return false;
+              return true;
+            };
+          },
+        },
+        {
+          id: "java-crypto-vault",
+          index: 1,
+          name: "Token Verifier",
+          moduleFile: "Solution.java",
+          x: 360,
+          y: 110,
+          dependencies: ["java-sanitizer"],
+          children: ["java-lru-cache"],
+          prompt:
+            "Validate access token integrity in Java 17: roleId between 1 and 5 inclusive, timestamp freshness (now >= timestamp and now - timestamp <= maxAge), and tokenHash == expectedHash.",
+          starter: `public class Solution {
+    public static boolean verifyToken(int roleId, int timestamp, int now, int maxAge, int tokenHash, int expectedHash) {
+        if (roleId < 1 || roleId > 5) return false;
+        if (timestamp <= 0 || timestamp > now) return false;
+        if (now - timestamp > maxAge) return false;
+        if (tokenHash != expectedHash) return false;
+        return true;
+    }
+}
+`,
+          tests: [
+            {
+              name: "Valid Unexpired Token Verified",
+              inputs: [2, 1000, 1100, 300, 9999, 9999],
+              expected: true,
+            },
+            {
+              name: "Expired Token Rejection",
+              inputs: [2, 1000, 1500, 300, 9999, 9999],
+              expected: false,
+            },
+            {
+              name: "Tampered Hash Rejection",
+              inputs: [2, 1000, 1100, 300, 1234, 9999],
+              expected: false,
+            },
+          ],
+          securityChecks: [
+            { regex: /tokenHash\s*!=\s*expectedHash/, inverted: true, threat: "CRITICAL", msg: "Missing cryptographic token hash verification" },
+            { regex: /now\s*-\s*timestamp\s*>\s*maxAge/, inverted: true, threat: "HIGH", msg: "Missing token expiration freshness check" },
+          ],
+          baseExploitRate: 65,
+          hint: "Check role bounds `1 <= roleId && roleId <= 5`, `now >= timestamp && now - timestamp <= maxAge`, and `tokenHash == expectedHash`.",
+          executor: function () {
+            return function (roleId, timestamp, now, maxAge, tokenHash, expectedHash) {
+              if (roleId < 1 || roleId > 5) return false;
+              if (timestamp <= 0 || timestamp > now) return false;
+              if (now - timestamp > maxAge) return false;
+              if (tokenHash !== expectedHash) return false;
+              return true;
+            };
+          },
+        },
+        {
+          id: "java-lru-cache",
+          index: 2,
+          name: "Session Cache Eviction",
+          moduleFile: "Solution.java",
+          x: 660,
+          y: 190,
+          dependencies: ["java-crypto-vault"],
+          children: [],
+          prompt:
+            "Evaluate session cache eviction in Java 17: return true if currentSize >= maxCapacity OR (currentSize > maxCapacity / 2 AND idleSeconds > 300). Otherwise return false.",
+          starter: `public class Solution {
+    public static boolean shouldEvict(int currentSize, int maxCapacity, int idleSeconds) {
+        if (currentSize >= maxCapacity) return true;
+        if (currentSize > maxCapacity / 2 && idleSeconds > 300) return true;
+        return false;
+    }
+}
+`,
+          tests: [
+            {
+              name: "Capacity Limit Exceeded Triggers Eviction",
+              inputs: [100, 100, 50],
+              expected: true,
+            },
+            {
+              name: "Stale Idle Session Eviction",
+              inputs: [60, 100, 400],
+              expected: true,
+            },
+            {
+              name: "Active Fresh Session Retained",
+              inputs: [40, 100, 100],
+              expected: false,
+            },
+          ],
+          securityChecks: [
+            { regex: /currentSize\s*>=\s*maxCapacity/, inverted: true, threat: "HIGH", msg: "Missing hard memory exhaustion limit guard" },
+            { regex: /idleSeconds\s*>\s*300/, inverted: true, threat: "MEDIUM", msg: "Missing session idle timeout eviction" },
+          ],
+          baseExploitRate: 60,
+          hint: "Return true if `currentSize >= maxCapacity || (currentSize > maxCapacity / 2 && idleSeconds > 300)`.",
+          executor: function () {
+            return function (currentSize, maxCapacity, idleSeconds) {
+              if (currentSize >= maxCapacity) return true;
+              if (currentSize > maxCapacity / 2 && idleSeconds > 300) return true;
+              return false;
+            };
+          },
+        },
+      ],
+    },
   };
 
   global.ResyncScenarios = SCENARIOS;

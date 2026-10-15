@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js Runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Security Vulnerability Audit
+        run: npm audit --audit-level=high
+
+      - name: Execute Security & Entitlement Regression Tests
+        run: npm test
+        env:
+          RAZORPAY_KEY_ID: rzp_test_ci_mock_id
+          RAZORPAY_KEY_SECRET: ci_mock_secret_key_1234567890abcdef
+          RAZORPAY_WEBHOOK_SECRET: ci_mock_webhook_secret_key_1234
+          SUPABASE_URL: https://uelikouhbyiflbohnyrv.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ci_mock_service_role_key_value
+          PORT: 3099
+          NODE_ENV: test
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@v4
+
+      - name: Secret Scan & Leak Prevention
+        run: |
+          echo "Scanning codebase for unredacted API keys..."
+          ! grep -rn "rzp_live_" src/ main.js preload.js || (echo "FATAL: Live Razorpay key detected in source code!" && exit 1)
+          ! grep -rn "rzp_test_T" src/ main.js preload.js || (echo "FATAL: Unsanitized test key detected in source code!" && exit 1)
+          echo "No hardcoded credentials found in source files."

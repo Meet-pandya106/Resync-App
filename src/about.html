@@ -2,8 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://cdn.jsdelivr.net;
+    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+    font-src 'self' https://fonts.gstatic.com data:;
+    connect-src 'self' http://localhost:* https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
+    frame-src https://api.razorpay.com https://checkout.razorpay.com;
+    img-src 'self' data: https:;
+    media-src 'self';
+    object-src 'none';
+    base-uri 'self';
+  ">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>About - Re-Sync</title>
+  <script src="js/notify.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -234,7 +247,7 @@
       <a href="community.html">Community</a>
       <a href="docs.html">Docs</a>
       <a href="about.html" class="active">About</a>
-      <a href="upgrade.html" class="upgrade">Upgrade ★</a>
+      <a href="payment.html" class="upgrade">Upgrade ★</a>
     </nav>
     <a href="profile.html" class="operator">
       <img src="assets/images/default-avatar.svg" alt="Avatar" id="aboutAvatar" />

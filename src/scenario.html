@@ -2,8 +2,21 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="
+      default-src 'self';
+      script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://cdn.jsdelivr.net;
+      style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+      font-src 'self' https://fonts.gstatic.com data:;
+      connect-src 'self' http://localhost:* https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
+      frame-src https://api.razorpay.com https://checkout.razorpay.com;
+      img-src 'self' data: https:;
+      media-src 'self';
+      object-src 'none';
+      base-uri 'self';
+    ">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Re-Sync // WORKSPACE &amp; NETWORK MATRIX</title>
+    <script src="js/notify.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -573,19 +586,37 @@
         border-color: rgba(255, 46, 108, 0.4);
       }
 
-      /* Task briefing */
+      /* Task briefing (Collapsible) */
       .prompt-block {
-        padding: 14px 20px;
+        padding: 12px 20px;
         border-bottom: 1px solid var(--line);
         flex-shrink: 0;
         max-height: 140px;
         overflow-y: auto;
         background: rgba(0, 0, 0, 0.2);
+        transition: max-height 0.25s ease, padding 0.25s ease;
+      }
+      .prompt-block.collapsed {
+        max-height: 38px;
+        padding: 8px 20px;
+        overflow: hidden;
+      }
+      .prompt-block.collapsed p {
+        display: none;
+      }
+      .prompt-header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 4px;
+      }
+      .prompt-block.collapsed .prompt-header-row {
+        margin-bottom: 0;
       }
       .prompt-block p {
         color: #d8cf9e;
-        font-size: 0.88rem;
-        line-height: 1.55;
+        font-size: 0.86rem;
+        line-height: 1.5;
       }
       .task-label {
         font-family: "Share Tech Mono", monospace;
@@ -593,12 +624,28 @@
         letter-spacing: 0.1em;
         text-transform: uppercase;
         color: var(--yellow-dim);
-        margin-bottom: 4px;
+      }
+      .dock-mini-btn {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.65rem;
+        letter-spacing: 0.06em;
+        color: var(--yellow-dim);
+        border: 1px solid var(--line);
+        background: rgba(18, 18, 16, 0.7);
+        padding: 2px 7px;
+        cursor: pointer;
+        border-radius: 2px;
+        transition: all 0.2s ease;
+      }
+      .dock-mini-btn:hover {
+        color: var(--yellow);
+        border-color: var(--yellow-dim);
+        background: rgba(244, 217, 0, 0.08);
       }
 
-      /* Real-Time Security & Exploit Rate HUD */
+      /* Real-Time Security & Exploit Rate HUD (Compact) */
       .security-hud {
-        padding: 10px 20px;
+        padding: 8px 20px;
         border-bottom: 1px solid var(--line);
         background: #0f1115;
         flex-shrink: 0;
@@ -607,7 +654,12 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 6px;
+        margin-bottom: 5px;
+      }
+      .hud-header-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
       }
       .hud-title {
         font-family: "Share Tech Mono", monospace;
@@ -618,18 +670,18 @@
       }
       .exploit-rate-badge {
         font-family: "Orbitron", sans-serif;
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         font-weight: bold;
         transition: color 0.3s ease;
       }
       .exploit-bar-track {
         width: 100%;
-        height: 6px;
+        height: 5px;
         background: #1a202c;
         border-radius: 2px;
         overflow: hidden;
         position: relative;
-        margin-bottom: 6px;
+        margin-bottom: 5px;
       }
       .exploit-bar-fill {
         height: 100%;
@@ -640,14 +692,18 @@
       .threat-list {
         display: flex;
         flex-direction: column;
-        gap: 4px;
-        max-height: 75px;
+        gap: 3px;
+        max-height: 68px;
         overflow-y: auto;
+        transition: max-height 0.25s ease;
+      }
+      .threat-list.collapsed {
+        display: none;
       }
       .threat-item {
         font-family: "Share Tech Mono", monospace;
-        font-size: 0.72rem;
-        padding: 3px 6px;
+        font-size: 0.7rem;
+        padding: 2px 6px;
         border-radius: 2px;
         background: rgba(255, 46, 108, 0.1);
         border-left: 3px solid var(--magenta);
@@ -736,53 +792,446 @@
       .tok-num { color: var(--magenta); }
       .tok-fn { color: var(--yellow); }
 
-      /* Test Suite Console Output */
-      .console-out {
+      /* ===== DIAGNOSTICS DOCK (Dual-Column / Tabbed) ===== */
+      .diagnostics-dock {
+        height: 290px;
+        flex: 0 0 290px;
+        display: flex;
+        flex-direction: column;
         border-top: 1px solid var(--line);
-        padding: 12px 20px;
-        font-family: "Share Tech Mono", monospace;
-        font-size: 0.78rem;
-        max-height: 160px;
-        overflow-y: auto;
+        background: #0b0d11;
+        position: relative;
+        z-index: 5;
+        transition: height 0.25s ease;
+      }
+      .diagnostics-dock.collapsed {
+        height: 38px;
+        flex: 0 0 38px;
+        overflow: hidden;
+      }
+      .dock-toolbar {
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 14px;
+        background: #101318;
+        border-bottom: 1px solid var(--line);
         flex-shrink: 0;
-        background: #090c10;
+      }
+      .dock-tabs {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .dock-tab {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--yellow-dim);
+        background: transparent;
+        border: 1px solid transparent;
+        padding: 4px 10px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 2px;
+        transition: all 0.2s ease;
+      }
+      .dock-tab:hover {
+        color: var(--yellow-soft);
+        background: rgba(244, 217, 0, 0.05);
+      }
+      .dock-tab.active {
+        color: var(--yellow);
+        background: rgba(244, 217, 0, 0.12);
+        border-color: rgba(244, 217, 0, 0.35);
+        box-shadow: 0 0 10px rgba(244, 217, 0, 0.15);
+      }
+      .dock-tab .tab-icon { font-size: 0.78rem; }
+      .dock-tab .tab-icon.cyan { color: var(--cyan); }
+      .dock-tab .tab-count {
+        font-size: 0.66rem;
+        padding: 1px 5px;
+        border-radius: 10px;
+        background: rgba(255, 46, 108, 0.2);
+        color: var(--magenta);
+        border: 1px solid rgba(255, 46, 108, 0.4);
+      }
+      .dock-tab .tab-count.all-pass {
+        background: rgba(139, 255, 154, 0.15);
+        color: var(--green);
+        border-color: rgba(139, 255, 154, 0.35);
+      }
+      .dock-tab .tab-status-dot {
+        width: 6px; height: 6px;
+        border-radius: 50%;
+        background: var(--cyan);
+        box-shadow: 0 0 6px var(--cyan);
         display: none;
       }
-      .console-out.show { display: block; }
-      .test-case-row {
-        padding: 5px 8px;
-        margin-bottom: 4px;
+      .dock-tab .tab-status-dot.active { display: inline-block; }
+      .dock-meta {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 0.7rem;
+        color: var(--yellow-dim);
+      }
+      .dock-status-summary {
+        letter-spacing: 0.06em;
+      }
+      .dock-toggle-btn {
+        background: transparent;
         border: 1px solid var(--line);
-        background: rgba(20, 20, 18, 0.6);
+        color: var(--yellow-dim);
+        font-size: 0.75rem;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
         border-radius: 2px;
+        transition: all 0.2s ease;
+      }
+      .dock-toggle-btn:hover {
+        color: var(--yellow);
+        border-color: var(--yellow);
+      }
+
+      .dock-surface {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 43% 57%;
+        overflow: hidden;
+      }
+      .dock-surface.view-tests {
+        grid-template-columns: 100% 0;
+      }
+      .dock-surface.view-tests .ai-panel { display: none !important; }
+      .dock-surface.view-ai {
+        grid-template-columns: 0 100%;
+      }
+      .dock-surface.view-ai .val-panel { display: none !important; }
+
+      .dock-column {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        min-width: 0;
+      }
+      .dock-column.ai-panel {
+        border-left: 1px solid var(--line);
+        background: #090c10;
+      }
+      .dock-col-header {
+        height: 32px;
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(18, 22, 28, 0.7);
+        border-bottom: 1px solid var(--line);
+        flex-shrink: 0;
+      }
+      .dock-col-title {
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        color: var(--yellow-soft);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .dock-col-title .col-icon.cyan { color: var(--cyan); }
+      .val-summary-badge {
+        font-size: 0.68rem;
+        padding: 2px 7px;
+        border: 1px solid var(--line);
+        background: rgba(0, 0, 0, 0.3);
+        color: var(--yellow-dim);
+      }
+      .val-summary-badge.ok {
+        color: var(--green);
+        border-color: rgba(139, 255, 154, 0.3);
+        background: rgba(139, 255, 154, 0.08);
+      }
+      .val-summary-badge.fail {
+        color: var(--magenta);
+        border-color: rgba(255, 46, 108, 0.3);
+        background: rgba(255, 46, 108, 0.08);
+      }
+      .ai-status-pill {
+        font-size: 0.65rem;
+        padding: 2px 7px;
+        color: var(--cyan);
+        border: 1px solid rgba(40, 240, 216, 0.25);
+        background: rgba(40, 240, 216, 0.08);
+      }
+      .dock-col-scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 10px 14px;
+      }
+      .empty-dock-state, .empty-ai-state {
+        padding: 28px 16px;
+        text-align: center;
+        color: #64748b;
+        font-size: 0.78rem;
+        line-height: 1.6;
+      }
+      .empty-ai-state {
+        color: #94a3b8;
+      }
+      .ai-empty-symbol {
+        display: block;
+        font-size: 1.5rem;
+        color: var(--cyan);
+        margin-bottom: 8px;
+        opacity: 0.5;
+      }
+
+      /* Compact Test Case Cards */
+      .test-case-row {
+        margin-bottom: 6px;
+        border: 1px solid rgba(244, 217, 0, 0.12);
+        background: rgba(15, 18, 23, 0.7);
+        border-radius: 2px;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.74rem;
+        transition: all 0.2s ease;
       }
       .test-case-row.pass { border-left: 3px solid var(--green); }
       .test-case-row.fail { border-left: 3px solid var(--magenta); }
       .test-case-header {
         display: flex;
+        align-items: center;
         justify-content: space-between;
-        font-weight: bold;
-        margin-bottom: 2px;
+        padding: 6px 10px;
+        cursor: pointer;
+        user-select: none;
       }
-      .test-case-header .pass-text { color: var(--green); }
-      .test-case-header .fail-text { color: var(--magenta); }
-      .test-case-detail { color: #8a7d10; font-size: 0.72rem; }
+      .test-case-header:hover {
+        background: rgba(244, 217, 0, 0.03);
+      }
+      .test-case-header-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        flex: 1;
+        min-width: 0;
+      }
+      .test-status-pill {
+        font-size: 0.66rem;
+        font-weight: bold;
+        padding: 2px 6px;
+        border-radius: 2px;
+        flex-shrink: 0;
+      }
+      .test-status-pill.pass {
+        color: var(--green);
+        background: rgba(139, 255, 154, 0.12);
+      }
+      .test-status-pill.fail {
+        color: var(--magenta);
+        background: rgba(255, 46, 108, 0.12);
+      }
+      .test-name-text {
+        color: #e2e8f0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .test-case-header-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .test-duration-text {
+        color: #64748b;
+        font-size: 0.68rem;
+      }
+      .test-detail-toggle {
+        font-size: 0.68rem;
+        color: var(--yellow-dim);
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        padding: 2px 4px;
+      }
+      .test-detail-toggle:hover {
+        color: var(--yellow);
+      }
+      .test-detail-drawer {
+        display: none;
+        padding: 8px 10px;
+        border-top: 1px dashed rgba(244, 217, 0, 0.1);
+        background: rgba(8, 10, 14, 0.85);
+      }
+      .test-detail-drawer.open {
+        display: block;
+      }
+      .test-drawer-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 6px;
+        font-size: 0.72rem;
+      }
+      .test-drawer-item {
+        background: rgba(0, 0, 0, 0.4);
+        padding: 4px 8px;
+        border-radius: 2px;
+        border-left: 2px solid var(--yellow-dim);
+        word-break: break-all;
+        max-height: 80px;
+        overflow-y: auto;
+      }
+      .test-drawer-item.expected { border-left-color: var(--cyan); }
+      .test-drawer-item.actual { border-left-color: var(--magenta); }
+      .test-drawer-item.error { border-left-color: var(--magenta); color: #ffa1b8; }
+      .test-drawer-label {
+        color: var(--yellow-dim);
+        font-weight: bold;
+        margin-right: 6px;
+      }
 
+      /* Structured AI Advisor Cards */
+      .ai-diag-card {
+        margin-bottom: 8px;
+        padding: 10px 12px;
+        border-radius: 2px;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.74rem;
+        line-height: 1.5;
+      }
+      .ai-card-summary {
+        background: rgba(40, 240, 216, 0.06);
+        border: 1px solid rgba(40, 240, 216, 0.35);
+        border-left: 3px solid var(--cyan);
+      }
+      .ai-card-summary .ai-section-title {
+        color: var(--cyan);
+        font-weight: bold;
+        letter-spacing: 0.08em;
+        margin-bottom: 4px;
+      }
+      .ai-card-summary p { color: #f1f5f9; }
+
+      .ai-card-diagnosis {
+        background: rgba(18, 22, 28, 0.6);
+        border: 1px solid var(--line);
+        border-left: 3px solid var(--yellow);
+      }
+      .ai-card-diagnosis .ai-section-title {
+        color: var(--yellow);
+        font-weight: bold;
+        letter-spacing: 0.08em;
+        margin-bottom: 4px;
+      }
+      .ai-card-diagnosis p { color: #cbd5e1; }
+
+      .ai-card-threat {
+        background: rgba(255, 46, 108, 0.07);
+        border: 1px solid rgba(255, 46, 108, 0.3);
+        border-left: 3px solid var(--magenta);
+      }
+      .ai-card-threat .ai-section-title {
+        color: var(--magenta);
+        font-weight: bold;
+        letter-spacing: 0.08em;
+        margin-bottom: 4px;
+      }
+      .ai-card-threat p { color: #ffa1b8; }
+
+      .ai-card-hints {
+        background: rgba(15, 23, 42, 0.7);
+        border: 1px solid rgba(40, 240, 216, 0.2);
+      }
+      .ai-card-hints .ai-section-title {
+        color: var(--cyan);
+        font-weight: bold;
+        letter-spacing: 0.08em;
+        margin-bottom: 6px;
+      }
+      .ai-hints-list {
+        list-style: none;
+        padding-left: 0;
+      }
+      .ai-hints-list li {
+        color: var(--yellow-soft);
+        margin-bottom: 6px;
+        padding-left: 18px;
+        position: relative;
+        line-height: 1.4;
+      }
+      .ai-hints-list li::before {
+        content: "💡";
+        position: absolute;
+        left: 0;
+        top: 0;
+        font-size: 0.75rem;
+      }
+      .ai-stale-banner {
+        padding: 5px 10px;
+        margin-bottom: 8px;
+        background: rgba(255, 140, 0, 0.12);
+        border: 1px solid var(--orange);
+        color: var(--orange);
+        font-size: 0.68rem;
+        letter-spacing: 0.06em;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .ai-loading-box {
+        padding: 30px 16px;
+        text-align: center;
+        color: var(--cyan);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.76rem;
+        letter-spacing: 0.08em;
+      }
+      .ai-pulse-radar {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 2px solid var(--cyan);
+        border-top-color: transparent;
+        animation: spinRadar 0.9s linear infinite;
+        vertical-align: middle;
+        margin-right: 8px;
+      }
+      @keyframes spinRadar {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+
+      /* Fixed Action Footer */
       .editor-footer {
-        padding: 12px 20px;
+        padding: 10px 20px;
         border-top: 1px solid var(--line);
         display: flex;
         align-items: center;
         gap: 12px;
         flex-shrink: 0;
+        height: 56px;
         background: var(--black-2);
+        position: relative;
+        z-index: 10;
       }
       .run-btn {
         font-family: "Orbitron", sans-serif;
         font-size: 0.78rem;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        padding: 12px 20px;
+        padding: 10px 18px;
         cursor: pointer;
         border: 1px solid var(--yellow);
         background: var(--yellow);
@@ -791,7 +1240,7 @@
       }
       .run-btn:hover {
         transform: translate(-2px, -2px);
-        box-shadow: 5px 5px 0 var(--magenta);
+        box-shadow: 4px 4px 0 var(--magenta);
       }
       .run-btn:disabled {
         opacity: 0.5;
@@ -801,12 +1250,12 @@
       }
       .reset-btn {
         font-family: "Share Tech Mono", monospace;
-        font-size: 0.76rem;
+        font-size: 0.74rem;
         letter-spacing: 0.06em;
         text-transform: uppercase;
         color: var(--yellow-dim);
         border: 1px solid var(--line);
-        padding: 11px 16px;
+        padding: 9px 15px;
         cursor: pointer;
         background: transparent;
         transition: all 0.2s ease;
@@ -818,13 +1267,35 @@
       .result-tag {
         margin-left: auto;
         font-family: "Share Tech Mono", monospace;
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         display: flex;
         align-items: center;
         gap: 8px;
       }
       .result-tag.ok { color: var(--green); }
       .result-tag.error { color: var(--magenta); animation: denyShake 0.4s ease; }
+
+      .ai-assist-btn {
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.74rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 9px 15px;
+        cursor: pointer;
+        border: 1px solid var(--cyan);
+        background: rgba(40, 240, 216, 0.12);
+        color: var(--cyan);
+        transition: all 0.2s ease;
+      }
+      .ai-assist-btn:hover {
+        background: var(--cyan);
+        color: var(--black);
+        box-shadow: 0 0 15px rgba(40, 240, 216, 0.4);
+      }
+      .ai-assist-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
 
       /* Toast */
       .toast {
@@ -1007,16 +1478,22 @@
             <button class="editor-close" id="editorClose" title="Close Editor">✕</button>
           </div>
 
-          <div class="prompt-block">
-            <div class="task-label mono">Task Briefing &amp; Behavior Objective</div>
+          <div class="prompt-block" id="promptBlock">
+            <div class="prompt-header-row">
+              <div class="task-label mono">Task Briefing &amp; Behavior Objective</div>
+              <button class="dock-mini-btn mono" id="promptToggleBtn" title="Toggle Briefing Height">[−] COLLAPSE</button>
+            </div>
             <p id="editorPrompt">—</p>
           </div>
 
           <!-- REAL-TIME SECURITY & EXPLOIT RATE HUD -->
-          <div class="security-hud">
+          <div class="security-hud" id="securityHud">
             <div class="hud-header">
-              <div class="hud-title">Vulnerability Scanner</div>
-              <div class="exploit-rate-badge" id="exploitRateBadge">EXPLOIT RISK: 0%</div>
+              <div class="hud-title mono">Vulnerability Scanner</div>
+              <div class="hud-header-right">
+                <div class="exploit-rate-badge" id="exploitRateBadge">EXPLOIT RISK: 0%</div>
+                <button class="dock-mini-btn mono" id="hudToggleBtn" title="Toggle Scanner Findings">[▾] HIDE</button>
+              </div>
             </div>
             <div class="exploit-bar-track">
               <div class="exploit-bar-fill" id="exploitBarFill"></div>
@@ -1041,11 +1518,66 @@
             </div>
           </div>
 
-          <!-- TEST RUNNER CONSOLE -->
-          <div class="console-out" id="consoleOut"></div>
+          <!-- DIAGNOSTICS DOCK: Validation Suite + AI Security Advisor -->
+          <div class="diagnostics-dock" id="diagnosticsDock">
+            <div class="dock-toolbar">
+              <div class="dock-tabs" id="dockTabs">
+                <button class="dock-tab active" id="tabSplit" data-view="split" title="Side-by-Side Dual Column View">
+                  <span class="tab-icon">◫</span> SPLIT VIEW
+                </button>
+                <button class="dock-tab" id="tabTests" data-view="tests" title="Validation Test Results Only">
+                  <span class="tab-icon">✓</span> TEST RESULTS <span class="tab-count mono" id="tabTestCount">0</span>
+                </button>
+                <button class="dock-tab" id="tabAi" data-view="ai" title="AI Security &amp; Socratic Diagnostic Advisor">
+                  <span class="tab-icon cyan">✦</span> AI ADVISOR <span class="tab-status-dot" id="tabAiDot"></span>
+                </button>
+              </div>
+              <div class="dock-meta mono">
+                <span class="dock-status-summary" id="dockStatusSummary">STANDBY</span>
+                <button class="dock-toggle-btn" id="dockCollapseBtn" title="Collapse / Expand Diagnostics Dock">▾</button>
+              </div>
+            </div>
+
+            <div class="dock-surface" id="dockSurface">
+              <!-- COLUMN 1: VALIDATION RESULTS (42-45%) -->
+              <div class="dock-column val-panel" id="valPanel">
+                <div class="dock-col-header">
+                  <div class="dock-col-title mono">
+                    <span class="col-icon">⚙</span> VALIDATION RESULTS
+                  </div>
+                  <div class="val-summary-badge mono" id="valSummaryBadge">NOT RUN</div>
+                </div>
+                <div class="dock-col-scroll" id="valList">
+                  <div class="empty-dock-state mono" id="valEmptyState">
+                    <span class="empty-icon">▶</span> Click <strong>RUN &amp; VALIDATE</strong> to execute behavioral assertions against this node.
+                  </div>
+                </div>
+              </div>
+
+              <!-- COLUMN 2: AI SECURITY & CODE ADVISOR (55-58%) -->
+              <div class="dock-column ai-panel" id="aiDiagPanel">
+                <div class="dock-col-header">
+                  <div class="dock-col-title mono">
+                    <span class="col-icon cyan">✦</span> AI SECURITY &amp; CODE ADVISOR
+                  </div>
+                  <div class="ai-status-pill mono" id="aiStatusPill">ZERO-COST SOCRATIC</div>
+                </div>
+                <div class="dock-col-scroll" id="aiDiagBody">
+                  <div class="empty-ai-state mono" id="aiEmptyState">
+                    <span class="ai-empty-symbol">✦</span>
+                    <p>No diagnostic requested yet. Run validation to identify failed invariants, then click <strong>✦ AI DIAGNOSTIC</strong> for Socratic guidance &amp; threat analysis.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hidden legacy anchor for backward compatibility if queried -->
+          <div id="consoleOut" style="display: none;"></div>
 
           <div class="editor-footer">
             <button class="run-btn" id="runBtn">Run &amp; Validate</button>
+            <button class="ai-assist-btn" id="aiAssistBtn" style="display: none;" title="Request AI Diagnostic Analysis">✦ AI DIAGNOSTIC</button>
             <button class="reset-btn" id="resetBtn">Reset</button>
             <div class="result-tag" id="resultTag"></div>
           </div>
@@ -1089,6 +1621,7 @@
     </div>
 
     <script src="js/supabase-auth.js"></script>
+    <script src="js/api-client.js"></script>
     <script src="js/scenario-data.js"></script>
     <script src="js/scenario.js"></script>
   </body>

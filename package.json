@@ -3,19 +3,35 @@
   "version": "1.0.0",
   "description": "Re-Sync — interactive real-time coding simulation desktop app",
   "main": "main.js",
-  "author": "Pandya",
-  "license": "UNLICENSED",
+  "author": "Meet Pandya",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder"
+    "server": "node src/server.js",
+    "dist": "cross-env NODE_ENV=production electron-builder",
+    "test": "jest",
+    "test:security": "jest test/security.test.js",
+    "test:evaluator": "jest test/evaluator.test.js",
+    "test:runner": "jest test/runner.test.js",
+    "test:ai": "jest test/ai-advisor.test.js",
+    "test:api": "jest test/api-evaluate.test.js",
+    "verify:docs": "node scripts/verify-architecture-consistency.js"
   },
   "devDependencies": {
+    "cross-env": "^10.1.0",
     "electron": "^31.0.0",
-    "electron-builder": "^24.13.3"
+    "electron-builder": "^26.15.3",
+    "jest": "^30.5.2",
+    "supertest": "^7.3.1"
   },
   "build": {
     "appId": "com.resync.app",
     "productName": "Re-Sync",
+    "copyright": "Copyright © 2026 Meet Pandya",
     "directories": {
       "output": "release"
     },
@@ -26,8 +42,20 @@
       "build/**/*"
     ],
     "win": {
-      "target": "nsis",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
       "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Re-Sync"
     },
     "mac": {
       "target": "dmg",
@@ -39,6 +67,7 @@
     }
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.117.3",
     "discord-rpc": "^4.0.1",
     "dotenv": "^18.0.3",
     "express": "^5.2.1",
