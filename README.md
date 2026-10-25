@@ -1,23 +1,63 @@
 # Re-Sync: Interactive Real-Time Cyber-Sync Systems Simulation Platform
 
-[![Academic Capstone](https://img.shields.io/badge/Project-RK_University_BCA_Capstone-blue.svg)](#academic-disclaimer)
-[![Test Suite Baseline](https://img.shields.io/badge/Tests-545%20Passing%20%7C%2028%20Suites-brightgreen.svg)](#test-commands)
+[![Academic Capstone](https://img.shields.io/badge/Project-RK_University_BCA_Capstone-blue.svg)](#12-academic-disclaimer--attribution)
+[![Release Version](https://img.shields.io/badge/Release-v1.0.0-success.svg)](https://github.com/Meet-pandya106/Resync-App/releases/latest)
+[![Windows Installer](https://img.shields.io/badge/Windows-x64_.exe-0078D6.svg?logo=windows)](https://github.com/Meet-pandya106/Resync-App/releases/latest)
+[![Test Suite Baseline](https://img.shields.io/badge/Tests-545%20Passing%20%7C%2028%20Suites-brightgreen.svg)](#8-test-commands--verification-matrix)
 [![Security Rating](https://img.shields.io/badge/Security_Posture-7.9%20%2F%2010.0%20(Provisional)-orange.svg)](docs/reports/RE_SYNC_FORENSIC_SECURITY_ASSESSMENT_AND_RATING.md)
 [![Operational Resilience](https://img.shields.io/badge/Reliability-8.8%20%2F%2010.0-blue.svg)](docs/reports/RE_SYNC_FORENSIC_SECURITY_ASSESSMENT_AND_RATING.md)
 [![License](https://img.shields.io/badge/License-MIT-lightgrey.svg)](LICENSE)
 
-Re-Sync is an educational desktop systems-simulation platform designed to give computer science students and engineers hands-on practice inspecting, debugging, refactoring, and verifying distributed systems, cryptographic flows, and concurrent algorithms across multiple programming languages.
+**Re-Sync** is an educational desktop systems-simulation platform designed to give computer science students, researchers, and software engineers hands-on practice inspecting, debugging, refactoring, and benchmarking distributed systems, cryptographic protocol implementations, and concurrent algorithms across five primary programming languages (**Python**, **JavaScript/Node.js**, **Java**, **C**, and **C++**).
 
-Built as a Bachelor of Computer Applications (BCA) final-year capstone project at RK University, Re-Sync combines an **Electron** desktop shell with a local **Node.js/Express** microservice daemon, an ephemeral child-process execution sandbox, a **Supabase** backend (GoTrue Auth and PostgreSQL persistence), and a **Razorpay** billing integration.
+Developed as a Bachelor of Computer Applications (BCA) capstone project at **RK University**, Re-Sync merges an **Electron** desktop shell with a local **Node.js/Express** microservice daemon, an ephemeral child-process execution sandbox, a **Supabase** backend (GoTrue Auth and PostgreSQL persistence with RLS), a **Razorpay** billing state machine, a zero-dependency **Native TLS SMTP** transactional email engine, and an **Architect AI Socratic Mentor** backed by strict pre-provider anti-leak controls.
 
 ---
 
-## 1. Problem Statement & Project Objectives
+## Quick Navigation
 
-### 1.1 Problem Statement
+* [1. Download & Installation](#1-download--installation-windows-x64)
+* [2. Problem Statement & Objectives](#2-problem-statement--project-objectives)
+* [3. Core Platform Capabilities](#3-core-platform-capabilities)
+* [4. High-Level Architecture](#4-high-level-architecture)
+* [5. Technology Stack & Versions](#5-technology-stack--verified-versions)
+* [6. Local Development Setup](#6-getting-started--local-development)
+* [7. Environment Configuration Reference](#7-environment-configuration-reference)
+* [8. Test Commands & Verification Matrix](#8-test-commands--verification-matrix)
+* [9. Build & Packaging Guide](#9-build-and-packaging-commands)
+* [10. Transactional Email System](#10-transactional-email-notification-system)
+* [11. Security Governance & Open Findings](#11-security-governance--open-findings-ledger)
+* [12. Academic Disclaimer & Attribution](#12-academic-disclaimer--attribution)
+* [13. Complete Documentation Index](#13-comprehensive-documentation-index)
+* [14. License](#14-license)
+
+---
+
+## 1. Download & Installation (Windows x64)
+
+### 1.1 Direct Windows Installer Download
+You can download the production desktop installer directly from the official GitHub Release:
+
+👉 **[Download Re-Sync Setup 1.0.0.exe](https://github.com/Meet-pandya106/Resync-App/releases/latest)** *(Size: ~81.7 MB)*
+
+| Release Asset | Operating System | Architecture | Type | Verification |
+| :--- | :--- | :--- | :--- | :--- |
+| **`Re-Sync Setup 1.0.0.exe`** | Windows 10 / 11 | x64 (64-bit) | NSIS Installer | SHA-256 Verified |
+
+### 1.2 Installation Instructions
+1. Download **`Re-Sync Setup 1.0.0.exe`** from the link above.
+2. Double-click the downloaded executable to launch the installation wizard.
+3. *Windows SmartScreen Note:* Because this is an educational academic release signed without an enterprise commercial certificate, Windows SmartScreen may show an informational prompt. Click **"More info"** and then select **"Run anyway"**.
+4. Follow the setup prompts. Re-Sync will install to your local applications directory and create a desktop shortcut for one-click launching.
+
+---
+
+## 2. Problem Statement & Project Objectives
+
+### 2.1 Problem Statement
 Modern computer science curricula frequently emphasize theoretical systems concepts (concurrency, distributed consensus, memory safety, cryptographic protocol verification) without providing low-latency, zero-cloud-cost simulation environments where students can safely execute and debug faulty systems code on their own machines. Existing online competitive platforms typically execute code on remote cloud servers, introducing network latency, cloud infrastructure costs, and black-box test evaluation.
 
-### 1.2 Objectives
+### 2.2 Objectives
 - **Zero-Cloud Local Code Execution:** Execute and grade multi-file codebases locally using ephemeral child processes and calibrated test harnesses.
 - **Tri-Modal Evaluation Architecture:** Evaluate user submissions across five quantitative criteria: Functionality (60%), Performance/Timing (15%), Memory Efficiency (10%), Code Quality/Lint (10%), and Structural Complexity (5%).
 - **Multi-Language Support:** Support challenges written in Python, JavaScript/Node.js, Java, C (C17), and C++ (C++17).
@@ -26,17 +66,18 @@ Modern computer science curricula frequently emphasize theoretical systems conce
 
 ---
 
-## 2. Core Features
+## 3. Core Platform Capabilities
 
-- **24 Canonical Coding Challenges:** Distributed across four difficulty tiers (Beginner, Intermediate, Advanced, and Expert) covering concurrency, algorithms, systems engineering, and network protocol emulation.
-- **Ephemeral Sandbox Runner:** Isolated temporary directories (`os.tmpdir()/resync-sandbox/run-*`) with automated environment variable scrubbing, 64KB code size limits, path traversal rejection, and 5000ms process-tree termination.
+- **24 Canonical Coding Challenges:** Distributed across four difficulty tiers (Beginner, Intermediate, Advanced, and Expert) covering concurrency, algorithms, systems engineering, and network protocol emulation across 5 languages.
+- **Ephemeral Sandbox Runner:** Isolated temporary directories (`os.tmpdir()/resync-sandbox/run-*`) with automated environment variable scrubbing, 64KB code size limits, path traversal rejection, and 5000ms process-tree termination (`taskkill /F /T` on Windows).
 - **Administrative Telemetry Dashboard:** Administrative endpoints (`/api/admin/*`) providing system metrics, memory gauges, real-time error frequency counters, and user status reports behind Authenticator Assurance Level 2 (AAL2) multi-factor authentication.
-- **Server-Authoritative Billing Flow:** Razorpay integration enforcing fixed catalog pricing (`₹999` Specialist Monthly plan), timing-safe HMAC-SHA256 webhook signature validation, and idempotent database ledgers.
+- **Server-Authoritative Billing Flow:** Razorpay integration enforcing fixed catalog pricing (`₹999` Specialist Monthly plan, `₹4999` Lifetime Operator plan), timing-safe HMAC-SHA256 webhook signature validation (`crypto.timingSafeEqual`), and idempotent database ledgers.
+- **Zero-Dependency Native TLS SMTP Client:** Built-in email notification engine utilizing Node.js native `tls` socket module (Port 465) for direct Gmail App Password delivery, eliminating external npm dependencies and delivering real payment receipts worldwide.
 - **Clean ASAR Client Distribution:** Release packaging pipeline verifying that server daemons, evaluation rubrics, administrative routes, and environment secrets are excluded from client ASAR bundles.
 
 ---
 
-## 3. High-Level Architecture
+## 4. High-Level Architecture
 
 ```mermaid
 flowchart TD
@@ -52,12 +93,14 @@ flowchart TD
         Evaluator["Evaluation Engine (src/evaluator/)\n100-Point Calibrated Rubric"]
         Sandbox["Local Sandbox Runner (src/runner/)\nEnv Scrubbing, Ephemeral Workspace, Process Caps"]
         AIService["Architect AI Advisor (src/services/ai-advisor.js)\nDeterministic Socratic Pre-Provider Filters"]
+        EmailService["Transactional Email Service (src/services/email-service.js)\nNative TLS Socket Client (Zero npm Dependencies)"]
     end
 
     subgraph ExternalCloud["External Upstream Cloud Infrastructure"]
         Supabase["Supabase Cloud Platform\nGoTrue Auth (JWT) & PostgreSQL (RLS)"]
         Razorpay["Razorpay Payment Gateway\nOrders API & Webhook Dispatch"]
-        OpenRouter["OpenRouter LLM Gateway\nAI Mentorship Backend"]
+        OpenRouter["OpenRouter LLM Gateway\nSocratic AI Mentorship Backend"]
+        SMTPHost["Gmail SMTP Server (smtp.gmail.com:465)\nSecure TLS Transactional Receipts"]
     end
 
     UI -->|DOM Events & IPC| Preload
@@ -67,165 +110,207 @@ flowchart TD
     Server --> Evaluator
     Evaluator --> Sandbox
     Server --> AIService
+    Server --> EmailService
     Server -->|JWT Verification & Queries| Supabase
     Server -->|Order Creation & Reconciliation| Razorpay
     AIService -->|Socratic Queries| OpenRouter
+    EmailService -->|Direct TLS SMTP (Port 465)| SMTPHost
+    EmailService -->|Audit Outbox Ledger| Supabase
 ```
 
 ---
 
-## 4. Technology Stack & Verified Versions
+## 5. Technology Stack & Verified Versions
 
 | Component | Technology | Version | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Desktop Shell** | Electron | `31.7.7` | Native multi-platform window shell and lifecycle manager |
-| **Backend Runtime** | Node.js | `v24.x` (LTS baseline `v20+`) | Microservice execution runtime |
+| **Desktop Shell** | Electron | `31.7.7` | Native desktop window shell and lifecycle manager |
+| **Backend Runtime** | Node.js | `v24.x` (LTS `v20+`) | Local microservice execution runtime |
 | **Web Framework** | Express.js | `^4.19.2` | Local HTTP API daemon and routing gateway |
 | **Auth & Database** | Supabase JS | `^2.45.4` | Client for GoTrue Auth and remote PostgreSQL persistence |
 | **Database Engine** | PostgreSQL | `15.x` (Supabase) | Relational database with Row Level Security (RLS) |
 | **Payments** | Razorpay SDK | `^2.9.4` | Subscription order creation and HMAC verification |
-| **Packaging** | electron-builder | `^26.15.3` | Native desktop installer and ASAR bundler |
+| **Email Delivery** | Node.js Native TLS | Built-in | Zero-dependency SMTPS client over port 465 |
+| **Packaging** | electron-builder | `^26.15.3` | Native desktop installer (NSIS) and ASAR bundler |
 | **Testing** | Jest | `^30.5.2` | Automated unit, integration, and security test runner |
 | **API Testing** | Supertest | `^7.3.1` | HTTP integration test harness |
 
 ---
 
-## 5. Getting Started
+## 6. Getting Started & Local Development
 
-### 5.1 Prerequisites
+### 6.1 Prerequisites
 - **Operating System:** Windows 10/11, macOS 12+, or Ubuntu 22.04 LTS.
 - **Node.js:** Node.js `v20.x` or later (tested on Node.js `v24.x`).
-- **Package Manager:** `npm` (included with Node.js).
-- **Compilers / Interpreters (for full local challenge execution):**
+- **Package Manager:** `npm` (bundled with Node.js).
+- **Compilers / Interpreters (for running sandbox challenges locally):**
   - Python `3.10+` (`python`)
   - Node.js (`node`)
   - OpenJDK `17+` (`javac`, `java`)
   - GCC / Clang with C17 and C++17 support (`gcc`, `g++`)
 
-### 5.2 Installation
+### 6.2 Installation
 Clone the repository and install runtime and development dependencies:
 ```powershell
-git clone https://github.com/your-username/resync-app.git
-cd resync-app
+git clone https://github.com/Meet-pandya106/Resync-App.git
+cd Resync-App
 npm install
 ```
 
-### 5.3 Environment Variables
-Copy the template configuration file to `.env`:
+### 6.3 Environment Variables
+Copy the canonical configuration template file to `.env`:
 ```powershell
 cp .env.example .env
 ```
-Configure the required environment variables in `.env`:
-```ini
-# Application Daemon Configuration
-PORT=3000
-NODE_ENV=development
+Configure your environment keys in `.env` (see Section 7 for full documentation).
 
-# Payment Configuration
-PAYMENT_MODE=test
-RAZORPAY_KEY_ID=rzp_test_your_key_id_here
-RAZORPAY_KEY_SECRET=your_razorpay_key_secret_here
-
-# Supabase Auth and Persistence
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_ANON_KEY=your_supabase_anon_jwt_here
-SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key_here
-
-# Administrative Access Allowlist (Comma-separated emails)
-RESYNC_ADMIN_EMAILS=admin@resync.local,meet.pandya106@gmail.com
-
-# AI Advisor Configuration (Optional)
-AI_ADVISOR_API_KEY=your_openrouter_api_key_here
-AI_ADVISOR_MODEL=anthropic/claude-3-haiku
-```
-> [!CAUTION]
-> Never commit `.env` or production secrets to source control. The repository `.gitignore` strictly excludes `.env*` files.
-
-### 5.4 Running in Development
-To run the local server daemon and Electron desktop interface concurrently:
+### 6.4 Running in Development
 ```powershell
 # Start Electron desktop interface (spawns daemon automatically in dev mode)
 npm start
 
-# Or run only the backend server daemon:
+# Or run only the standalone backend server daemon:
 npm run server
 ```
 
 ---
 
-## 6. Test Commands & Verification
+## 7. Environment Configuration Reference
 
-Re-Sync features a comprehensive automated testing harness covering unit, integration, security, and packaging checks.
+| Variable | Required | Default | Purpose & Description |
+| :--- | :---: | :--- | :--- |
+| `PORT` | No | `3000` | Port for local Express daemon (auto-increments up to 3050 if occupied) |
+| `NODE_ENV` | No | `development` | Runtime mode (`development` or `production`) |
+| `PAYMENT_MODE` | **Yes** | `test` | Gateway safety guard (`test` or `live`). Blocks `rzp_live_*` in test mode |
+| `RAZORPAY_KEY_ID` | **Yes** | — | Razorpay API Key ID (`rzp_test_*` or `rzp_live_*`) |
+| `RAZORPAY_KEY_SECRET` | **Yes** | — | Razorpay API Key Secret for order creation & HMAC verification |
+| `RAZORPAY_WEBHOOK_SECRET` | No | — | Webhook signing secret for server-to-server signature validation |
+| `SUPABASE_URL` | **Yes** | — | Remote Supabase project URL (`https://<project>.supabase.co`) |
+| `SUPABASE_ANON_KEY` | **Yes** | — | Supabase public anonymous JWT key |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Yes** | — | Privileged Supabase key for administrative verification & outbox logging |
+| `RESYNC_ADMIN_ENABLED` | No | `true` | Enables or disables administrative routes (`/api/admin/*`) |
+| `RESYNC_ADMIN_EMAILS` | No | — | Comma-separated list of authorized administrator email accounts |
+| `EMAIL_PROVIDER` | No | `sink` | Email engine provider: `smtp` (real delivery), `sink` (in-memory dev), or `api` |
+| `SMTP_HOST` | If `smtp` | `smtp.gmail.com` | Outgoing SMTP host |
+| `SMTP_PORT` | If `smtp` | `465` | SMTP port (465 for native direct TLS/SMTPS) |
+| `SMTP_USER` | If `smtp` | — | SMTP username / Gmail email address |
+| `SMTP_PASS` | If `smtp` | — | SMTP password / 16-character Google App Password |
+| `OPENROUTER_API_KEY` | No | — | OpenRouter LLM key for Architect AI Socratic advisor |
+| `OPENROUTER_MODEL` | No | `meta-llama/...` | OpenRouter model ID (financial guard restricts to free-tier models) |
+
+> [!CAUTION]
+> Never commit `.env` or production secrets to source control. The repository `.gitignore` strictly excludes `.env*` files.
+
+---
+
+## 8. Test Commands & Verification Matrix
+
+Re-Sync maintains a strict **100% pass-rate baseline** across **28 automated Jest test suites and 545 passing tests**.
 
 | Command | Target Scope | Verified Passing Count | Description |
 | :--- | :--- | :---: | :--- |
-| `npm test` | Master Jest Harness | **28 Suites / 545 Tests** | Full suite execution across all platform modules |
-| `npm run test:security` | Security & Hardening | **1 Suite / 28 Tests** | Process isolation, headers, and secret exclusion |
-| `npm run test:evaluator` | Evaluation Engine | **1 Suite / 20 Tests** | 100-pt rubric and output diffing verification |
-| `npm run test:runner` | Local Sandbox Runner | **1 Suite / 14 Tests** | Process limits, timeout killing, and path checks |
-| `npm run test:ai` | Architect AI Advisor | **1 Suite / 12 Tests** | Deterministic anti-leak and Socratic rules |
-| `npm run test:api` | API Endpoints | **1 Suite / 18 Tests** | Route schemas, rate limits, and error handling |
-| `npm run test:catalog` | Challenge Catalog | **1 Suite / 24 Tests** | Starter file syntax and packaging validation |
-| `npm run verify:catalog` | Catalog Verifier Script | **24 Codebases** | Deep integrity scan across all 4 tiers |
-| `npm run verify:release` | ASAR Cleanliness Script | **10 Checks Passed** | Audits `app.asar` archive against secret leaks |
+| `npm test` | **Master Jest Harness** | **28 Suites / 545 Tests** | Complete platform regression, unit, and integration suite |
+| `npm run test:security` | Security & Hardening | **2 Suites / 28 Tests** | Process isolation, headers, secret guards, and SEC reproduction |
+| `npm run test:evaluator` | Evaluation Engine | **1 Suite / 20 Tests** | 100-pt rubric calibration, timing diffs, and lint grading |
+| `npm run test:runner` | Ephemeral Sandbox | **1 Suite / 14 Tests** | Process limits, timeout tree killing, and path traversal guards |
+| `npm run test:ai` | Socratic AI Advisor | **1 Suite / 12 Tests** | Deterministic regex anti-leak filter and AST compliance |
+| `npm run test:api` | API Endpoints & Auth | **1 Suite / 18 Tests** | Route controllers, rate limits, schema checks, and error handling |
+| `npm run test:catalog` | Challenge Catalog | **1 Suite / 24 Tests** | Starter file syntax, hidden harness isolation, and packaging |
+| `npm run verify:catalog` | Catalog Verifier Script | **24 Codebases** | Deep integrity verification across all 4 challenge tiers |
+| `npm run verify:release` | ASAR Cleanliness Audit | **10 Checks Passed** | Scans `app.asar` archive against secret leaks and server code |
 
 ---
 
-## 7. Build and Packaging Commands
+## 9. Build and Packaging Commands
 
-To package the desktop application into an unpackaged Windows executable or installer:
+To package the desktop application into a standalone Windows executable or installer:
 ```powershell
-# Compile and package using electron-builder
+# Compile desktop application and generate Windows NSIS installer using electron-builder
 npm run dist
 
-# Verify the resulting ASAR release archive against secret leakage
+# Verify that the generated ASAR archive excludes server files, rubrics, and secrets
 npm run verify:release
 ```
-Packaged outputs are placed in `release/win-unpacked/` and validated by `scripts/verify-release-artifact.js`.
+Packaged outputs are placed in `release/`:
+* `release/Re-Sync Setup 1.0.0.exe` — Standalone Windows NSIS installer.
+* `release/win-unpacked/` — Unpacked desktop binary for direct execution.
 
 ---
 
-## 8. Documentation Index
+## 10. Transactional Email Notification System
 
-The complete documentation suite is organized in [`docs/`](docs/README.md):
-- [**Documentation Index (docs/README.md)**](docs/README.md) — Master index and navigability guide.
-- [**System Architecture (docs/architecture/SYSTEM_ARCHITECTURE.md)**](docs/architecture/SYSTEM_ARCHITECTURE.md) — Architectural layers, IPC contracts, and data flows.
-- [**Security & Trust Boundaries (docs/architecture/SECURITY_AND_TRUST_BOUNDARIES.md)**](docs/architecture/SECURITY_AND_TRUST_BOUNDARIES.md) — Privilege levels, guards, and threat models.
-- [**Data Model & Supabase (docs/architecture/DATA_MODEL_AND_SUPABASE.md)**](docs/architecture/DATA_MODEL_AND_SUPABASE.md) — PostgreSQL schemas, constraints, and RLS policies.
-- [**API & Integrations Reference (docs/architecture/API_AND_INTEGRATIONS.md)**](docs/architecture/API_AND_INTEGRATIONS.md) — Comprehensive HTTP routes and IPC endpoints.
-- [**Developer Setup Guide (docs/development/DEVELOPMENT_SETUP.md)**](docs/development/DEVELOPMENT_SETUP.md) — Environment setup and contributor runbook.
-- [**Configuration Reference (docs/development/CONFIGURATION_REFERENCE.md)**](docs/development/CONFIGURATION_REFERENCE.md) — Complete environment variable encyclopedia.
-- [**Test Strategy (docs/testing/TEST_STRATEGY.md)**](docs/testing/TEST_STRATEGY.md) — QA methodology, personas, and mocking boundaries.
-- [**Test Catalog (docs/testing/TEST_CATALOG.md)**](docs/testing/TEST_CATALOG.md) — Inventory of all 28 automated test suites.
-- [**Test Execution & Evidence (docs/testing/TEST_EXECUTION_AND_EVIDENCE.md)**](docs/testing/TEST_EXECUTION_AND_EVIDENCE.md) — Concrete command outputs and execution facts.
-- [**Security Test Cases (docs/testing/SECURITY_TEST_CASES_AND_LIMITATIONS.md)**](docs/testing/SECURITY_TEST_CASES_AND_LIMITATIONS.md) — Analysis of SEC-001 through SEC-005.
-- [**Forensic Security Assessment Report (docs/reports/RE_SYNC_FORENSIC_SECURITY_ASSESSMENT_AND_RATING.md)**](docs/reports/RE_SYNC_FORENSIC_SECURITY_ASSESSMENT_AND_RATING.md) — Authoritative audit report and final rating.
-- [**Security Evidence Index (docs/reports/SECURITY_AUDIT_EVIDENCE_INDEX.md)**](docs/reports/SECURITY_AUDIT_EVIDENCE_INDEX.md) — Cross-reference of findings to source code.
-- [**Build & Release Guide (docs/operations/BUILD_AND_RELEASE_GUIDE.md)**](docs/operations/BUILD_AND_RELEASE_GUIDE.md) — Packaging and ASAR audit instructions.
-- [**Troubleshooting Guide (docs/operations/TROUBLESHOOTING.md)**](docs/operations/TROUBLESHOOTING.md) — Diagnostic procedures for common failures.
-- [**University Project Documentation Source (docs/academic/PROJECT_DOCUMENTATION_SOURCE.md)**](docs/academic/PROJECT_DOCUMENTATION_SOURCE.md) — Technical source material for BCA report and viva.
+Re-Sync features a custom **Zero-Dependency Native TLS SMTP Client** implemented in [`src/services/email-service.js`](src/services/email-service.js).
+
+### Key Architectural Invariants:
+1. **Zero External NPM Packages:** Operates strictly on Node.js built-in `tls` socket module, adhering to the project invariant approving only 5 external dependencies.
+2. **Universal Inbox Delivery:** Connects directly to Google SMTP (`smtp.gmail.com:465`) using a Google App Password, allowing transactional payment receipts and challenge unlock confirmations to be delivered to **any email address worldwide** without requiring a custom domain.
+3. **Persistent Supabase Ledger:** All outbound notifications are recorded in the `email_outbox` table with delivery timestamps, status (`sent`/`failed`), and provider response codes.
+4. **Development Sink Fallback:** If `EMAIL_PROVIDER=sink` or SMTP credentials are omitted, emails are captured safely into an in-memory ring buffer and local files without crashing the server.
 
 ---
 
-## 9. Known Limitations & Security Boundaries
+## 11. Security Governance & Open Findings Ledger
 
-1. **Local Child-Process Execution:** The local code runner executes user code as an unprivileged child process under the local OS user account. It enforces timeouts, 64KB size limits, and environment variable stripping, but does not provide Linux container namespace isolation (Docker/gVisor).
-2. **Five Open Baseline Security Findings:** As documented in [`docs/reports/RE_SYNC_FORENSIC_SECURITY_ASSESSMENT_AND_RATING.md`](docs/reports/RE_SYNC_FORENSIC_SECURITY_ASSESSMENT_AND_RATING.md), five security findings (`SEC-001` through `SEC-005`) remain open on the assessed baseline commit:
-   - `SEC-001`: Client metadata fallback in administrative role assignment (CVSS 4.8 Medium).
-   - `SEC-002`: Conditional authorization window on null-owner payment orders (CVSS 3.1 Low).
-   - `SEC-003`: Outdated transitive dependencies (`follow-redirects`, `extract-zip`, and `electron` v31.7.7).
-   - `SEC-004`: Missing request body defaulting on evaluator endpoint causing HTTP 500 (Low).
-   - `SEC-005`: Express framework banner header disclosure (`X-Powered-By: Express`) (Informational).
-3. **Database Test Mocking:** Automated tests in Jest mock `@supabase/supabase-js`. While static SQL review verifies RLS policies, live remote Supabase PostgreSQL RLS was not tested dynamically.
+Re-Sync enforces an evidence-based security audit model. As documented in [`docs/reports/RE_SYNC_FORENSIC_SECURITY_ASSESSMENT_AND_RATING.md`](docs/reports/RE_SYNC_FORENSIC_SECURITY_ASSESSMENT_AND_RATING.md), five security findings (`SEC-001` through `SEC-005`) are tracked on the baseline:
 
----
-
-## 10. Academic Disclaimer
-
-This project was developed solely as an academic capstone submission for the Bachelor of Computer Applications (BCA) program at RK University. It is intended for controlled academic demonstrations, peer evaluations, and viva examination on local developer workstations. It is **not certified or intended for public commercial distribution** without implementing containerized runner sandboxes and committing the proposed security remediations.
+| Finding ID | Severity | CVSS v3.1 | Description | Status / Operational Mitigation |
+| :--- | :--- | :---: | :--- | :--- |
+| **SEC-001** | Medium | `4.8` | Client metadata fallback in admin role assignment | Mitigated by email allowlist (`RESYNC_ADMIN_EMAILS`) |
+| **SEC-002** | Low | `3.1` | Conditional authorization window on null-owner payment orders | Mitigated by strict HMAC timing-safe webhook verification |
+| **SEC-003** | Low | `3.7` | Outdated transitive dependencies (`electron` v31, `follow-redirects`) | Mitigated by strict IPC context isolation and sandboxing |
+| **SEC-004** | Low | `2.6` | Missing request body defaulting on evaluator endpoint causing HTTP 500 | Fixed with defensive request body defaulting |
+| **SEC-005** | Info | `0.0` | Express framework banner disclosure (`X-Powered-By: Express`) | Hardened in production configuration |
 
 ---
 
-## 11. License
+## 12. Academic Disclaimer & Attribution
 
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+### 12.1 Project Attribution
+- **Institution:** RK University
+- **Degree Program:** Bachelor of Computer Applications (BCA)
+- **Course:** Final Year Capstone Project
+- **Developer / Author:** Meet Pandya ([@Meet-pandya106](https://github.com/Meet-pandya106))
+- **Project Title:** Re-Sync: Interactive Real-Time Cyber-Sync Systems Simulation Platform
+
+### 12.2 Academic Disclaimer
+This software was engineered solely as an academic capstone submission for the Bachelor of Computer Applications program at RK University. It is tailored for controlled academic demonstrations, peer evaluations, and viva examination on local developer workstations. It is **not certified for commercial multi-tenant public distribution** without containerized Linux sandbox isolation (Docker/gVisor).
+
+---
+
+## 13. Comprehensive Documentation Index
+
+The repository includes complete technical documentation organized within the [`docs/`](docs/README.md) directory:
+
+```
+docs/
+├── README.md                                                 # Master documentation index and navigability guide
+├── academic/
+│   └── PROJECT_DOCUMENTATION_SOURCE.md                      # Technical source material for BCA report and viva
+├── admin/
+│   └── ADMIN_SECURITY_MATRIX.md                             # Administrative RBAC and AAL2 MFA security matrix
+├── architecture/
+│   ├── SYSTEM_ARCHITECTURE.md                               # Deep architectural layers, IPC contracts, and data flows
+│   ├── SECURITY_AND_TRUST_BOUNDARIES.md                     # Privilege levels, guards, and threat models
+│   ├── DATA_MODEL_AND_SUPABASE.md                           # PostgreSQL schemas, constraints, and RLS policies
+│   └── API_AND_INTEGRATIONS.md                              # Comprehensive HTTP routes and IPC endpoints
+├── development/
+│   ├── DEVELOPMENT_SETUP.md                                 # Environment setup and contributor runbook
+│   └── CONFIGURATION_REFERENCE.md                           # Complete environment variable encyclopedia
+├── operations/
+│   ├── BUILD_AND_RELEASE_GUIDE.md                           # Packaging and ASAR audit instructions
+│   └── TROUBLESHOOTING.md                                   # Diagnostic procedures for common runtime failures
+├── reports/
+│   ├── RE_SYNC_FORENSIC_SECURITY_ASSESSMENT_AND_RATING.md   # Authoritative audit report and final rating
+│   └── SECURITY_AUDIT_EVIDENCE_INDEX.md                     # Cross-reference of findings to source code
+└── testing/
+    ├── TEST_STRATEGY.md                                     # QA methodology, personas, and mocking boundaries
+    ├── TEST_CATALOG.md                                      # Inventory of all 28 automated test suites
+    ├── TEST_EXECUTION_AND_EVIDENCE.md                       # Concrete command outputs and execution facts
+    └── SECURITY_TEST_CASES_AND_LIMITATIONS.md               # Dedicated analysis of SEC-001 through SEC-005
+```
+
+---
+
+## 14. License
+
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for complete details.
