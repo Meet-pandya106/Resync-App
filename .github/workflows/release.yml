@@ -11,6 +11,9 @@ on:
         required: true
         default: 'v1.0.0'
 
+permissions:
+  contents: write
+
 jobs:
   release:
     runs-on: windows-latest
@@ -36,6 +39,8 @@ jobs:
           RAZORPAY_KEY_SECRET: ci_mock_secret_key_1234567890abcdef
           SUPABASE_URL: https://uelikouhbyiflbohnyrv.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ci_mock_service_role_key_value
+          RESYNC_ADMIN_ENABLED: 'true'
+          OPENROUTER_API_KEY: mock_openrouter_test_key
           PORT: 3099
           NODE_ENV: test
 
