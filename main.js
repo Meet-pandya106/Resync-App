@@ -149,7 +149,26 @@ ipcMain.handle("get-server-port", () => {
   return isPackaged ? null : serverPort;
 });
 
+let runtimeConfiguredApiUrl = "";
+
+ipcMain.handle("set-api-base-url", (event, rawUrl) => {
+  if (!rawUrl || typeof rawUrl !== "string" || !rawUrl.trim()) {
+    runtimeConfiguredApiUrl = "";
+    return { success: true, url: "" };
+  }
+  try {
+    const u = new URL(rawUrl.trim());
+    if (u.protocol === "http:" || u.protocol === "https:") {
+      runtimeConfiguredApiUrl = u.origin;
+      console.log(`[MAIN] Runtime API base URL updated via UI: ${runtimeConfiguredApiUrl}`);
+      return { success: true, url: runtimeConfiguredApiUrl };
+    }
+  } catch (e) {}
+  return { success: false, error: "Invalid URL (must start with http:// or https://)" };
+});
+
 ipcMain.handle("get-api-base-url", () => {
+  if (runtimeConfiguredApiUrl) return runtimeConfiguredApiUrl;
   const configured = process.env.RESYNC_API_BASE_URL;
   if (configured && typeof configured === "string") {
     try {
@@ -173,7 +192,7 @@ ipcMain.handle("get-api-base-url", () => {
 
 ipcMain.handle("get-backend-status", () => {
   const isPackaged = app.isPackaged || process.env.NODE_ENV === "production";
-  const configured = process.env.RESYNC_API_BASE_URL;
+  const configured = runtimeConfiguredApiUrl || process.env.RESYNC_API_BASE_URL;
   let validUrl = "";
   if (configured && typeof configured === "string") {
     try {
