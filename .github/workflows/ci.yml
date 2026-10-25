@@ -16,7 +16,7 @@ jobs:
       - name: Setup Node.js Runtime
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install Dependencies
@@ -26,7 +26,7 @@ jobs:
         run: npm audit --audit-level=high
 
       - name: Execute Security & Entitlement Regression Tests
-        run: npm test
+        run: npm test -- --runInBand
         env:
           RAZORPAY_KEY_ID: rzp_test_ci_mock_id
           RAZORPAY_KEY_SECRET: ci_mock_secret_key_1234567890abcdef

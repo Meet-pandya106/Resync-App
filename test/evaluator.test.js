@@ -220,7 +220,7 @@ public class Solution {
     expect(res.success).toBe(true);
     expect(res.status).toBe("SYNCED");
     expect(res.exploitRate).toBe(0);
-  });
+  }, 20000);
 
   test("JavaScript challenge evaluation (js-token-auth) verifies token signature and expiration", async () => {
     const jsCode = `

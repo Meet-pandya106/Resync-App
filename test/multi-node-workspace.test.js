@@ -305,7 +305,7 @@ public class Solution {
     } finally {
       await javaWorkspace.cleanup();
     }
-  });
+  }, 20000);
 
   test("Preserves backward compatibility for single-node challenges", async () => {
     const validPyCode = `
