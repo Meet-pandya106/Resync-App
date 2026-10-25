@@ -86,6 +86,7 @@
   const editorTitle = document.getElementById("editorTitle");
   const editorPrompt = document.getElementById("editorPrompt");
   const editorClose = document.getElementById("editorClose");
+  const nodeTabBar = document.getElementById("nodeTabBar");
 
   const promptBlock = document.getElementById("promptBlock");
   const promptToggleBtn = document.getElementById("promptToggleBtn");
@@ -110,7 +111,6 @@
   // Diagnostics Dock References
   const diagnosticsDock = document.getElementById("diagnosticsDock");
   const dockTabs = document.getElementById("dockTabs");
-  const tabSplit = document.getElementById("tabSplit");
   const tabTests = document.getElementById("tabTests");
   const tabAi = document.getElementById("tabAi");
   const tabTestCount = document.getElementById("tabTestCount");
@@ -125,6 +125,21 @@
   const aiStatusPill = document.getElementById("aiStatusPill");
   const aiDiagBody = document.getElementById("aiDiagBody");
 
+  // Exclusive Architect Chatbot DOM References
+  const tabChat = document.getElementById("tabChat");
+  const tabChatDot = document.getElementById("tabChatDot");
+  const chatPanel = document.getElementById("chatPanel");
+  const chatToggleBtn = document.getElementById("chatToggleBtn");
+  const chatHeightToggleBtn = document.getElementById("chatHeightToggleBtn");
+  const chatClearBtn = document.getElementById("chatClearBtn");
+  const chatMessagesContainer = document.getElementById("chatMessagesContainer");
+  const chatEmptyBanner = document.getElementById("chatEmptyBanner");
+  const chatInput = document.getElementById("chatInput");
+  const chatSendBtn = document.getElementById("chatSendBtn");
+  const chatIncludeCode = document.getElementById("chatIncludeCode");
+  const chatTurnCounter = document.getElementById("chatTurnCounter");
+  const chatClearancePill = document.getElementById("chatClearancePill");
+
   let lastFailureContext = null;
   let hasAiAnalysis = false;
 
@@ -135,27 +150,49 @@
   const statSecurityScore = document.getElementById("statSecurityScore");
   const statTimeElapsed = document.getElementById("statTimeElapsed");
   const backToMenuBtn = document.getElementById("backToMenuBtn");
-  const reviewNetworkBtn = document.getElementById("reviewNetworkBtn");
+  function safeEscape(str) {
+    if (!str) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
 
-  scenarioTitle.innerHTML = `// <span>${scenario.name}</span> — ${scenario.tagline}`;
+  const safeName = safeEscape(scenario.name || scenario.title || "CodeSpace");
+  const rawTagline = scenario.tagline || scenario.tag || scenario.summary || "";
+  const safeTagline = rawTagline ? safeEscape(rawTagline) : "";
+  scenarioTitle.innerHTML = `// <span>${safeName}</span>${safeTagline ? " — " + safeTagline : ""}`;
 
-  // ---------------- Entitlement Gate for Specialist Scenarios ----------------
+  // ---------------- Entitlement Gate for Specialist & Architect Scenarios ----------------
   async function verifyScenarioAccess() {
-    if (scenarioKey !== "c" && scenarioKey !== "cpp" && scenarioKey !== "java") return;
+    const isSpecialistTrack = scenarioKey === "c" || scenarioKey === "java";
+    const isExpertTrack = scenarioKey === "cpp";
+    const isAdvancedCanonical = Boolean(scenario && (scenario.difficultyTier === "advanced" || scenario.difficulty === 3));
+    const isExpertCanonical = Boolean(scenario && (scenario.difficultyTier === "expert" || (scenario.difficulty && scenario.difficulty >= 4)));
+
+    if (!isSpecialistTrack && !isExpertTrack && !isAdvancedCanonical && !isExpertCanonical) {
+      return;
+    }
 
     if (
       localStorage.getItem("__resync_dev_operator_enabled") === "true" ||
-      localStorage.getItem("resync_dev_operator") === "true" ||
-      localStorage.getItem("resync_test_clearance") === "SPECIALIST"
+      localStorage.getItem("resync_dev_operator") === "true"
     ) {
       return;
     }
 
+    // Authoritative check via server-side entitlement
     try {
       if (!window.ResyncAuth) return;
       const session = await window.ResyncAuth.getValidSession();
       if (!session || !session.access_token) {
-        window.location.replace("payment.html?reason=upgrade_required");
+        // In local automated test harness without Supabase
+        if (window.__RESYNC_TEST_PROFILE__ && (localStorage.getItem("resync_test_clearance") === "SPECIALIST" || localStorage.getItem("resync_test_clearance") === "ARCHITECT")) {
+          return;
+        }
+        window.location.replace("upgrade.html?reason=upgrade_required");
         return;
       }
 
@@ -165,18 +202,36 @@
           headers: {
             Authorization: `Bearer ${session.access_token}`,
           },
+          credentials: "omit",
         });
         if (res.ok) {
           const data = await res.json();
-          if (data.clearance === "SPECIALIST") {
-            return;
+          const verifiedClearance = data.is_architect || data.clearance === "ARCHITECT" ? "ARCHITECT" : data.clearance === "SPECIALIST" || data.is_specialist ? "SPECIALIST" : data.clearance || "GUEST";
+          localStorage.setItem("resync_user_clearance", verifiedClearance);
+          if (window.ThemeManager) {
+            window.ThemeManager.applyTheme(window.ThemeManager.getActiveThemeId());
+          }
+
+          if (isExpertTrack || isExpertCanonical) {
+            if (verifiedClearance === "ARCHITECT" || data.is_architect) {
+              return;
+            }
+          } else if (isSpecialistTrack || isAdvancedCanonical) {
+            if (
+              verifiedClearance === "SPECIALIST" ||
+              verifiedClearance === "ARCHITECT" ||
+              data.is_architect ||
+              data.is_specialist
+            ) {
+              return;
+            }
           }
         }
       }
-      window.location.replace("payment.html?reason=upgrade_required");
+      window.location.replace("upgrade.html?reason=upgrade_required");
     } catch (e) {
       console.warn("Entitlement verification error:", e);
-      window.location.replace("payment.html?reason=upgrade_required");
+      window.location.replace("upgrade.html?reason=upgrade_required");
     }
   }
 
@@ -388,7 +443,7 @@
   function renderNodes() {
     nodeLayer.innerHTML = "";
 
-    scenario.nodes.forEach((node) => {
+    scenario.nodes.forEach((node, idx) => {
       const pos = nodePos(node);
       const state = getNodeState(node.id);
 
@@ -419,6 +474,10 @@
       el.style.top = pos.y + "px";
       el.dataset.nodeId = node.id;
 
+      const nodeIndex = typeof node.index === "number" ? node.index : idx;
+      const nodeNum = String(nodeIndex + 1).padStart(2, "0");
+      const filename = node.moduleFile || node.file || (node.id ? `${node.id}.py` : "");
+
       el.innerHTML = `
         <span class="node-port port-in"></span>
         <span class="node-port port-out"></span>
@@ -428,11 +487,11 @@
         </div>
         <div class="node-body">
           <div class="node-meta-row">
-            <span>NODE_0${node.index + 1}</span>
-            <span>${node.dependencies.length > 0 ? "DEPS: " + node.dependencies.length : "ROOT"}</span>
+            <span>NODE_${nodeNum}</span>
+            <span>${node.dependencies && node.dependencies.length > 0 ? "DEPS: " + node.dependencies.length : "ROOT"}</span>
           </div>
           <div class="node-name">${node.name}</div>
-          <div class="node-filename">${node.moduleFile || ""}</div>
+          <div class="node-filename">${filename}</div>
         </div>
       `;
 
@@ -474,7 +533,7 @@
           <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#555555" />
         </marker>
         <marker id="arrow-ready" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#ff8c00" />
+          <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="var(--yellow, #ff8c00)" />
         </marker>
         <marker id="arrow-completed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#00ff88" />
@@ -500,7 +559,8 @@
         const x2 = posB.x;
         const y2 = posB.y + 44;
 
-        const dx = Math.max(50, Math.abs(x2 - x1) * 0.45);
+        const forwardDx = x2 - x1;
+        const dx = forwardDx > 0 ? Math.max(45, forwardDx * 0.55) : Math.max(60, Math.abs(forwardDx) * 0.5);
 
         const path = document.createElementNS(svgNS, "path");
         const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
@@ -538,8 +598,10 @@
     el.addEventListener("mousedown", function (e) {
       e.stopPropagation();
       el.dataset.dragged = "false";
+      el.classList.add("dragging");
       const startMouse = { x: e.clientX, y: e.clientY };
       const startPos = nodePos(node);
+      let rafId = null;
 
       function onMove(ev) {
         const dx = (ev.clientX - startMouse.x) / scale;
@@ -552,10 +614,22 @@
         positions[node.id] = { x: newX, y: newY };
         el.style.left = newX + "px";
         el.style.top = newY + "px";
-        renderEdges();
+
+        if (!rafId) {
+          rafId = requestAnimationFrame(() => {
+            renderEdges();
+            rafId = null;
+          });
+        }
       }
 
       function onUp() {
+        el.classList.remove("dragging");
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        renderEdges();
         window.removeEventListener("mousemove", onMove);
         window.removeEventListener("mouseup", onUp);
         if (el.dataset.dragged === "true") {
@@ -586,8 +660,8 @@
   }
 
   function highlight(code, lang) {
-    const escaped = escapeHtml(code);
-    const lines = escaped.split("\n");
+    if (!code) return "";
+    const lines = String(code).split("\n");
 
     return lines
       .map(function (line) {
@@ -599,21 +673,22 @@
           const commentMatch =
             lang === "python" ? rest.match(/^#.*/) : rest.match(/^\/\/.*/);
           if (commentMatch) {
-            out += '<span class="tok-com">' + commentMatch[0] + "</span>";
+            out += '<span class="tok-com">' + escapeHtml(commentMatch[0]) + "</span>";
             i += commentMatch[0].length;
             continue;
           }
 
           const strMatch = rest.match(/^(["'])(?:\\.|(?!\1).)*\1/);
           if (strMatch) {
-            out += '<span class="tok-str">' + strMatch[0] + "</span>";
+            out += '<span class="tok-str">' + escapeHtml(strMatch[0]) + "</span>";
             i += strMatch[0].length;
             continue;
           }
 
-          const numMatch = rest.match(/^0x[0-9a-fA-F]+|\b\d+(\.\d+)?\b/);
+          // Properly anchored number literal matching: hex or decimal/float at start of rest
+          const numMatch = rest.match(/^(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)/);
           if (numMatch) {
-            out += '<span class="tok-num">' + numMatch[0] + "</span>";
+            out += '<span class="tok-num">' + escapeHtml(numMatch[0]) + "</span>";
             i += numMatch[0].length;
             continue;
           }
@@ -624,11 +699,11 @@
             const kws = KEYWORDS[lang] || [];
             const followedByParen = rest.slice(word.length).match(/^\s*\(/);
             if (kws.indexOf(word) !== -1) {
-              out += '<span class="tok-kw">' + word + "</span>";
+              out += '<span class="tok-kw">' + escapeHtml(word) + "</span>";
             } else if (followedByParen) {
-              out += '<span class="tok-fn">' + word + "</span>";
+              out += '<span class="tok-fn">' + escapeHtml(word) + "</span>";
             } else {
-              out += word;
+              out += escapeHtml(word);
             }
             i += word.length;
             continue;
@@ -642,11 +717,37 @@
       .join("\n");
   }
 
+  function getCurrentLineNumber() {
+    if (!codeInput) return 1;
+    const pos = codeInput.selectionStart || 0;
+    return codeInput.value.slice(0, pos).split("\n").length;
+  }
+
   function updateGutter(code) {
-    const lineCount = code.split("\n").length;
+    const lineCount = Math.max(1, code.split("\n").length);
+    const activeLine = getCurrentLineNumber();
     let out = "";
-    for (let i = 1; i <= lineCount; i++) out += i + "\n";
-    gutter.textContent = out;
+    for (let i = 1; i <= lineCount; i++) {
+      const cls = i === activeLine ? "line-num active" : "line-num";
+      out += `<span class="${cls}" data-line="${i}">${i}</span>`;
+    }
+    gutter.innerHTML = out;
+  }
+
+  function highlightActiveGutterLine() {
+    if (!gutter) return;
+    const activeLine = getCurrentLineNumber();
+    const currentActive = gutter.querySelector(".line-num.active");
+    if (currentActive && currentActive.dataset.line === String(activeLine)) {
+      return;
+    }
+    if (currentActive) {
+      currentActive.classList.remove("active");
+    }
+    const nextActive = gutter.querySelector(`.line-num[data-line="${activeLine}"]`);
+    if (nextActive) {
+      nextActive.classList.add("active");
+    }
   }
 
   // ---------------- Security Scanner & Exploit Rate Calculator (Real-Time HUD) ----------------
@@ -718,6 +819,12 @@
     exploitRateBadge.style.color = color;
     exploitRateBadge.textContent = `EXPLOIT RISK: ${exploitRate}% [${label}]`;
 
+    const hudStripRiskLabel = document.getElementById("hudStripRiskLabel");
+    if (hudStripRiskLabel) {
+      hudStripRiskLabel.textContent = `SCANNER: ${exploitRate}% RISK`;
+      hudStripRiskLabel.style.color = color;
+    }
+
     // Render Threat Warnings
     if (threats.length === 0) {
       threatList.innerHTML = `<div class="threat-item secure">✦ Hardened code verified. Zero active vulnerability patterns detected.</div>`;
@@ -734,7 +841,8 @@
   function syncEditor() {
     if (!currentNode) return;
     const code = codeInput.value;
-    codeHighlight.innerHTML = highlight(code, scenario.language) + "\n";
+    const trailing = code.endsWith("\n") ? "\n" : "";
+    codeHighlight.innerHTML = highlight(code, scenario.language) + trailing;
     updateGutter(code);
     updateSecurityHUD(currentNode, code);
 
@@ -748,21 +856,152 @@
   }
 
   codeInput.addEventListener("input", syncEditor);
+  codeInput.addEventListener("click", highlightActiveGutterLine);
+  codeInput.addEventListener("keyup", function (e) {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"].includes(e.key)) {
+      highlightActiveGutterLine();
+    }
+  });
+  codeInput.addEventListener("select", highlightActiveGutterLine);
+
+  // Synchronize scrolling between code scroll viewport and gutter
+  function syncScroll() {
+    gutter.scrollTop = codeScroll.scrollTop;
+  }
+
+  codeScroll.addEventListener("scroll", syncScroll);
   codeInput.addEventListener("scroll", function () {
-    codeHighlight.scrollTop = codeInput.scrollTop;
-    codeHighlight.scrollLeft = codeInput.scrollLeft;
-    gutter.scrollTop = codeInput.scrollTop;
+    codeScroll.scrollTop = codeInput.scrollTop;
+    codeScroll.scrollLeft = codeInput.scrollLeft;
+    gutter.scrollTop = codeScroll.scrollTop;
   });
 
-  codeInput.addEventListener("keydown", function (e) {
-    if (e.key === "Tab") {
-      e.preventDefault();
+  // Gutter line click navigates caret to clicked line
+  gutter.addEventListener("click", function (e) {
+    const lineSpan = e.target.closest(".line-num");
+    if (!lineSpan) return;
+    const targetLine = parseInt(lineSpan.dataset.line, 10);
+    if (!targetLine || isNaN(targetLine)) return;
+
+    const lines = codeInput.value.split("\n");
+    let charPos = 0;
+    for (let i = 0; i < targetLine - 1 && i < lines.length; i++) {
+      charPos += lines[i].length + 1;
+    }
+    codeInput.focus();
+    codeInput.setSelectionRange(charPos, charPos);
+    highlightActiveGutterLine();
+  });
+
+  // Preserve native undo/redo stack using document.execCommand when possible
+  function insertTextAtCursor(text) {
+    if (document.queryCommandSupported && document.queryCommandSupported("insertText")) {
+      document.execCommand("insertText", false, text);
+    } else if (typeof codeInput.setRangeText === "function") {
       const start = codeInput.selectionStart;
       const end = codeInput.selectionEnd;
-      codeInput.value =
-        codeInput.value.slice(0, start) + "    " + codeInput.value.slice(end);
-      codeInput.selectionStart = codeInput.selectionEnd = start + 4;
+      codeInput.setRangeText(text, start, end, "end");
       syncEditor();
+    } else {
+      const start = codeInput.selectionStart;
+      const end = codeInput.selectionEnd;
+      codeInput.value = codeInput.value.slice(0, start) + text + codeInput.value.slice(end);
+      codeInput.selectionStart = codeInput.selectionEnd = start + text.length;
+      syncEditor();
+    }
+  }
+
+  codeInput.addEventListener("keydown", function (e) {
+    // 1. Tab / Shift+Tab Indentation and Outdentation
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const val = codeInput.value;
+      const start = codeInput.selectionStart;
+      const end = codeInput.selectionEnd;
+
+      if (!e.shiftKey) {
+        // Tab (Indent)
+        if (start === end) {
+          // Single cursor: insert 4 spaces at cursor
+          insertTextAtCursor("    ");
+        } else {
+          // Multiline selection: indent each selected line by 4 spaces
+          const lineStart = val.lastIndexOf("\n", start - 1) + 1;
+          const lineEnd = val.indexOf("\n", end);
+          const effectiveEnd = lineEnd === -1 ? val.length : lineEnd;
+          const slice = val.slice(lineStart, effectiveEnd);
+          const lines = slice.split("\n");
+          const indented = lines.map((l) => "    " + l).join("\n");
+
+          codeInput.focus();
+          codeInput.setSelectionRange(lineStart, effectiveEnd);
+          if (document.queryCommandSupported && document.queryCommandSupported("insertText")) {
+            document.execCommand("insertText", false, indented);
+          } else if (typeof codeInput.setRangeText === "function") {
+            codeInput.setRangeText(indented, lineStart, effectiveEnd, "select");
+          }
+          codeInput.setSelectionRange(start + 4, end + (lines.length * 4));
+          syncEditor();
+        }
+      } else {
+        // Shift + Tab (Outdent)
+        const lineStart = val.lastIndexOf("\n", start - 1) + 1;
+        const lineEnd = val.indexOf("\n", end);
+        const effectiveEnd = lineEnd === -1 ? val.length : lineEnd;
+        const slice = val.slice(lineStart, effectiveEnd);
+        const lines = slice.split("\n");
+        let removedFirstLine = 0;
+        let totalRemoved = 0;
+
+        const outdented = lines.map((l, idx) => {
+          const match = l.match(/^( {1,4}|\t)/);
+          if (match) {
+            const count = match[0].length;
+            if (idx === 0) removedFirstLine = count;
+            totalRemoved += count;
+            return l.slice(count);
+          }
+          return l;
+        }).join("\n");
+
+        codeInput.focus();
+        codeInput.setSelectionRange(lineStart, effectiveEnd);
+        if (document.queryCommandSupported && document.queryCommandSupported("insertText")) {
+          document.execCommand("insertText", false, outdented);
+        } else if (typeof codeInput.setRangeText === "function") {
+          codeInput.setRangeText(outdented, lineStart, effectiveEnd, "select");
+        }
+        codeInput.setSelectionRange(Math.max(lineStart, start - removedFirstLine), Math.max(lineStart, end - totalRemoved));
+        syncEditor();
+      }
+      return;
+    }
+
+    // 2. Enter Auto-Indentation
+    if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.altKey) {
+      const val = codeInput.value;
+      const pos = codeInput.selectionStart;
+      const lineStart = val.lastIndexOf("\n", pos - 1) + 1;
+      const currentLine = val.slice(lineStart, pos);
+      const indentMatch = currentLine.match(/^[ \t]+/);
+      let indent = indentMatch ? indentMatch[0] : "";
+
+      // Add extra 4 spaces if line opens a block with ':' or '{'
+      const trimmed = currentLine.trim();
+      if (trimmed.endsWith(":") || trimmed.endsWith("{")) {
+        indent += "    ";
+      }
+
+      e.preventDefault();
+      insertTextAtCursor("\n" + indent);
+      return;
+    }
+
+    // 3. Ctrl+A (Select All)
+    if ((e.ctrlKey || e.metaKey) && (e.key === "a" || e.key === "A")) {
+      e.preventDefault();
+      codeInput.select();
+      return;
     }
   });
 
@@ -770,16 +1009,24 @@
 
   function setDockView(view) {
     if (!dockSurface) return;
-    if (tabSplit) tabSplit.classList.toggle("active", view === "split");
-    if (tabTests) tabTests.classList.toggle("active", view === "tests");
-    if (tabAi) tabAi.classList.toggle("active", view === "ai");
+    const isAi = view === "ai";
+    const isChat = view === "chat";
+    const isTests = view === "tests" || (!isAi && !isChat);
 
-    dockSurface.classList.remove("view-tests", "view-ai");
-    if (view === "tests") {
-      dockSurface.classList.add("view-tests");
-    } else if (view === "ai") {
+    if (tabTests) tabTests.classList.toggle("active", isTests);
+    if (tabAi) tabAi.classList.toggle("active", isAi);
+    if (tabChat) tabChat.classList.toggle("active", isChat);
+
+    dockSurface.classList.remove("view-tests", "view-ai", "view-chat");
+    if (isChat) {
+      dockSurface.classList.add("view-chat");
+      if (tabChatDot) tabChatDot.classList.remove("active");
+      if (chatInput) setTimeout(() => chatInput.focus(), 150);
+    } else if (isAi) {
       dockSurface.classList.add("view-ai");
       if (tabAiDot) tabAiDot.classList.remove("active");
+    } else {
+      dockSurface.classList.add("view-tests");
     }
 
     if (diagnosticsDock && diagnosticsDock.classList.contains("collapsed")) {
@@ -826,26 +1073,391 @@
     if (aiStatusPill) {
       aiStatusPill.textContent = "ZERO-COST SOCRATIC";
     }
-    setDockView("split");
+    setDockView("tests");
   }
 
-  if (tabSplit) tabSplit.addEventListener("click", () => setDockView("split"));
   if (tabTests) tabTests.addEventListener("click", () => setDockView("tests"));
   if (tabAi) tabAi.addEventListener("click", () => setDockView("ai"));
 
-  if (promptToggleBtn && promptBlock) {
-    promptToggleBtn.addEventListener("click", function () {
-      promptBlock.classList.toggle("collapsed");
-      const isCollapsed = promptBlock.classList.contains("collapsed");
-      promptToggleBtn.textContent = isCollapsed ? "[+] EXPAND" : "[−] COLLAPSE";
+  // ---------------- Architect Conversational AI Chatbot Controller ----------------
+  let chatHistory = []; // [ { role: 'user'|'assistant', content: string, timestamp: string } ]
+  let currentConversationId = null;
+  let isArchitectEligible = false;
+
+  function getNormalizedChallengeDifficulty() {
+    if (scenario.difficultyTier) return String(scenario.difficultyTier).toLowerCase();
+    if (typeof scenario.difficulty === "string") return scenario.difficulty.toLowerCase();
+    const catalog = window.ResyncCatalog || [];
+    const found = catalog.find((c) => c.challengeId === scenarioKey);
+    if (found && found.difficulty) return found.difficulty.toLowerCase();
+    const legacyMap = {
+      c: "advanced",
+      java: "advanced",
+      cpp: "expert",
+      python: "intermediate",
+      javascript: "beginner",
+    };
+    if (legacyMap[scenarioKey]) return legacyMap[scenarioKey];
+    if (scenario.difficulty === 3) return "advanced";
+    if (scenario.difficulty === 4) return "expert";
+    return "beginner";
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function formatChatText(text) {
+    if (!text) return "";
+    const parts = text.split(/(```[\s\S]*?```)/g);
+    return parts
+      .map((part) => {
+        if (part.startsWith("```") && part.endsWith("```")) {
+          const firstLineBreak = part.indexOf("\n");
+          let code = "";
+          let lang = "";
+          if (firstLineBreak !== -1) {
+            lang = part.slice(3, firstLineBreak).trim();
+            code = part.slice(firstLineBreak + 1, -3);
+          } else {
+            code = part.slice(3, -3);
+          }
+          return `<pre><code class="language-${escapeHtml(lang)}">${escapeHtml(code)}</code></pre>`;
+        }
+        let formatted = escapeHtml(part);
+        formatted = formatted.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        formatted = formatted.replace(/`([^`]+)`/g, "<code>$1</code>");
+        formatted = formatted.replace(/\n/g, "<br>");
+        return formatted;
+      })
+      .join("");
+  }
+
+  function renderChatMessages() {
+    if (!chatMessagesContainer) return;
+    if (chatHistory.length === 0) {
+      if (chatEmptyBanner) chatEmptyBanner.style.display = "block";
+      chatMessagesContainer.innerHTML = "";
+      if (chatEmptyBanner) chatMessagesContainer.appendChild(chatEmptyBanner);
+      if (chatTurnCounter) chatTurnCounter.textContent = "0 / 10 turns";
+      return;
+    }
+
+    if (chatEmptyBanner) chatEmptyBanner.style.display = "none";
+    chatMessagesContainer.innerHTML = "";
+
+    chatHistory.forEach((msg) => {
+      const bubble = document.createElement("div");
+      bubble.className = `chat-bubble ${msg.role === "user" ? "user" : "assistant"}`;
+
+      const meta = document.createElement("div");
+      meta.className = "chat-bubble-meta mono";
+      if (msg.role === "user") {
+        meta.textContent = `OPERATOR · ${msg.timestamp || ""}`;
+      } else {
+        meta.innerHTML = `<span>⚡</span> ARCHITECT AI · ${msg.timestamp || ""}`;
+      }
+
+      const body = document.createElement("div");
+      body.className = "chat-bubble-body";
+      body.innerHTML = formatChatText(msg.content);
+
+      bubble.appendChild(meta);
+      bubble.appendChild(body);
+      chatMessagesContainer.appendChild(bubble);
+    });
+
+    const userTurns = chatHistory.filter((m) => m.role === "user").length;
+    if (chatTurnCounter) {
+      chatTurnCounter.textContent = `${userTurns} / 10 turns`;
+    }
+    chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
+  }
+
+  async function sendChatMessage() {
+    if (!chatInput) return;
+    const text = chatInput.value.trim();
+    if (!text) return;
+    if (text.length > 2000) {
+      showToast("Message exceeds maximum length of 2000 characters.", "error");
+      return;
+    }
+
+    const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    chatHistory.push({
+      role: "user",
+      content: text,
+      timestamp: timeStr,
+    });
+    renderChatMessages();
+
+    chatInput.value = "";
+    if (chatSendBtn) {
+      chatSendBtn.disabled = true;
+      chatSendBtn.textContent = "ANALYZING...";
+    }
+
+    const loadingBubble = document.createElement("div");
+    loadingBubble.className = "chat-bubble assistant mono";
+    loadingBubble.id = "chatLoadingBubble";
+    loadingBubble.innerHTML = `
+      <div class="chat-bubble-meta mono" style="color: #b388ff;">⚡ ARCHITECT AI · EVALUATING CONTEXT</div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="display: inline-block;">✦</span>
+        <span>Analyzing challenge architecture, invariants, and implementation context...</span>
+      </div>
+    `;
+    chatMessagesContainer.appendChild(loadingBubble);
+    chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
+
+    try {
+      const session = window.ResyncAuth ? await window.ResyncAuth.getValidSession() : null;
+      const headers = { "Content-Type": "application/json" };
+      if (session && session.access_token) {
+        headers["Authorization"] = "Bearer " + session.access_token;
+      }
+
+      const includeCode = chatIncludeCode && chatIncludeCode.checked;
+      const currentCode = includeCode && codeInput ? codeInput.value : "";
+
+      const apiUrl = window.ResyncApi
+        ? await window.ResyncApi.getApiUrl("/api/client/ai-chat")
+        : "/api/client/ai-chat";
+
+      const res = await fetch(apiUrl, {
+        method: "POST",
+        headers,
+        credentials: "omit",
+        body: JSON.stringify({
+          challengeId: scenarioKey,
+          conversationId: currentConversationId,
+          message: text,
+          userCode: currentCode,
+          history: chatHistory.slice(-10).map((m) => ({ role: m.role, content: m.content })),
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      const loader = document.getElementById("chatLoadingBubble");
+      if (loader) loader.remove();
+
+      if (!res.ok) {
+        const errorMsg = data.message || data.error || "Failed to reach Architect AI service.";
+        const errorBubble = document.createElement("div");
+        errorBubble.className = "chat-bubble error-bubble mono";
+        errorBubble.innerHTML = `
+          <div class="chat-bubble-meta">SYSTEM ALERT · SECURITY INVARIANT</div>
+          <div>${escapeHtml(errorMsg)}</div>
+        `;
+        chatMessagesContainer.appendChild(errorBubble);
+        chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
+        return;
+      }
+
+      if (data.conversationId) {
+        currentConversationId = data.conversationId;
+      }
+
+      const replyTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      chatHistory.push({
+        role: "assistant",
+        content: data.reply || "No response received.",
+        timestamp: replyTime,
+      });
+
+      if (chatHistory.length > 20) {
+        chatHistory = chatHistory.slice(-20);
+      }
+
+      renderChatMessages();
+    } catch (err) {
+      const loader = document.getElementById("chatLoadingBubble");
+      if (loader) loader.remove();
+
+      const errorBubble = document.createElement("div");
+      errorBubble.className = "chat-bubble error-bubble mono";
+      errorBubble.innerHTML = `
+        <div class="chat-bubble-meta">SYSTEM ERROR · DISPATCH FAILURE</div>
+        <div>Network failure or service timeout: ${escapeHtml(err.message)}</div>
+      `;
+      chatMessagesContainer.appendChild(errorBubble);
+      chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
+    } finally {
+      if (chatSendBtn) {
+        chatSendBtn.disabled = false;
+        chatSendBtn.textContent = "SEND ↵";
+      }
+      if (chatInput) chatInput.focus();
+    }
+  }
+
+  async function checkArchitectEligibility() {
+    const diff = getNormalizedChallengeDifficulty();
+    const isAdvOrExp = diff === "advanced" || diff === "expert";
+
+    if (!isAdvOrExp) {
+      isArchitectEligible = false;
+      return false;
+    }
+
+    if (window.ResyncAuth && window.ResyncApi) {
+      try {
+        const session = await window.ResyncAuth.getValidSession();
+        if (session && session.access_token) {
+          const url = await window.ResyncApi.getApiUrl("/api/client/entitlement");
+          const res = await fetch(url, {
+            headers: { Authorization: "Bearer " + session.access_token },
+            credentials: "omit",
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.is_architect || data.clearance === "ARCHITECT") {
+              isArchitectEligible = true;
+              localStorage.setItem("resync_user_clearance", "ARCHITECT");
+              if (window.ThemeManager) {
+                window.ThemeManager.applyTheme(window.ThemeManager.getActiveThemeId());
+              }
+              return true;
+            }
+          }
+        }
+      } catch (e) {
+        console.warn("Chatbot entitlement check error:", e);
+      }
+    }
+
+    isArchitectEligible = false;
+    return false;
+  }
+
+  async function initArchitectChatbot() {
+    const eligible = await checkArchitectEligibility();
+    const diff = getNormalizedChallengeDifficulty();
+
+    if (eligible) {
+      if (tabChat) tabChat.style.display = "inline-flex";
+      if (chatToggleBtn) chatToggleBtn.style.display = "inline-block";
+      if (chatClearancePill) {
+        chatClearancePill.textContent = `ARCHITECT CLEARANCE · ${diff.toUpperCase()}`;
+      }
+    } else {
+      if (tabChat) tabChat.style.display = "none";
+      if (chatToggleBtn) chatToggleBtn.style.display = "none";
+    }
+
+    if (tabChat) {
+      tabChat.addEventListener("click", () => setDockView("chat"));
+    }
+    if (chatToggleBtn) {
+      chatToggleBtn.addEventListener("click", () => {
+        setDockView("chat");
+        if (diagnosticsDock && diagnosticsDock.classList.contains("collapsed")) {
+          diagnosticsDock.classList.remove("collapsed");
+          if (dockCollapseBtn) {
+            dockCollapseBtn.textContent = "▾";
+            dockCollapseBtn.title = "Collapse Diagnostics Dock";
+          }
+        }
+      });
+    }
+
+    if (chatSendBtn) {
+      chatSendBtn.addEventListener("click", sendChatMessage);
+    }
+
+    if (chatInput) {
+      chatInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendChatMessage();
+        }
+      });
+    }
+
+    if (chatClearBtn) {
+      chatClearBtn.addEventListener("click", function () {
+        chatHistory = [];
+        currentConversationId = null;
+        renderChatMessages();
+        showToast("Architect chat history cleared for this session.", "ok");
+      });
+    }
+
+    if (chatHeightToggleBtn && diagnosticsDock) {
+      chatHeightToggleBtn.addEventListener("click", function () {
+        diagnosticsDock.classList.toggle("chat-tall");
+        const isTall = diagnosticsDock.classList.contains("chat-tall");
+        chatHeightToggleBtn.textContent = isTall ? "COMPACT ⇕" : "EXPAND ⇕";
+      });
+    }
+  }
+
+  initArchitectChatbot();
+
+  // ---------------- Accordion & HUD Drawer Sync ----------------
+  const briefingPillBtn = document.getElementById("briefingPillBtn");
+  const scannerPillBtn = document.getElementById("scannerPillBtn");
+
+  function syncPromptState(collapsed) {
+    if (!promptBlock) return;
+    promptBlock.classList.toggle("collapsed", collapsed);
+    if (promptToggleBtn) {
+      promptToggleBtn.textContent = collapsed ? "[+] EXPAND" : "[−] COLLAPSE";
+    }
+    if (briefingPillBtn) {
+      briefingPillBtn.classList.toggle("active", !collapsed);
+      const arrow = briefingPillBtn.querySelector(".hud-pill-arrow");
+      if (arrow) arrow.textContent = collapsed ? "▾" : "▴";
+    }
+  }
+
+  function syncScannerState(collapsed) {
+    if (!securityHud) return;
+    securityHud.classList.toggle("collapsed-hud", collapsed);
+    if (threatList) {
+      threatList.classList.toggle("collapsed", collapsed);
+    }
+    if (hudToggleBtn) {
+      hudToggleBtn.textContent = collapsed ? "[▸] SHOW" : "[▾] HIDE";
+    }
+    if (scannerPillBtn) {
+      scannerPillBtn.classList.toggle("active", !collapsed);
+      const arrow = scannerPillBtn.querySelector(".hud-pill-arrow");
+      if (arrow) arrow.textContent = collapsed ? "▾" : "▴";
+    }
+  }
+
+  if (briefingPillBtn) {
+    briefingPillBtn.addEventListener("click", function () {
+      const isCollapsed = promptBlock ? promptBlock.classList.contains("collapsed") : false;
+      syncPromptState(!isCollapsed);
     });
   }
 
-  if (hudToggleBtn && threatList) {
+  if (scannerPillBtn) {
+    scannerPillBtn.addEventListener("click", function () {
+      const isCollapsed = securityHud ? securityHud.classList.contains("collapsed-hud") : false;
+      syncScannerState(!isCollapsed);
+    });
+  }
+
+  if (promptToggleBtn && promptBlock) {
+    promptToggleBtn.addEventListener("click", function () {
+      const isCollapsed = promptBlock.classList.contains("collapsed");
+      syncPromptState(!isCollapsed);
+    });
+  }
+
+  if (hudToggleBtn) {
     hudToggleBtn.addEventListener("click", function () {
-      threatList.classList.toggle("collapsed");
-      const isCollapsed = threatList.classList.contains("collapsed");
-      hudToggleBtn.textContent = isCollapsed ? "[▸] SHOW" : "[▾] HIDE";
+      const isCollapsed = securityHud ? securityHud.classList.contains("collapsed-hud") : (threatList && threatList.classList.contains("collapsed"));
+      syncScannerState(!isCollapsed);
     });
   }
 
@@ -858,22 +1470,179 @@
     });
   }
 
+  // ---------------- Workspace Resizer & Dynamic Layout Widths ----------------
+  const workspaceResizer = document.getElementById("workspaceResizer");
+  const layoutTogglePills = document.getElementById("layoutTogglePills");
+  let isResizingWorkspace = false;
+
+  function setEditorWidth(widthStr) {
+    if (!editorPanel) return;
+    editorPanel.style.setProperty("--editor-width", widthStr);
+    editorPanel.style.width = "var(--editor-width)";
+  }
+
+  if (layoutTogglePills) {
+    const layoutPills = layoutTogglePills.querySelectorAll(".layout-pill");
+    layoutPills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        layoutPills.forEach((p) => p.classList.remove("active"));
+        pill.classList.add("active");
+        const targetWidth = pill.dataset.width || "65vw";
+        setEditorWidth(targetWidth);
+        try {
+          localStorage.setItem("resync_preferred_editor_width", targetWidth);
+        } catch (_) {}
+      });
+    });
+
+    try {
+      const savedWidth = localStorage.getItem("resync_preferred_editor_width");
+      if (savedWidth) {
+        const matchingPill = Array.from(layoutPills).find((p) => p.dataset.width === savedWidth);
+        if (matchingPill) {
+          layoutPills.forEach((p) => p.classList.remove("active"));
+          matchingPill.classList.add("active");
+          setEditorWidth(savedWidth);
+        }
+      }
+    } catch (_) {}
+  }
+
+  if (workspaceResizer && editorPanel) {
+    workspaceResizer.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      isResizingWorkspace = true;
+      workspaceResizer.classList.add("active");
+      document.body.style.cursor = "col-resize";
+      document.body.style.userSelect = "none";
+
+      const onMouseMove = (moveEvent) => {
+        if (!isResizingWorkspace) return;
+        const totalWidth = window.innerWidth;
+        const newWidth = totalWidth - moveEvent.clientX;
+        const minW = 380;
+        const maxW = Math.floor(totalWidth * 0.90);
+        const clampedW = Math.max(minW, Math.min(maxW, newWidth));
+        setEditorWidth(`${clampedW}px`);
+      };
+
+      const onMouseUp = () => {
+        if (!isResizingWorkspace) return;
+        isResizingWorkspace = false;
+        workspaceResizer.classList.remove("active");
+        document.body.style.cursor = "";
+        document.body.style.userSelect = "";
+        window.removeEventListener("mousemove", onMouseMove);
+        window.removeEventListener("mouseup", onMouseUp);
+      };
+
+      window.addEventListener("mousemove", onMouseMove);
+      window.addEventListener("mouseup", onMouseUp);
+    });
+  }
+
+  function setEdgesRunning(running) {
+    const lines = document.querySelectorAll(".edge-line");
+    lines.forEach((line) => {
+      if (running) {
+        line.classList.add("running");
+      } else {
+        line.classList.remove("running");
+      }
+    });
+  }
+
   // ---------------- Editor Open / Close ----------------
 
   let currentNode = null;
 
+  function renderNodeTabs() {
+    if (!nodeTabBar) return;
+    if (!scenario || !scenario.nodes || scenario.nodes.length <= 1) {
+      nodeTabBar.style.display = "none";
+      return;
+    }
+
+    nodeTabBar.style.display = "flex";
+    nodeTabBar.innerHTML = scenario.nodes
+      .map((n) => {
+        const isActive = currentNode && currentNode.id === n.id;
+        const state = getNodeState(n.id);
+        const isLocked = state === "LOCKED";
+        const statusCls = isLocked ? "locked" : state === "SYNCED" ? "synced" : state === "FAILED" ? "failed" : "";
+        const roleLabel = n.role === "entrypoint" ? "ENTRY" : "MODULE";
+        const roleCls = n.role === "entrypoint" ? "entrypoint" : "";
+        const displayFile = n.moduleFile || n.name;
+
+        return `
+          <div class="node-tab${isActive ? " active" : ""}${isLocked ? " locked" : ""}" data-node-id="${n.id}" title="${isLocked ? "Locked — solve prerequisite modules first" : escapeHtml(displayFile)}">
+            <span class="node-tab-status ${statusCls}"></span>
+            <span>${escapeHtml(displayFile)}${isLocked ? " 🔒" : ""}</span>
+            <span class="node-tab-role ${roleCls}">${roleLabel}</span>
+          </div>
+        `;
+      })
+      .join("");
+
+    nodeTabBar.querySelectorAll(".node-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const targetId = tab.dataset.nodeId;
+        if (!targetId || (currentNode && currentNode.id === targetId)) return;
+        const targetNode = scenario.nodes.find((n) => n.id === targetId);
+        if (!targetNode) return;
+
+        const targetState = getNodeState(targetId);
+        if (targetState === "LOCKED") {
+          tab.classList.add("denied");
+          playDenyTone();
+          setTimeout(() => tab.classList.remove("denied"), 450);
+          const parentNames = (targetNode.dependencies || [])
+            .map((depId) => nodeMap[depId]?.name || depId)
+            .join(", ");
+          showToast(`🔒 ACCESS DENIED — Module [${targetNode.name}] is locked! Solve [${parentNames || "prerequisite modules"}] first.`, "error");
+          return;
+        }
+
+        // Save current working code to memory and progress
+        if (currentNode) {
+          progress[currentNode.id] = progress[currentNode.id] || {};
+          progress[currentNode.id].code = codeInput.value;
+          saveProgress(progress);
+        }
+
+        openEditor(targetNode);
+      });
+    });
+  }
+
   function openEditor(node) {
+    if (!node) return;
+    const state = getNodeState(node.id);
+    if (state === "LOCKED") {
+      playDenyTone();
+      const parentNames = (node.dependencies || [])
+        .map((depId) => nodeMap[depId]?.name || depId)
+        .join(", ");
+      showToast(`🔒 ACCESS DENIED — Module [${node.name}] is locked! Solve [${parentNames || "prerequisite modules"}] first.`, "error");
+      return;
+    }
+
     currentNode = node;
     activeNodeId = node.id;
 
-    editorTag.textContent = `// NODE_0${node.index + 1} — ${scenario.name}`;
-    editorDeps.textContent = node.dependencies.length > 0 ? "DEPS: [" + node.dependencies.join(", ") + "]" : "ROOT MODULE";
-    editorTitle.textContent = `${node.name} (${node.moduleFile || ""})`;
+    const nodeIndex = typeof node.index === "number" ? node.index : (scenario.nodes ? scenario.nodes.indexOf(node) : 0);
+    const nodeNum = String((nodeIndex >= 0 ? nodeIndex : 0) + 1).padStart(2, "0");
+    editorTag.textContent = `// NODE_${nodeNum} — ${scenario.name}`;
+    editorDeps.textContent = node.dependencies && node.dependencies.length > 0 ? "DEPS: [" + node.dependencies.join(", ") + "]" : "ROOT MODULE";
+    editorTitle.textContent = `${node.name} (${node.moduleFile || node.file || ""})`;
     editorPrompt.textContent = node.prompt;
 
     const saved = progress[node.id] && progress[node.id].code;
-    codeInput.value = saved || node.starter;
+    const isOldStub = saved && /# TODO: Iterate through schema items[\s\S]*pass\s*$/.test(saved.trim());
+    codeInput.value = (!isOldStub && saved) || node.starter;
     syncEditor();
+
+    renderNodeTabs();
 
     resultTag.textContent = "";
     resultTag.className = "result-tag";
@@ -884,8 +1653,16 @@
     if (aiAssistBtn) aiAssistBtn.style.display = "none";
 
     resetDockContent();
+    if (diagnosticsDock) {
+      diagnosticsDock.classList.add("collapsed");
+      if (dockCollapseBtn) {
+        dockCollapseBtn.textContent = "▴";
+        dockCollapseBtn.title = "Expand Diagnostics Dock";
+      }
+    }
 
     editorPanel.classList.add("open");
+    if (workspaceResizer) workspaceResizer.classList.add("visible");
     renderNodes();
 
     setTimeout(() => codeInput.focus(), 200);
@@ -893,10 +1670,12 @@
 
   function closeEditor() {
     editorPanel.classList.remove("open");
+    if (workspaceResizer) workspaceResizer.classList.remove("visible");
     activeNodeId = null;
     currentNode = null;
     hasAiAnalysis = false;
     if (aiAssistBtn) aiAssistBtn.style.display = "none";
+    if (nodeTabBar) nodeTabBar.style.display = "none";
     renderNodes();
   }
 
@@ -906,6 +1685,7 @@
     if (!currentNode) return;
     codeInput.value = currentNode.starter;
     syncEditor();
+    renderNodeTabs();
     resultTag.textContent = "";
     resultTag.className = "result-tag";
     if (consoleOut) {
@@ -923,6 +1703,9 @@
     if (!currentNode) return;
     const code = codeInput.value;
     runBtn.disabled = true;
+    setEdgesRunning(true);
+
+    setDockView("tests");
 
     const { exploitRate } = analyzeCodeSecurity(currentNode, code);
 
@@ -946,6 +1729,7 @@
 
     let serverEvaluated = false;
     let evalData = null;
+    let serverErrorMsg = "";
 
     if (window.ResyncApi) {
       try {
@@ -955,23 +1739,63 @@
           headers["Authorization"] = `Bearer ${session.access_token}`;
         }
         const evaluateUrl = await window.ResyncApi.getApiUrl("/api/client/submissions/evaluate");
+
+        // Multi-node workspace payload bundling: collect all node files across the project
+        const filesPayload = {};
+        let mainSourceCode = code;
+        if (scenario.nodes && scenario.nodes.length > 0) {
+          scenario.nodes.forEach((n) => {
+            const fileName = n.moduleFile || n.file || `${n.rawNodeId || n.id}.py`;
+            const fileCode = (currentNode && currentNode.id === n.id)
+              ? code
+              : ((progress[n.id] && progress[n.id].code) || n.starter || n.starterCode || "");
+            filesPayload[fileName] = fileCode;
+            if (n.file) filesPayload[n.file] = fileCode;
+            if (n.rawNodeId) filesPayload[`${n.rawNodeId}.py`] = fileCode;
+            if (n.id) filesPayload[n.id] = fileCode;
+            if (n.role === "entrypoint" || n.id === scenario.key || n.rawNodeId === "main") {
+              mainSourceCode = fileCode;
+            }
+          });
+        }
+
+        let effectiveChallengeId = currentNode.challengeId;
+        if (!effectiveChallengeId) {
+          if (currentNode.id && !["python", "c", "cpp", "java"].includes(currentNode.id)) {
+            effectiveChallengeId = currentNode.id;
+          } else {
+            effectiveChallengeId = scenario.key || currentNode.id;
+          }
+        }
+
+        const targetNodeId = currentNode.rawNodeId || currentNode.id;
+
         const resp = await fetch(evaluateUrl, {
           method: "POST",
           headers,
+          credentials: "omit",
           body: JSON.stringify({
-            challengeId: currentNode.id,
+            challengeId: effectiveChallengeId,
+            nodeId: targetNodeId,
             languageId: scenario.language,
             sourceCode: code,
+            files: filesPayload,
           }),
         });
         if (resp.ok) {
           evalData = await resp.json();
-          if (evalData && evalData.visibleResults) {
+          if (evalData && (evalData.visibleResults !== undefined || evalData.status)) {
             serverEvaluated = true;
           }
+        } else {
+          const errData = await resp.json().catch(() => ({}));
+          console.error("[EVALUATE] Server returned non-OK:", resp.status, errData);
+          serverErrorMsg = errData.error || errData.message || `Server returned HTTP ${resp.status}`;
         }
       } catch (netErr) {
+        console.error("[EVALUATE] Network error:", netErr);
         serverEvaluated = false;
+        serverErrorMsg = netErr.message;
       }
     }
 
@@ -981,43 +1805,54 @@
 
       if (serverEvaluated && evalData) {
         passedAll = evalData.status === "SYNCED";
-        testResults = evalData.visibleResults;
-        progress[currentNode.id].exploitRate = evalData.exploitRate;
-      } else {
-        // Safe offline local fallback
-        let testFn = null;
-        try {
-          testFn = currentNode.executor(code);
-        } catch (err) {
-          renderCompileError(err.message || String(err));
-          runBtn.disabled = false;
-          return;
+        testResults = evalData.visibleResults || [];
+        if (evalData.exploitRate !== undefined) {
+          progress[currentNode.id].exploitRate = evalData.exploitRate;
         }
 
-        passedAll = true;
-        currentNode.tests.forEach((t, idx) => {
-          const res = window.ResyncEvaluator.runTest(testFn, t.inputs, t.expected, t.validator);
-          if (!res.passed) passedAll = false;
-          testResults.push({
-            index: idx + 1,
-            name: t.name,
-            inputs: t.inputs,
-            expected: t.expected,
-            actual: res.actual,
-            passed: res.passed,
-            duration: res.duration,
-            error: res.error,
+        // Render diagnostics dock for compilation or execution errors
+        if (
+          evalData.status === "COMPILATION_ERROR" ||
+          evalData.status === "RUNTIME_ERROR" ||
+          evalData.status === "TIME_LIMIT_EXCEEDED" ||
+          evalData.status === "EVALUATOR_ERROR" ||
+          evalData.status === "INVALID_WORKSPACE"
+        ) {
+          renderCompileError({
+            status: evalData.status,
+            stderr: evalData.stderr || evalData.error,
+            message: evalData.error,
           });
-        });
+        }
+      } else {
+        renderServiceUnavailable(serverErrorMsg || "Local evaluation service is unreachable. Deterministic execution requires an active runner process. Offline regex validation has been de-authorized.");
+        setEdgesRunning(false);
+        runBtn.disabled = false;
+        return;
       }
 
       renderTestResults(testResults, passedAll);
+      setEdgesRunning(false);
       runBtn.disabled = false;
 
       if (passedAll) {
         if (aiAssistBtn) aiAssistBtn.style.display = "none";
         progress[currentNode.id].status = "SYNCED";
+
+        // Update companion nodes if nodeResults returned
+        if (evalData.nodeResults && typeof evalData.nodeResults === "object") {
+          scenario.nodes.forEach((n) => {
+            const nKey = n.rawNodeId || n.id;
+            const res = evalData.nodeResults[nKey] || evalData.nodeResults[n.id];
+            if (res && res.status) {
+              progress[n.id] = progress[n.id] || {};
+              progress[n.id].status = res.status;
+            }
+          });
+        }
+
         saveProgress(progress);
+        renderNodeTabs();
 
         resultTag.className = "result-tag ok";
         resultTag.textContent = "✓ BEHAVIOR SYNCHRONIZED";
@@ -1057,6 +1892,7 @@
 
         progress[currentNode.id].status = "FAILED";
         saveProgress(progress);
+        renderNodeTabs();
 
         resultTag.className = "result-tag error";
         resultTag.textContent = "✗ VERIFICATION FAILED";
@@ -1072,10 +1908,77 @@
         saveProgress(progress);
 
         renderNodes();
-        showToast(`Verification Failed! ${descendants.length} dependent nodes remain unsynchronized.`, "error");
+        const failMsg = descendants.length > 0
+          ? `Verification Failed! ${descendants.length} dependent nodes remain unsynchronized.`
+          : `Verification Failed! ${currentNode.name} did not pass validation criteria.`;
+        showToast(failMsg, "error");
       }
     }, 350);
   });
+
+  function renderServiceUnavailable(err) {
+    const errorMsg = err || "Evaluation backend service is unavailable. Please verify the local runner is running.";
+    if (valSummaryBadge) {
+      valSummaryBadge.className = "val-summary-badge mono fail";
+      valSummaryBadge.textContent = "SERVICE UNAVAILABLE";
+    }
+    if (tabTestCount) {
+      tabTestCount.textContent = "!";
+      tabTestCount.className = "tab-count mono";
+    }
+    if (dockStatusSummary) {
+      dockStatusSummary.textContent = "OFFLINE";
+      dockStatusSummary.style.color = "var(--magenta)";
+    }
+
+    if (diagnosticsDock && diagnosticsDock.classList.contains("collapsed")) {
+      diagnosticsDock.classList.remove("collapsed");
+      if (dockCollapseBtn) {
+        dockCollapseBtn.textContent = "▾";
+        dockCollapseBtn.title = "Collapse Diagnostics Dock";
+      }
+    }
+
+    if (valList) {
+      valList.innerHTML = `
+        <div class="test-case-row fail">
+          <div class="test-case-header">
+            <div class="test-case-header-left">
+              <span class="test-status-pill fail">OFFLINE</span>
+              <span class="test-name-text">EVALUATION SERVICE UNAVAILABLE</span>
+            </div>
+          </div>
+          <div class="test-detail-drawer open">
+            <div class="test-drawer-item error">
+              <span class="test-drawer-label">ERROR:</span>
+              <span>${escapeHtml(errorMsg)}</span>
+            </div>
+            <div class="test-drawer-item">
+              <span class="test-drawer-label">DETAIL:</span>
+              <span>Deterministic evaluation requires an active runner process. Offline regex validation is disabled to protect evaluation integrity.</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (consoleOut) {
+      consoleOut.innerHTML = `
+        <div class="test-case-row fail">
+          <div class="test-detail-drawer open">
+            <div class="test-drawer-item error">
+              <span class="test-drawer-label">SERVICE_UNAVAILABLE:</span>
+              <span>${escapeHtml(errorMsg)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    resultTag.className = "result-tag error";
+    resultTag.textContent = "⚠ EVALUATOR UNAVAILABLE";
+    showToast("Evaluation service unavailable. Submission was not evaluated.", "error");
+  }
 
   function renderCompileError(err) {
     lastFailureContext = {
@@ -1144,6 +2047,19 @@
     resultTag.textContent = "✗ RUNTIME ERROR";
   }
 
+  function formatTestVal(val, isActual) {
+    if (val === undefined) return "No inputs provided";
+    if (val === null) return isActual ? "null (None / no return value)" : "null";
+    try {
+      if (typeof val === "object") {
+        return JSON.stringify(val);
+      }
+      return String(val);
+    } catch (e) {
+      return String(val);
+    }
+  }
+
   function renderTestResults(results, passedAll) {
     const total = results.length;
     const passedCount = results.filter((r) => r.passed).length;
@@ -1202,15 +2118,15 @@
               <div class="test-drawer-grid">
                 <div class="test-drawer-item">
                   <span class="test-drawer-label">INPUT:</span>
-                  <code>${escapeHtml(JSON.stringify(r.inputs))}</code>
+                  <code>${escapeHtml(formatTestVal(r.inputs))}</code>
                 </div>
                 <div class="test-drawer-item expected">
                   <span class="test-drawer-label">EXPECTED:</span>
-                  <code>${escapeHtml(JSON.stringify(r.expected))}</code>
+                  <code>${escapeHtml(formatTestVal(r.expected))}</code>
                 </div>
                 <div class="test-drawer-item actual">
                   <span class="test-drawer-label">ACTUAL:</span>
-                  <code>${escapeHtml(JSON.stringify(r.actual))}</code>
+                  <code>${escapeHtml(formatTestVal(r.actual, true))}</code>
                 </div>
                 ${r.error ? `
                   <div class="test-drawer-item error">
@@ -1255,7 +2171,7 @@
               <span class="${r.passed ? "pass-text" : "fail-text"}">${r.passed ? "✓ PASSED" : "✗ FAILED"} (${r.duration}ms)</span>
             </div>
             <div class="test-case-detail">
-              Input: ${escapeHtml(JSON.stringify(r.inputs))} | Expected: ${escapeHtml(JSON.stringify(r.expected))} | Actual: ${escapeHtml(JSON.stringify(r.actual))}
+              Input: ${escapeHtml(formatTestVal(r.inputs))} | Expected: ${escapeHtml(formatTestVal(r.expected))} | Actual: ${escapeHtml(formatTestVal(r.actual, true))}
               ${r.error ? `<br><span style="color:var(--magenta);">Error: ${escapeHtml(r.error)}</span>` : ""}
             </div>
           </div>
@@ -1274,17 +2190,7 @@
       aiAssistBtn.textContent = "✦ ANALYZING...";
 
       if (tabAiDot) tabAiDot.classList.add("active");
-      if (window.innerWidth < 960) {
-        setDockView("ai");
-      }
-
-      if (diagnosticsDock && diagnosticsDock.classList.contains("collapsed")) {
-        diagnosticsDock.classList.remove("collapsed");
-        if (dockCollapseBtn) {
-          dockCollapseBtn.textContent = "▾";
-          dockCollapseBtn.title = "Collapse Diagnostics Dock";
-        }
-      }
+      setDockView("ai");
 
       if (aiDiagBody) {
         aiDiagBody.innerHTML = `
@@ -1320,6 +2226,7 @@
         const res = await fetch(url, {
           method: "POST",
           headers,
+          credentials: "omit",
           body: JSON.stringify(lastFailureContext),
         });
 

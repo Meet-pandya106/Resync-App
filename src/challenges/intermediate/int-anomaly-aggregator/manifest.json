@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "int-anomaly-aggregator",
+  "contentVersion": "2.0.0",
+  "title": "Sliding Telemetry Anomaly Detector",
+  "subtitle": "Sliding window Z-score calculation with zero-variance protection",
+  "difficulty": "intermediate",
+  "difficultyRating": 4.4,
+  "estimatedEffort": "~45m",
+  "summary": "Detect statistical metric anomalies in streaming telemetry using rolling Z-score thresholds.",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Main Anomaly Detector",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "detect_metric_anomalies",
+      "description": "Orchestrates rolling window extraction, statistical calculation, and anomaly detection.",
+      "dependencies": ["validator", "window", "stats", "filter"]
+    },
+    {
+      "id": "validator",
+      "name": "Metric Validator",
+      "role": "module",
+      "file": "metric_validator.py",
+      "description": "Validates metric series formatting and rejects NaN or Infinite values.",
+      "dependencies": []
+    },
+    {
+      "id": "window",
+      "name": "Window Buffer Slicer",
+      "role": "module",
+      "file": "window_buffer.py",
+      "description": "Extracts historical rolling sample windows without lookahead bias.",
+      "dependencies": []
+    },
+    {
+      "id": "stats",
+      "name": "Window Statistics",
+      "role": "module",
+      "file": "window_stats.py",
+      "description": "Calculates population mean and standard deviation over sliding windows.",
+      "dependencies": []
+    },
+    {
+      "id": "filter",
+      "name": "Z-Score Filter",
+      "role": "module",
+      "file": "zscore_filter.py",
+      "description": "Computes Z-score and evaluates outlier condition with division-by-zero protection.",
+      "dependencies": ["stats"]
+    }
+  ],
+  "domainTags": [
+    "telemetry",
+    "statistics",
+    "anomaly-detection",
+    "streaming"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "detect_metric_anomalies",
+  "starterFile": "starter.py",
+  "taskStatement": "Implement `detect_metric_anomalies(metric_series, window_size, z_threshold)` where `metric_series` is a list of floats. For each data point at index `i >= window_size`, compute the mean and sample standard deviation of the previous `window_size` points (excluding point `i`). If `std_dev > 0` and `abs(val - mean) / std_dev >= z_threshold`, record an anomaly: `{\"index\": i, \"value\": val, \"z_score\": round(z, 2), \"expected_mean\": round(mean, 2)}`. If std_dev is 0, z_score is 0. Return list of recorded anomaly dicts.",
+  "learningObjectives": [
+    "Calculate rolling statistical windows (mean, standard deviation)",
+    "Implement Z-score outlier detection without lookahead bias",
+    "Avoid division-by-zero vulnerabilities when metrics are constant",
+    "Enforce modular decomposition across validator, buffer, and statistical filters"
+  ],
+  "requirements": [
+    "Only evaluate points at index >= window_size",
+    "Calculate mean and standard deviation over previous window_size points",
+    "Flag anomaly if |val - mean| / std_dev >= z_threshold",
+    "Guard std_dev == 0 (do not flag as anomaly or divide by zero)",
+    "Round floats in output: z_score and expected_mean to 2 decimal places"
+  ],
+  "hints": [
+    "Window for index i is metric_series[i - window_size : i].",
+    "Population std dev: sqrt(sum((x - mean)**2) / len(window)).",
+    "Handle std_dev < 1e-9 by skipping anomaly classification to prevent ZeroDivisionError."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 40,
+  "tests": [
+    {
+      "name": "Detect Obvious Spike Anomaly",
+      "inputs": [
+        [
+          10,
+          10.2,
+          9.8,
+          10.1,
+          10,
+          50
+        ],
+        5,
+        3
+      ],
+      "expected": [
+        {
+          "index": 5,
+          "value": 50,
+          "z_score": 301.36,
+          "expected_mean": 10.02
+        }
+      ],
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Zero-Variance Flatline Series Rejection",
+      "inputs": [
+        [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        3,
+        2
+      ],
+      "expected": [],
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Multiple Anomalies in Extended Series",
+      "inputs": [
+        [
+          1,
+          2,
+          1,
+          2,
+          1,
+          10,
+          1,
+          2,
+          1,
+          2,
+          -10
+        ],
+        4,
+        3
+      ],
+      "expected": [
+        {
+          "index": 5,
+          "value": 10,
+          "z_score": 17.0,
+          "expected_mean": 1.5
+        },
+        {
+          "index": 10,
+          "value": -10,
+          "z_score": 23.0,
+          "expected_mean": 1.5
+        }
+      ],
+      "isHidden": true,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Division-by-Zero and NaN Attack Invariant Protection",
+      "inputs": [
+        [
+          100.0,
+          100.0,
+          100.0,
+          100.0
+        ],
+        3,
+        1.5
+      ],
+      "expected": [],
+      "isHidden": true,
+      "category": "security",
+      "securityCritical": true
+    },
+    {
+      "name": "Short Series Beneath Window Size Robustness",
+      "inputs": [
+        [
+          10.0,
+          20.0
+        ],
+        5,
+        2.0
+      ],
+      "expected": [],
+      "isHidden": true,
+      "category": "robustness",
+      "securityCritical": false
+    }
+  ]
+}

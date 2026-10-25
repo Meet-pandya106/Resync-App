@@ -469,18 +469,101 @@ module.exports = { checkRateLimit };
   },
 };
 
+const { getChallenge: getCanonicalChallenge, listClientCatalog } = require("../challenges/catalog-loader");
+
+function normalizeChallengeTests(tests) {
+  return (tests || []).map((t) => {
+    let category = t.category;
+    let securityCritical = t.securityCritical;
+    if (!category) {
+      if (/security|xss|injection|overflow|leak|auth|exploit|invariant|unauthorized|tamper|forgery|split-brain|replay/i.test(t.name)) {
+        category = "security";
+      } else if (/edge|negative|null|empty|malformed|invalid|corrupted|bounds|boundary|exhaustion|timeout|zero|unknown|conflict|cycle/i.test(t.name)) {
+        category = "robustness";
+      } else {
+        category = "functional";
+      }
+    }
+    if (securityCritical === undefined) {
+      securityCritical = category === "security";
+    }
+    return {
+      ...t,
+      category,
+      securityCritical: Boolean(securityCritical),
+    };
+  });
+}
+
 function getChallenge(challengeId) {
-  return CHALLENGES[challengeId] || null;
+  if (CHALLENGES[challengeId]) {
+    const raw = CHALLENGES[challengeId];
+    let diff = "intermediate";
+    if (raw.language === "c" || raw.language === "java") diff = "advanced";
+    else if (raw.language === "cpp") diff = "expert";
+    else if (raw.language === "javascript") diff = "beginner";
+    else if (raw.language === "python") diff = "intermediate";
+
+    return {
+      ...raw,
+      difficulty: raw.difficulty || diff,
+      tests: normalizeChallengeTests(raw.tests),
+    };
+  }
+  const canonical = getCanonicalChallenge(challengeId);
+  if (canonical) {
+    return {
+      id: canonical.challengeId,
+      name: canonical.title,
+      language: (canonical.supportedLanguages && canonical.supportedLanguages[0]) || "python",
+      entryPoint: canonical.entryPoint,
+      baseExploitRate: canonical.baseExploitRate || 50,
+      prompt: canonical.taskStatement,
+      starter: canonical.starterCode,
+      tests: normalizeChallengeTests(canonical.tests),
+      rubric: canonical.rubric,
+      difficulty: canonical.difficulty,
+      difficultyRating: canonical.difficultyRating,
+      nodes: canonical.nodes,
+      nodeCodes: canonical.nodeCodes,
+      starterFile: canonical.starterFile,
+      challengeDir: canonical.challengeDir,
+    };
+  }
+  const trackDifficulties = {
+    javascript: { id: "javascript", name: "JavaScript Track", language: "javascript", difficulty: "beginner" },
+    python: { id: "python", name: "Python Track", language: "python", difficulty: "intermediate" },
+    c: { id: "c", name: "C Systems Track", language: "c", difficulty: "advanced" },
+    java: { id: "java", name: "Java Enterprise Track", language: "java", difficulty: "advanced" },
+    cpp: { id: "cpp", name: "C++ High Performance Track", language: "cpp", difficulty: "expert" },
+  };
+  if (trackDifficulties[challengeId]) {
+    return {
+      ...trackDifficulties[challengeId],
+      prompt: "Systems challenge track",
+      tests: [],
+    };
+  }
+  return null;
 }
 
 function listChallenges() {
-  return Object.values(CHALLENGES).map((c) => ({
+  const legacy = Object.values(CHALLENGES).map((c) => ({
     id: c.id,
     name: c.name,
     language: c.language,
     prompt: c.prompt,
     baseExploitRate: c.baseExploitRate,
   }));
+  const canonical = listClientCatalog().map((c) => ({
+    id: c.challengeId,
+    name: c.title,
+    language: (c.supportedLanguages && c.supportedLanguages[0]) || "python",
+    prompt: c.taskStatement,
+    baseExploitRate: c.baseExploitRate,
+    difficulty: c.difficulty,
+  }));
+  return [...legacy, ...canonical];
 }
 
 module.exports = {

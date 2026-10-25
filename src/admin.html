@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="
+      default-src 'self';
+      script-src 'self';
+      style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+      font-src 'self' https://fonts.gstatic.com data:;
+      connect-src 'self' http://localhost:* http://127.0.0.1:* https: https://*.supabase.co;
+      img-src 'self' data: https:;
+      media-src 'self';
+      object-src 'none';
+      base-uri 'self';
+      form-action 'self';
+      frame-ancestors 'none';
+    "
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Re-Sync // ADMIN OPERATIONS CONSOLE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --black: #0a0a0a;
+        --black-2: #121210;
+        --black-3: #18191c;
+        --yellow: #f4d900;
+        --yellow-soft: #ffe873;
+        --yellow-dim: #8a7d10;
+        --cyan: #28f0d8;
+        --magenta: #ff2e6c;
+        --green: #8bff9a;
+        --line: rgba(244, 217, 0, 0.18);
+        --admin-accent: #ff2e6c;
+        --admin-bg-tint: rgba(255, 46, 108, 0.05);
+      }
+
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: var(--black);
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(40, 240, 216, 0.35);
+        border: 1px solid var(--black);
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: var(--cyan);
+      }
+      ::-webkit-scrollbar-corner {
+        background: var(--black);
+      }
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(40, 240, 216, 0.35) var(--black);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html, body {
+        height: 100%;
+        background: var(--black);
+        color: var(--yellow-soft);
+        font-family: "Rajdhani", sans-serif;
+        font-size: 15px;
+        overflow: hidden;
+      }
+
+      .mono {
+        font-family: "Share Tech Mono", monospace;
+      }
+
+      /* State Screens (Loading, MFA, Denied, Disabled) */
+      .state-screen {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: var(--black);
+        z-index: 9999;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        text-align: center;
+      }
+
+      .state-box {
+        max-width: 520px;
+        width: 100%;
+        background: var(--black-2);
+        border: 1px solid var(--line);
+        padding: 2.5rem;
+        box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
+        position: relative;
+      }
+
+      .state-box::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: var(--admin-accent);
+      }
+
+      .state-icon {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+        font-family: "Share Tech Mono", monospace;
+      }
+
+      .state-title {
+        font-family: "Orbitron", sans-serif;
+        font-size: 1.4rem;
+        letter-spacing: 0.08em;
+        margin-bottom: 1rem;
+        color: #fff;
+      }
+
+      .state-desc {
+        color: #a0a0a0;
+        line-height: 1.5;
+        margin-bottom: 1.8rem;
+        font-size: 0.95rem;
+      }
+
+      .state-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+      }
+
+      /* Admin Shell Layout */
+      #admin-shell {
+        display: none;
+        flex-direction: column;
+        height: 100vh;
+        width: 100vw;
+      }
+
+      /* Persistent Top Bar */
+      .admin-topbar {
+        height: 52px;
+        background: var(--black-2);
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 1.25rem;
+        z-index: 100;
+        flex-shrink: 0;
+      }
+
+      .topbar-left {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      .admin-context-pill {
+        background: var(--admin-accent);
+        color: #000;
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.75rem;
+        font-weight: 900;
+        letter-spacing: 0.1em;
+        padding: 0.3rem 0.75rem;
+        border-radius: 2px;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+
+      .app-brand {
+        font-family: "Orbitron", sans-serif;
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #fff;
+        letter-spacing: 0.05em;
+      }
+
+      .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.85rem;
+      }
+
+      .operator-badge {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--cyan);
+        background: rgba(40, 240, 216, 0.08);
+        border: 1px solid rgba(40, 240, 216, 0.25);
+        padding: 0.25rem 0.6rem;
+        border-radius: 2px;
+      }
+
+      .role-tag {
+        color: var(--yellow);
+        font-weight: bold;
+      }
+
+      .clock-display {
+        color: #888;
+      }
+
+      .btn-exit-admin {
+        color: #aaa;
+        text-decoration: none;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.3rem 0.6rem;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 2px;
+        transition: all 0.2s;
+      }
+
+      .btn-exit-admin:hover {
+        color: #fff;
+        border-color: #fff;
+        background: rgba(255, 255, 255, 0.05);
+      }
+
+      /* Main Body Layout */
+      .admin-main {
+        display: flex;
+        flex: 1;
+        overflow: hidden;
+      }
+
+      /* Left Sidebar */
+      .admin-sidebar {
+        width: 250px;
+        background: var(--black-2);
+        border-right: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+        overflow-y: auto;
+      }
+
+      .sidebar-nav {
+        list-style: none;
+        padding: 1rem 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+      }
+
+      .nav-link {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1.25rem;
+        color: #a0a0a0;
+        text-decoration: none;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.9rem;
+        letter-spacing: 0.04em;
+        border-left: 3px solid transparent;
+        transition: all 0.15s ease;
+      }
+
+      .nav-link:hover {
+        color: #fff;
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .nav-link.active {
+        color: var(--yellow);
+        background: rgba(244, 217, 0, 0.06);
+        border-left-color: var(--yellow);
+        font-weight: bold;
+      }
+
+      .nav-icon {
+        font-size: 1rem;
+        width: 20px;
+        text-align: center;
+        opacity: 0.8;
+      }
+
+      /* Content Area */
+      .admin-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1.75rem;
+        background: var(--black);
+      }
+
+      /* Global Component Styling */
+      .view-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .view-header h2 {
+        font-family: "Orbitron", sans-serif;
+        font-size: 1.25rem;
+        color: #fff;
+        letter-spacing: 0.05em;
+      }
+
+      /* Badges & Chips */
+      .badge {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.75rem;
+        padding: 0.2rem 0.5rem;
+        border-radius: 2px;
+        font-weight: bold;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .badge-cyan {
+        color: var(--cyan);
+        background: rgba(40, 240, 216, 0.1);
+        border: 1px solid rgba(40, 240, 216, 0.3);
+      }
+
+      .badge-yellow {
+        color: var(--yellow);
+        background: rgba(244, 217, 0, 0.1);
+        border: 1px solid rgba(244, 217, 0, 0.3);
+      }
+
+      .badge-magenta {
+        color: var(--magenta);
+        background: rgba(255, 46, 108, 0.1);
+        border: 1px solid rgba(255, 46, 108, 0.3);
+      }
+
+      .badge-green {
+        color: var(--green);
+        background: rgba(139, 255, 154, 0.1);
+        border: 1px solid rgba(139, 255, 154, 0.3);
+      }
+
+      .status-chip {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.75rem;
+        padding: 0.15rem 0.45rem;
+        border-radius: 2px;
+        display: inline-block;
+        font-weight: bold;
+      }
+
+      .chip-synced {
+        color: var(--green);
+        background: rgba(139, 255, 154, 0.12);
+        border: 1px solid rgba(139, 255, 154, 0.4);
+      }
+
+      .chip-desync {
+        color: var(--yellow);
+        background: rgba(244, 217, 0, 0.12);
+        border: 1px solid rgba(244, 217, 0, 0.4);
+      }
+
+      .chip-failed {
+        color: var(--magenta);
+        background: rgba(255, 46, 108, 0.12);
+        border: 1px solid rgba(255, 46, 108, 0.4);
+      }
+
+      /* Stats Grid */
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 1.25rem;
+        margin-bottom: 2rem;
+      }
+
+      .stat-card {
+        background: var(--black-2);
+        border: 1px solid var(--line);
+        padding: 1.25rem;
+        border-radius: 2px;
+        transition: transform 0.1s ease, border-color 0.1s ease;
+      }
+
+      .stat-card:hover {
+        border-color: rgba(244, 217, 0, 0.4);
+      }
+
+      .stat-title {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.8rem;
+        color: #888;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.5rem;
+      }
+
+      .stat-value {
+        font-family: "Orbitron", sans-serif;
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--yellow-soft);
+        margin-bottom: 0.5rem;
+      }
+
+      .stat-sub {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.8rem;
+        color: #aaa;
+      }
+
+      /* Filter Bar & Controls */
+      .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+        background: var(--black-2);
+        border: 1px solid var(--line);
+        padding: 0.75rem 1rem;
+        align-items: center;
+      }
+
+      .search-input, .select-input {
+        background: var(--black-3);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: #fff;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.85rem;
+        padding: 0.4rem 0.75rem;
+        border-radius: 2px;
+        outline: none;
+      }
+
+      .search-input:focus, .select-input:focus {
+        border-color: var(--yellow);
+      }
+
+      .search-input {
+        min-width: 220px;
+        flex: 1;
+      }
+
+      /* Tables */
+      .data-table-container,
+      .table-container {
+        background: var(--black-2);
+        border: 1px solid var(--line);
+        border-radius: 2px;
+        overflow-x: auto;
+        margin-bottom: 1.5rem;
+      }
+
+      .admin-table,
+      .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.85rem;
+        text-align: left;
+      }
+
+      .admin-table th,
+      .data-table th {
+        background: var(--black-3);
+        color: var(--yellow-dim);
+        font-weight: bold;
+        letter-spacing: 0.05em;
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+      }
+
+      .admin-table td,
+      .data-table td {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        color: #ccc;
+        white-space: nowrap;
+      }
+
+      .admin-table tr:hover td,
+      .data-table tr:hover td {
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      /* Buttons */
+      .btn {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.85rem;
+        padding: 0.45rem 1rem;
+        border: 1px solid transparent;
+        border-radius: 2px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        transition: all 0.15s ease;
+      }
+
+      .btn-primary {
+        background: var(--yellow);
+        color: #000;
+        font-weight: bold;
+      }
+
+      .btn-primary:hover {
+        background: #fff;
+      }
+
+      .btn-secondary {
+        background: var(--black-3);
+        color: #ccc;
+        border-color: rgba(255, 255, 255, 0.2);
+      }
+
+      .btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+      }
+
+      .btn-danger {
+        background: rgba(255, 46, 108, 0.15);
+        color: var(--magenta);
+        border-color: var(--magenta);
+      }
+
+      .btn-danger:hover {
+        background: var(--magenta);
+        color: #000;
+      }
+
+      .btn-warning {
+        background: rgba(244, 217, 0, 0.15);
+        color: var(--yellow);
+        border-color: var(--yellow);
+      }
+
+      .btn-warning:hover {
+        background: var(--yellow);
+        color: #000;
+      }
+
+      .btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.75rem;
+      }
+
+      /* Modals & Dialogs */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.75);
+        backdrop-filter: blur(2px);
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+      }
+
+      .admin-modal {
+        background: var(--black-2);
+        border: 1px solid var(--line);
+        box-shadow: 0 0 50px rgba(0, 0, 0, 0.9);
+        width: 100%;
+        max-width: 500px;
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .modal-header {
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .modal-header h3 {
+        font-family: "Orbitron", sans-serif;
+        font-size: 1rem;
+        color: #fff;
+      }
+
+      .modal-body {
+        padding: 1.25rem;
+      }
+
+      .modal-actions {
+        padding: 1rem 1.25rem;
+        background: var(--black-3);
+        border-top: 1px solid var(--line);
+        display: flex;
+        gap: 0.75rem;
+        justify-content: flex-end;
+      }
+
+      /* Feedback Messages */
+      .form-feedback {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.85rem;
+        margin-top: 0.75rem;
+        min-height: 1.2rem;
+      }
+
+      .form-feedback.error {
+        color: var(--magenta);
+      }
+
+      .form-feedback.success {
+        color: var(--green);
+      }
+
+      .form-feedback.info {
+        color: var(--cyan);
+      }
+
+      /* Code / Pre Views */
+      .code-preview, .json-block {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.8rem;
+        background: var(--black-3);
+        border: 1px solid var(--line);
+        padding: 1rem;
+        border-radius: 2px;
+        overflow-x: auto;
+        color: #ccc;
+        white-space: pre-wrap;
+      }
+
+      /* Pagination Bar */
+      .pagination-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.75rem 1rem;
+        background: var(--black-2);
+        border: 1px solid var(--line);
+        border-top: none;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.85rem;
+        color: #888;
+      }
+
+      /* Detail Drawer */
+      .detail-drawer {
+        background: var(--black-2);
+        border: 1px solid var(--line);
+        margin-bottom: 1.5rem;
+        padding: 1.25rem;
+        border-radius: 2px;
+      }
+
+      .drawer-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .drawer-header h3 {
+        font-family: "Orbitron", sans-serif;
+        font-size: 1.1rem;
+        color: var(--yellow-soft);
+      }
+
+      .drawer-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 1rem;
+      }
+
+      .drawer-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.85rem;
+      }
+
+      .drawer-label {
+        color: #888;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+      }
+
+      .drawer-val {
+        color: #eee;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- STATE 1: INITIAL LOADING -->
+    <div id="state-loading" class="state-screen" style="display: flex;">
+      <div class="state-box">
+        <div class="state-icon" style="color: var(--yellow);">[ SYNCING ]</div>
+        <h2 class="state-title">INITIALIZING OPERATOR CONSOLE</h2>
+        <p class="state-desc">Verifying administrative credentials and session assurance level...</p>
+      </div>
+    </div>
+
+    <!-- STATE 2: STEP-UP MFA REQUIRED -->
+    <div id="state-mfa" class="state-screen">
+      <div class="state-box">
+        <div class="state-icon" style="color: var(--admin-accent);">[ SEC-MFA ]</div>
+        <h2 class="state-title">AAL2 ELEVATION REQUIRED</h2>
+        <p class="state-desc" id="mfa-stepup-desc">
+          Administrative access strictly mandates Authenticator Assurance Level 2 (AAL2).
+          Enter the 6-digit TOTP code from your registered authenticator device to elevate your session.
+        </p>
+
+        <!-- Inline TOTP Enrollment Panel (shown automatically if device is not enrolled or on request) -->
+        <div id="mfa-enroll-panel" style="display: none; margin: 1.25rem 0; padding: 1.25rem; background: var(--black-2); border: 1px dashed var(--yellow); border-radius: 6px; text-align: center;">
+          <div style="font-size: 0.8rem; color: var(--yellow); font-family: 'Share Tech Mono', monospace; margin-bottom: 0.5rem; letter-spacing: 0.1em; text-transform: uppercase;">
+            [ AUTHENTICATOR ENROLLMENT DETECTED ]
+          </div>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem; line-height: 1.4;">
+            Scan this QR code with Google Authenticator, Authy, or 1Password, or enter the secret key manually below:
+          </p>
+          <div id="mfa-admin-qr-container" style="display: flex; justify-content: center; align-items: center; margin-bottom: 1rem; min-height: 160px;"></div>
+          <div style="background: var(--black-3); padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 4px; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; max-width: 380px; margin: 0 auto 0.75rem;">
+            <code id="mfa-admin-secret-display" style="font-family: 'Share Tech Mono', monospace; color: var(--cyan); font-size: 0.85rem; word-break: break-all; user-select: all;"></code>
+            <button id="copy-admin-secret-btn" type="button" class="btn btn-secondary" style="padding: 0.2rem 0.5rem; font-size: 0.75rem; white-space: nowrap;">COPY</button>
+          </div>
+          <div style="font-size: 0.75rem; color: #888;">Once added to your authenticator, enter the 6-digit code below to verify:</div>
+        </div>
+
+        <form id="mfa-stepup-form">
+          <input
+            id="mfa-totp-input"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="6"
+            placeholder="000000"
+            autocomplete="one-time-code"
+            style="
+              width: 180px;
+              text-align: center;
+              font-family: 'Share Tech Mono', monospace;
+              font-size: 1.8rem;
+              letter-spacing: 0.3em;
+              background: var(--black-3);
+              color: var(--yellow);
+              border: 1px solid var(--yellow);
+              padding: 0.5rem;
+              margin-bottom: 1.25rem;
+              outline: none;
+            "
+          />
+          <div id="mfa-stepup-feedback" class="form-feedback"></div>
+          <div class="state-actions" style="margin-top: 1.25rem;">
+            <button id="mfa-stepup-submit" type="submit" class="btn btn-primary">VERIFY TOKEN</button>
+            <button id="btn-toggle-mfa-enroll" type="button" class="btn btn-secondary" style="font-size: 0.8rem;">SETUP AUTHENTICATOR</button>
+            <a href="menu.html" class="btn btn-secondary">CANCEL</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- STATE 3: PERMISSION DENIED -->
+    <div id="state-denied" class="state-screen">
+      <div class="state-box">
+        <div class="state-icon" style="color: var(--magenta);">[ 403 FORBIDDEN ]</div>
+        <h2 class="state-title">ACCESS RESTRICTED</h2>
+        <p id="state-denied-message" class="state-desc">
+          Administrative clearance required. Your identity does not possess verified operator privileges.
+        </p>
+        <div id="state-denied-feedback" class="form-feedback" style="margin-bottom: 1rem; display: none;"></div>
+        <div class="state-actions">
+          <button id="btn-request-admin-claim" type="button" class="btn btn-primary" style="background: var(--yellow); color: var(--black-base); border-color: var(--yellow);">CLAIM / SYNC OPERATOR ROLE</button>
+          <a href="menu.html" class="btn btn-secondary">RETURN TO RE-SYNC</a>
+          <a href="login.html" class="btn btn-secondary">SWITCH ACCOUNT</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATE 4: SERVICE DISABLED -->
+    <div id="state-disabled" class="state-screen">
+      <div class="state-box">
+        <div class="state-icon" style="color: #888;">[ 503 OFFLINE ]</div>
+        <h2 class="state-title">TOPOLOGY GATE INACTIVE</h2>
+        <p class="state-desc">
+          Administrative routing is currently deactivated on this application node (RESYNC_ADMIN_ENABLED=false).
+          Contact your deployment infrastructure administrator to enable operator endpoints.
+        </p>
+        <div class="state-actions">
+          <a href="menu.html" class="btn btn-secondary">RETURN TO RE-SYNC</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN ADMIN SHELL (Visible when authenticated & AAL2) -->
+    <div id="admin-shell">
+      <!-- Persistent Top Bar -->
+      <header class="admin-topbar">
+        <div class="topbar-left">
+          <div class="admin-context-pill">
+            <span>&#9888;</span> ADMIN CONTEXT
+          </div>
+          <div class="app-brand">RE-SYNC // OPS CONSOLE</div>
+        </div>
+        <div class="topbar-right">
+          <div id="topbar-clock" class="clock-display">UTC: --:--:--</div>
+          <div class="operator-badge">
+            <span id="topbar-operator-id">OP: IDENTIFYING...</span>
+            <span class="role-tag" id="topbar-operator-role">ADMIN // AAL2</span>
+          </div>
+          <button id="topbar-refresh" class="btn btn-secondary btn-sm" title="Refresh Current View">
+            &#8635; REFRESH
+          </button>
+          <a href="menu.html" class="btn-exit-admin" title="Exit Admin Console">
+            &larr; RETURN TO RE-SYNC
+          </a>
+        </div>
+      </header>
+
+      <!-- Main Body -->
+      <div class="admin-main">
+        <!-- Sidebar Navigation -->
+        <nav class="admin-sidebar" aria-label="Admin Navigation">
+          <ul class="sidebar-nav">
+            <li>
+              <a href="#/overview" class="nav-link" data-route="overview">
+                <span class="nav-icon">&#9638;</span> Overview
+              </a>
+            </li>
+            <li>
+              <a href="#/users" class="nav-link" data-route="users">
+                <span class="nav-icon">&#9787;</span> Operator Accounts
+              </a>
+            </li>
+            <li>
+              <a href="#/challenges" class="nav-link" data-route="challenges">
+                <span class="nav-icon">&#9874;</span> Challenge Catalog
+              </a>
+            </li>
+            <li>
+              <a href="#/submissions" class="nav-link" data-route="submissions">
+                <span class="nav-icon">&#9745;</span> Submissions & Eval
+              </a>
+            </li>
+            <li>
+              <a href="#/runner" class="nav-link" data-route="runner">
+                <span class="nav-icon">&#9881;</span> Runner & Sandbox Ops
+              </a>
+            </li>
+            <li>
+              <a href="#/system" class="nav-link" data-route="system">
+                <span class="nav-icon">&#9889;</span> System & Config
+              </a>
+            </li>
+            <li>
+              <a href="#/audit" class="nav-link" data-route="audit">
+                <span class="nav-icon">&#9776;</span> Audit Ledger
+              </a>
+            </li>
+            <li>
+              <a href="#/payments" class="nav-link" data-route="payments">
+                <span class="nav-icon">&#36;</span> Payments & Orders
+              </a>
+            </li>
+            <li>
+              <a href="#/ai" class="nav-link" data-route="ai">
+                <span class="nav-icon">&#9670;</span> AI Advisor Diagnostics
+              </a>
+            </li>
+            <li>
+              <a href="#/settings" class="nav-link" data-route="settings">
+                <span class="nav-icon">&#9879;</span> Product & Themes
+              </a>
+            </li>
+            <li>
+              <a href="#/approvals" class="nav-link" data-route="approvals">
+                <span class="nav-icon">&#9744;</span> Dual Approvals
+              </a>
+            </li>
+            <li>
+              <a href="#/incidents" class="nav-link" data-route="incidents">
+                <span class="nav-icon">&#9888;</span> Incidents & Alerts
+              </a>
+            </li>
+            <li>
+              <a href="#/email" class="nav-link" data-route="email">
+                <span class="nav-icon">&#9993;</span> Email Outbox
+              </a>
+            </li>
+            <li>
+              <a href="#/entitlements" class="nav-link" data-route="entitlements">
+                <span class="nav-icon">&#9733;</span> Entitlement Audit
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <!-- Dynamic Content Mount Area -->
+        <main id="admin-content" class="admin-content" role="region" aria-live="polite">
+          <!-- Views rendered dynamically via AdminRouter -->
+        </main>
+      </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/notify.js"></script>
+    <script src="js/theme-manager.js"></script>
+    <script src="js/supabase-auth.js"></script>
+    <script src="js/admin/api.js"></script>
+    <script src="js/admin/views.js"></script>
+    <script src="js/admin/router.js"></script>
+    <script src="js/admin/main.js"></script>
+  </body>
+</html>

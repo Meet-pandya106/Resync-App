@@ -32,3 +32,13 @@ Thumbs.db
 latest.yml
 latest-mac.yml
 latest-linux.yml
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Temporary archives & project export folders
+*.zip
+md project files/
+

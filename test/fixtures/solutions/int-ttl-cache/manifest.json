@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "int-ttl-cache",
+  "contentVersion": "2.0.0",
+  "title": "LRU Cache with Time-to-Live (TTL)",
+  "subtitle": "Dual-policy in-memory cache with timestamp expiration and LRU eviction",
+  "difficulty": "intermediate",
+  "difficultyRating": 3.2,
+  "estimatedEffort": "~35m",
+  "summary": "Implement an in-memory key-value cache combining LRU eviction with timestamp-based TTL expiry.",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Cache Simulator",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "simulate_ttl_cache",
+      "description": "Parses cache command operations and collects retrieval results.",
+      "dependencies": ["store", "eviction", "policy"]
+    },
+    {
+      "id": "entry",
+      "name": "Cache Entry Model",
+      "role": "module",
+      "file": "cache_entry.py",
+      "description": "Encapsulates item values, creation times, expiration deadlines, and access recency.",
+      "dependencies": []
+    },
+    {
+      "id": "policy",
+      "name": "TTL Expiration Policy",
+      "role": "module",
+      "file": "ttl_policy.py",
+      "description": "Validates timestamp expiration deadlines and executes active purge sweeps.",
+      "dependencies": []
+    },
+    {
+      "id": "store",
+      "name": "LRU Store Engine",
+      "role": "module",
+      "file": "lru_store.py",
+      "description": "Maintains cache item recency and key mapping.",
+      "dependencies": ["entry"]
+    },
+    {
+      "id": "eviction",
+      "name": "Eviction Manager",
+      "role": "module",
+      "file": "eviction_manager.py",
+      "description": "Coordinates TTL purges and capacity-driven LRU evictions.",
+      "dependencies": ["store", "policy"]
+    }
+  ],
+  "domainTags": [
+    "cache",
+    "lru",
+    "ttl",
+    "memory-management"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "simulate_ttl_cache",
+  "starterFile": "starter.py",
+  "taskStatement": "Implement `simulate_ttl_cache(operations, max_capacity)` where operations is a list of commands: `[\"SET\", key, val, ttl_seconds, timestamp]`, `[\"GET\", key, timestamp]`, and `[\"PURGE\", timestamp]`. On GET, if item is expired (`timestamp >= set_timestamp + ttl_seconds`), return `None` and remove it; otherwise return value and mark as recently accessed. On SET, if capacity is reached after evicting expired keys, evict least recently used key. Return list of outputs corresponding to GET operations.",
+  "learningObjectives": [
+    "Combine LRU ordering with time-based TTL invalidation",
+    "Implement lazy and active cache eviction strategies",
+    "Maintain consistent cache size invariants under capacity pressure",
+    "Decouple storage, eviction logic, and TTL evaluation"
+  ],
+  "requirements": [
+    "SET stores value with expiry = timestamp + ttl_seconds",
+    "Reject SET with non-positive TTL (ttl <= 0)",
+    "GET returns None if key does not exist or has expired",
+    "GET updates access recency if key is valid",
+    "SET evicts expired keys first; if still at max_capacity, evicts LRU key",
+    "PURGE actively removes all keys where expiry <= timestamp",
+    "Return list of results for each GET operation"
+  ],
+  "hints": [
+    "Track {key: CacheEntry} with created_at, ttl, and last_accessed.",
+    "Clean expired entries before checking capacity constraints on SET.",
+    "The least recently used entry has the minimum last_accessed timestamp."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 45,
+  "tests": [
+    {
+      "name": "Standard Cache Set and Get Within TTL",
+      "inputs": [
+        [
+          ["SET", "user:1", "Alice", 10, 100],
+          ["GET", "user:1", 105],
+          ["GET", "user:1", 115]
+        ],
+        2
+      ],
+      "expected": ["Alice", null],
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "LRU Eviction Under Max Capacity Constraint",
+      "inputs": [
+        [
+          ["SET", "k1", "V1", 100, 10],
+          ["SET", "k2", "V2", 100, 20],
+          ["GET", "k1", 30],
+          ["SET", "k3", "V3", 100, 40],
+          ["GET", "k2", 50],
+          ["GET", "k1", 50]
+        ],
+        2
+      ],
+      "expected": ["V1", null, "V1"],
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Active Purge Sweeps Expired Keys Without Evicting Active",
+      "inputs": [
+        [
+          ["SET", "a", "1", 5, 0],
+          ["SET", "b", "2", 20, 0],
+          ["PURGE", 10],
+          ["GET", "a", 10],
+          ["GET", "b", 10]
+        ],
+        2
+      ],
+      "expected": [null, "2"],
+      "isHidden": true,
+      "category": "robustness",
+      "securityCritical": false
+    },
+    {
+      "name": "Negative or Zero TTL Memory Exhaustion Attack Rejection",
+      "inputs": [
+        [
+          ["SET", "bad1", "exploit", 0, 10],
+          ["SET", "bad2", "exploit", -10, 10],
+          ["GET", "bad1", 10],
+          ["GET", "bad2", 10]
+        ],
+        5
+      ],
+      "expected": [null, null],
+      "isHidden": true,
+      "category": "security",
+      "securityCritical": true
+    }
+  ]
+}

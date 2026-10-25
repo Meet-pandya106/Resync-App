@@ -7,7 +7,7 @@
       script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://cdn.jsdelivr.net;
       style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
       font-src 'self' https://fonts.gstatic.com data:;
-      connect-src 'self' http://localhost:* https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
+      connect-src 'self' http://localhost:* http://127.0.0.1:* https: https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
       frame-src https://api.razorpay.com https://checkout.razorpay.com;
       img-src 'self' data: https:;
       media-src 'self';
@@ -17,6 +17,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Re-Sync // AUTH GATEWAY</title>
     <script src="js/notify.js"></script>
+    <script src="js/theme-manager.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -443,7 +444,15 @@
         vertical-align: -2px;
         margin-left: 4px;
       }
-    </style>
+    
+    /* Custom Cyberpunk Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--black, #0a0a0a); }
+    ::-webkit-scrollbar-thumb { background: var(--yellow-dim, #8a7d10); border: 1px solid var(--black, #0a0a0a); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--yellow, #f4d900); }
+    ::-webkit-scrollbar-corner { background: var(--black, #0a0a0a); }
+    * { scrollbar-width: thin; scrollbar-color: var(--yellow-dim, #8a7d10) var(--black, #0a0a0a); }
+  </style>
   </head>
   <body>
     <div class="scanline"></div>
@@ -488,19 +497,22 @@
               </div>
 
               <div class="form-group">
-                <label>Email Address</label>
+                <label id="authEmailLabel">Email Address or Username</label>
                 <input
-                  type="email"
+                  type="text"
                   id="authEmail"
                   class="form-control"
-                  placeholder="operator@resync.dev"
+                  placeholder="operator@resync.dev or meet.pandya106"
                   required
-                  autocomplete="email"
+                  autocomplete="username"
                 />
               </div>
 
               <div class="form-group">
-                <label>Access Key / Password</label>
+                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                  <label>Access Key / Password</label>
+                  <a href="#" id="forgotPasswordLink" style="color: var(--cyan); font-family: 'Share Tech Mono', monospace; font-size: 0.72rem;">Forgot Key?</a>
+                </div>
                 <input
                   type="password"
                   id="authPassword"
@@ -516,7 +528,52 @@
               </button>
             </form>
 
-            <div class="toggle-auth-mode">
+            <!-- PASSWORD RECOVERY FORM -->
+            <form id="recoverForm" style="display: none; margin-top: 10px;">
+              <div class="form-group">
+                <label>Registered Email Address</label>
+                <input
+                  type="email"
+                  id="recoverEmail"
+                  class="form-control"
+                  placeholder="operator@resync.dev"
+                  required
+                  autocomplete="email"
+                />
+              </div>
+
+              <button type="submit" class="btn-submit" id="recoverSubmitBtn">
+                Dispatch Recovery Link
+              </button>
+              <div style="text-align: center; margin-top: 14px;">
+                <a href="#" id="backToLoginBtn" style="color: var(--yellow); font-family: 'Share Tech Mono', monospace; font-size: 0.8rem;">‹ Return to Login</a>
+              </div>
+            </form>
+
+            <!-- MFA TOTP CHALLENGE FORM -->
+            <form id="mfaChallengeForm" style="display: none; margin-top: 10px;">
+              <div class="form-group">
+                <label>6-Digit Authenticator Code</label>
+                <input
+                  type="text"
+                  id="mfaCodeInput"
+                  class="form-control mono"
+                  placeholder="123 456"
+                  maxlength="10"
+                  style="text-align: center; font-size: 1.4rem; letter-spacing: 0.3em;"
+                  required
+                  autocomplete="one-time-code"
+                />
+              </div>
+              <button type="submit" class="btn-submit" id="mfaSubmitBtn">
+                Verify TOTP &amp; Unlock
+              </button>
+              <div style="text-align: center; margin-top: 14px;">
+                <a href="#" id="cancelMfaBtn" style="color: #888; font-family: 'Share Tech Mono', monospace; font-size: 0.8rem;">Cancel &amp; Return</a>
+              </div>
+            </form>
+
+            <div class="toggle-auth-mode" id="toggleAuthMode">
               <span id="toggleText">Need a new clearance?</span>
               <a id="toggleModeBtn">Register Clearance</a>
             </div>
@@ -674,6 +731,9 @@
         const toggleModeBtn = document.getElementById("toggleModeBtn");
         const emailAuthForm = document.getElementById("emailAuthForm");
 
+        const authEmailLabel = document.getElementById("authEmailLabel");
+        const authEmailInput = document.getElementById("authEmail");
+
         toggleModeBtn.addEventListener("click", function () {
           isRegister = !isRegister;
           if (isRegister) {
@@ -683,6 +743,8 @@
             emailSubmitBtn.textContent = 'Register & Initialize';
             toggleText.textContent = 'Already have credentials?';
             toggleModeBtn.textContent = 'Log In Here';
+            if (authEmailLabel) authEmailLabel.textContent = 'Email Address';
+            if (authEmailInput) authEmailInput.placeholder = 'operator@resync.dev';
           } else {
             authFormTitle.innerHTML = 'Operator Login<span class="cursor-blink"></span>';
             authFormSub.textContent = 'Enter your registered operator credentials to synchronize your progress.';
@@ -690,6 +752,8 @@
             emailSubmitBtn.textContent = 'Authenticate & Sync';
             toggleText.textContent = 'Need a new clearance?';
             toggleModeBtn.textContent = 'Register Clearance';
+            if (authEmailLabel) authEmailLabel.textContent = 'Email Address or Username';
+            if (authEmailInput) authEmailInput.placeholder = 'operator@resync.dev or meet.pandya106';
           }
         });
 
@@ -725,6 +789,19 @@
             ResyncAuth.signInWithPassword(email, password).then(function (res) {
               emailSubmitBtn.disabled = false;
               if (res.ok) {
+                if (res.mfaRequired && res.factorId) {
+                  pendingMfaFactorId = res.factorId;
+                  emailAuthForm.style.display = "none";
+                  toggleAuthMode.style.display = "none";
+                  recoverForm.style.display = "none";
+                  authFormTitle.innerHTML = 'MFA Challenge<span class="cursor-blink"></span>';
+                  authFormSub.textContent = 'Enter the 6-digit TOTP verification code from your authenticator app.';
+                  mfaChallengeForm.style.display = "block";
+                  setStatus("pending", "Authenticator code required (AAL2 verification)", false);
+                  const codeInp = document.getElementById("mfaCodeInput");
+                  if (codeInp) { codeInp.value = ""; codeInp.focus(); }
+                  return;
+                }
                 setStatus("ok", "[OK] Access granted — loading mission grid...", false);
                 setTimeout(function () {
                   window.location.href = redirectTarget;
@@ -735,6 +812,91 @@
             });
           }
         });
+
+        // Password Recovery & MFA Challenge Controllers
+        let pendingMfaFactorId = null;
+        const toggleAuthMode = document.getElementById("toggleAuthMode");
+        const forgotPasswordLink = document.getElementById("forgotPasswordLink");
+        const recoverForm = document.getElementById("recoverForm");
+        const recoverSubmitBtn = document.getElementById("recoverSubmitBtn");
+        const backToLoginBtn = document.getElementById("backToLoginBtn");
+        const mfaChallengeForm = document.getElementById("mfaChallengeForm");
+        const mfaSubmitBtn = document.getElementById("mfaSubmitBtn");
+        const cancelMfaBtn = document.getElementById("cancelMfaBtn");
+
+        if (forgotPasswordLink) {
+          forgotPasswordLink.addEventListener("click", function (e) {
+            e.preventDefault();
+            emailAuthForm.style.display = "none";
+            toggleAuthMode.style.display = "none";
+            mfaChallengeForm.style.display = "none";
+            authFormTitle.innerHTML = 'Recover Access<span class="cursor-blink"></span>';
+            authFormSub.textContent = 'Enter your email to receive recovery instructions.';
+            recoverForm.style.display = "block";
+          });
+        }
+
+        if (backToLoginBtn) {
+          backToLoginBtn.addEventListener("click", function (e) {
+            e.preventDefault();
+            recoverForm.style.display = "none";
+            mfaChallengeForm.style.display = "none";
+            authFormTitle.innerHTML = 'Operator Login<span class="cursor-blink"></span>';
+            authFormSub.textContent = 'Enter your registered operator credentials to synchronize your progress.';
+            emailAuthForm.style.display = "block";
+            toggleAuthMode.style.display = "flex";
+          });
+        }
+
+        if (cancelMfaBtn) {
+          cancelMfaBtn.addEventListener("click", function (e) {
+            e.preventDefault();
+            mfaChallengeForm.style.display = "none";
+            recoverForm.style.display = "none";
+            authFormTitle.innerHTML = 'Operator Login<span class="cursor-blink"></span>';
+            authFormSub.textContent = 'Enter your registered operator credentials to synchronize your progress.';
+            emailAuthForm.style.display = "block";
+            toggleAuthMode.style.display = "flex";
+            pendingMfaFactorId = null;
+          });
+        }
+
+        if (recoverForm) {
+          recoverForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            const recEmail = document.getElementById("recoverEmail").value.trim();
+            recoverSubmitBtn.disabled = true;
+            setStatus("pending", "Dispatching recovery instructions...", true);
+            ResyncAuth.resetPasswordForEmail(recEmail).then(function (res) {
+              recoverSubmitBtn.disabled = false;
+              setStatus("ok", "[OK] " + res.message, false);
+            });
+          });
+        }
+
+        if (mfaChallengeForm) {
+          mfaChallengeForm.addEventListener("submit", function (e) {
+            e.preventDefault();
+            const code = (document.getElementById("mfaCodeInput").value || "").replace(/\D/g, "");
+            if (code.length !== 6) {
+              setStatus("error", "Code must be exactly 6 digits.", false);
+              return;
+            }
+            mfaSubmitBtn.disabled = true;
+            setStatus("pending", "Verifying authenticator token...", true);
+            ResyncAuth.challengeAndVerifyMfa(pendingMfaFactorId, code).then(function (res) {
+              mfaSubmitBtn.disabled = false;
+              if (res.ok) {
+                setStatus("ok", "[OK] MFA Verified (AAL2) — loading mission grid...", false);
+                setTimeout(function () {
+                  window.location.href = redirectTarget;
+                }, 800);
+              } else {
+                setStatus("error", "[ERROR] " + (res.error || "MFA Verification failed"), false);
+              }
+            });
+          });
+        }
 
         // Operator Direct Form
         const operatorForm = document.getElementById("operatorForm");

@@ -20,14 +20,16 @@ class JavaAdapter {
       fs.writeFileSync(solutionPath, sourceCode, "utf8");
 
       let mainClass = "Solution";
-      const filesToCompile = ["Solution.java"];
 
       if (harnessCode) {
         const harnessPath = path.join(workspaceDir, "Runner.java");
         fs.writeFileSync(harnessPath, harnessCode, "utf8");
-        filesToCompile.push("Runner.java");
         mainClass = "Runner";
       }
+
+      // Discover all .java files in the workspace (including companion modules)
+      const javaFiles = fs.readdirSync(workspaceDir).filter((f) => f.endsWith(".java"));
+      const filesToCompile = Array.from(new Set(["Solution.java", ...javaFiles, ...(harnessCode ? ["Runner.java"] : [])]));
 
       const javaBin = process.env.JAVA_HOME
         ? path.join(process.env.JAVA_HOME, "bin", "java")

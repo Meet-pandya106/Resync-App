@@ -1,0 +1,162 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ReSyncChallengeManifest",
+  "description": "Validation schema for Re-Sync canonical challenge manifests",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "challengeId",
+    "contentVersion",
+    "title",
+    "difficulty",
+    "difficultyRating",
+    "summary",
+    "domainTags",
+    "supportedLanguages",
+    "entryPoint",
+    "starterFile",
+    "taskStatement",
+    "learningObjectives",
+    "requirements",
+    "hints",
+    "rubric",
+    "baseExploitRate",
+    "tests"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "challengeId": {
+      "type": "string",
+      "pattern": "^(beg|int|adv|exp)-[a-z0-9-]+$"
+    },
+    "contentVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 100
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": ["beginner", "intermediate", "advanced", "expert"]
+    },
+    "difficultyRating": {
+      "type": "number",
+      "minimum": 1.0,
+      "maximum": 5.0
+    },
+    "estimatedEffort": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 300
+    },
+    "domainTags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "supportedLanguages": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["python", "javascript", "c", "cpp", "java"]
+      },
+      "minItems": 1
+    },
+    "entryPoint": {
+      "type": "string",
+      "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+    },
+    "starterFile": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9._/-]+$"
+    },
+    "taskStatement": {
+      "type": "string",
+      "minLength": 20
+    },
+    "learningObjectives": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "requirements": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "hints": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 2
+    },
+    "rubric": {
+      "type": "object",
+      "required": ["functional", "security", "robustness", "efficiency", "maintainability"],
+      "properties": {
+        "functional": { "type": "integer", "const": 60 },
+        "security": { "type": "integer", "const": 15 },
+        "robustness": { "type": "integer", "const": 10 },
+        "efficiency": { "type": "integer", "const": 10 },
+        "maintainability": { "type": "integer", "const": 5 }
+      }
+    },
+    "baseExploitRate": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "subtitle": {
+      "type": "string"
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "role", "file", "dependencies"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "role": { "type": "string", "enum": ["entrypoint", "module", "utility", "schema"] },
+          "file": { "type": "string" },
+          "entryPoint": { "type": "string" },
+          "description": { "type": "string" },
+          "dependencies": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["name", "inputs", "expected", "isHidden"],
+        "properties": {
+          "name": { "type": "string", "minLength": 3 },
+          "inputs": { "type": "array" },
+          "expected": {},
+          "isHidden": { "type": "boolean" },
+          "category": {
+            "type": "string",
+            "enum": ["functional", "security", "robustness"]
+          },
+          "securityCritical": { "type": "boolean" }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

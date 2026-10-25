@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "exp-cache-coordinator",
+  "contentVersion": "1.0.0",
+  "title": "Distributed Cache Stampede Coalescer (Single-Flight)",
+  "subtitle": "Single-flight request coalescing to defend against cache stampedes",
+  "difficulty": "expert",
+  "difficultyRating": 9.2,
+  "estimatedEffort": "~85m",
+  "summary": "Coordinate high-concurrency read requests to prevent cache stampedes using single-flight deduplication.",
+  "domainTags": [
+    "concurrency",
+    "caching",
+    "single-flight",
+    "performance"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "coordinate_cache_stampede",
+  "starterFile": "starter.py",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Stampede Coalescer Main",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "coordinate_cache_stampede",
+      "description": "Orchestrates concurrent read requests across local TTL cache and single-flight group.",
+      "dependencies": ["cache", "flight"]
+    },
+    {
+      "id": "cache",
+      "name": "Cache Store",
+      "role": "module",
+      "file": "cache_store.py",
+      "entryPoint": "CacheStore",
+      "description": "In-memory cache with TTL expiration and thread-safe semantics.",
+      "dependencies": []
+    },
+    {
+      "id": "flight",
+      "name": "Flight Group",
+      "role": "module",
+      "file": "flight_group.py",
+      "entryPoint": "FlightGroup",
+      "description": "Deduplicates concurrent in-flight requests within a 0.5s window.",
+      "dependencies": []
+    }
+  ],
+  "taskStatement": "Implement `coordinate_cache_stampede(requests, simulated_data_store)` where `requests` is a list of `{req_id: str, key: str, timestamp: float}` arriving simultaneously. If key is in cache and fresh (`timestamp < cache[key].expiry`), return cached value immediately (0 db reads). If key is missing or expired, only ONE request may fetch from simulated_data_store (a 'flight leader'). All other concurrent requests arriving within `flight_window_seconds = 0.5` wait and receive the coalesced result. Return `{\"db_read_count\": int, \"cache_hit_count\": int, \"coalesced_count\": int, \"results\": {req_id: value}}`.",
+  "learningObjectives": [
+    "Prevent Thundering Herd / Cache Stampede under extreme load",
+    "Implement single-flight request coalescing patterns",
+    "Optimize database read efficiency while preserving data freshness"
+  ],
+  "requirements": [
+    "Cache hits return immediately without triggering database reads",
+    "Concurrent cache misses for the same key must coalesce into a single DB read",
+    "Record total db_read_count, cache_hit_count, and coalesced_count",
+    "Return results dict mapping every req_id to its fetched or cached value"
+  ],
+  "hints": [
+    "Track active flights in a dict: in_flight[key] = (leader_timestamp, fetched_value).",
+    "Requests within flight_window_seconds of leader_timestamp coalesce.",
+    "Update cache upon DB fetch so future requests hit cache."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 15,
+  "tests": [
+    {
+      "name": "5 Concurrent Requests Coalesce into 1 DB Read",
+      "inputs": [
+        [
+          {
+            "req_id": "r1",
+            "key": "popular_item",
+            "timestamp": 10
+          },
+          {
+            "req_id": "r2",
+            "key": "popular_item",
+            "timestamp": 10.1
+          },
+          {
+            "req_id": "r3",
+            "key": "popular_item",
+            "timestamp": 10.15
+          },
+          {
+            "req_id": "r4",
+            "key": "popular_item",
+            "timestamp": 10.2
+          },
+          {
+            "req_id": "r5",
+            "key": "popular_item",
+            "timestamp": 10.3
+          }
+        ],
+        {
+          "popular_item": {
+            "title": "Widget X",
+            "price": 99
+          }
+        }
+      ],
+      "expected": {
+        "db_read_count": 1,
+        "cache_hit_count": 0,
+        "coalesced_count": 4,
+        "results": {
+          "r1": {
+            "title": "Widget X",
+            "price": 99
+          },
+          "r2": {
+            "title": "Widget X",
+            "price": 99
+          },
+          "r3": {
+            "title": "Widget X",
+            "price": 99
+          },
+          "r4": {
+            "title": "Widget X",
+            "price": 99
+          },
+          "r5": {
+            "title": "Widget X",
+            "price": 99
+          }
+        }
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Distinct Keys Trigger Separate Database Reads",
+      "inputs": [
+        [
+          {
+            "req_id": "r1",
+            "key": "item_A",
+            "timestamp": 1
+          },
+          {
+            "req_id": "r2",
+            "key": "item_B",
+            "timestamp": 1
+          }
+        ],
+        {
+          "item_A": "data_A",
+          "item_B": "data_B"
+        }
+      ],
+      "expected": {
+        "db_read_count": 2,
+        "cache_hit_count": 0,
+        "coalesced_count": 0,
+        "results": {
+          "r1": "data_A",
+          "r2": "data_B"
+        }
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Empty Request List Handling",
+      "inputs": [
+        [],
+        {}
+      ],
+      "expected": {
+        "db_read_count": 0,
+        "cache_hit_count": 0,
+        "coalesced_count": 0,
+        "results": {}
+      },
+      "isHidden": true,
+      "category": "robustness",
+      "securityCritical": false
+    }
+  ]
+}

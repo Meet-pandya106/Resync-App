@@ -7,7 +7,7 @@
     script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://cdn.jsdelivr.net;
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
     font-src 'self' https://fonts.gstatic.com data:;
-    connect-src 'self' http://localhost:* https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
+    connect-src 'self' http://localhost:* http://127.0.0.1:* https: https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
     frame-src https://api.razorpay.com https://checkout.razorpay.com;
     img-src 'self' data: https:;
     media-src 'self';
@@ -17,6 +17,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script src="js/notify.js"></script>
   <script src="js/api-client.js"></script>
+    <script src="js/theme-manager.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -116,7 +117,7 @@
       background: var(--yellow);
       box-shadow: 0 0 10px var(--yellow);
     }
-    .main-nav { display: flex; gap: 36px; }
+    .main-nav { display: flex; gap: 24px; align-items: center; }
     .main-nav a {
       text-decoration: none;
       color: #bbb;
@@ -339,15 +340,16 @@
       <button class="back-btn" onclick="if(history.length>1){history.back();}else{location.href='menu.html';}">‹ BACK</button>
       <div class="logo">
         <span class="dot"></span>
-        <a href="menu.html">Re-Sync</a>
+        <a href="index.html">Re-Sync</a>
       </div>
     </div>
     <nav class="main-nav">
+      <a href="index.html">Home</a>
       <a href="leaderboard.html" class="active">Leaderboard</a>
       <a href="community.html">Community</a>
       <a href="docs.html">Docs</a>
       <a href="about.html">About</a>
-      <a href="payment.html" class="upgrade">Upgrade ★</a>
+      <a href="upgrade.html" class="upgrade">Upgrade ★</a>
     </nav>
     <a href="profile.html" class="operator">
       <img src="assets/images/default-avatar.svg" alt="Avatar" id="leaderboardAvatar" />
@@ -531,13 +533,13 @@
           const resp = await fetch(url);
           if (resp.ok) {
             const json = await resp.json();
-            if (json && json.leaderboard && json.leaderboard.length > 0) {
-              mockData = json.leaderboard.concat(mockData);
+            if (json && Array.isArray(json.leaderboard)) {
+              mockData = json.leaderboard;
               renderTable();
             }
           }
         } catch (e) {
-          // Gracefully retain default operators if backend is unreachable
+          // Keep current state if network error
         }
       }
     }

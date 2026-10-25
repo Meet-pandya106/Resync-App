@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ReSyncAiDiagnosticRequest",
+  "description": "Payload schema sent to Socratic AI diagnostic advisor service",
+  "type": "object",
+  "required": ["nodeId", "nodeName", "nodePrompt", "userCode", "testResults"],
+  "properties": {
+    "nodeId": { "type": "string" },
+    "nodeName": { "type": "string" },
+    "nodePrompt": { "type": "string" },
+    "userCode": { "type": "string" },
+    "testResults": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "passed"],
+        "properties": {
+          "name": { "type": "string" },
+          "passed": { "type": "boolean" },
+          "actual": {},
+          "expected": {},
+          "error": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "threats": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    }
+  },
+  "additionalProperties": false
+}

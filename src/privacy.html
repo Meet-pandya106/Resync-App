@@ -7,20 +7,25 @@
     script-src 'self' 'unsafe-inline';
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
     font-src 'self' https://fonts.gstatic.com data:;
-    connect-src 'self' http://localhost:* https://*.supabase.co;
+    connect-src 'self' http://localhost:* http://127.0.0.1:* https: https://*.supabase.co;
     img-src 'self' data: https:;
     base-uri 'self';
   ">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Re-Sync // Privacy Policy</title>
+  <script src="js/theme-manager.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <style>
     :root {
       --black: #0a0a0a;
+      --black2: #121210;
       --yellow: #f4d900;
       --yellow-soft: #ffe873;
+      --yellow-dim: #8a7d10;
+      --cyan: #28f0d8;
+      --magenta: #ff2e6c;
       --line: rgba(244, 217, 0, 0.18);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -28,59 +33,178 @@
       background: var(--black);
       color: #d4d4d8;
       font-family: 'Rajdhani', sans-serif;
-      line-height: 1.6;
-      padding: 40px 20px;
+      line-height: 1.7;
+      padding: 40px 20px 80px;
     }
     .container {
-      max-width: 800px;
+      max-width: 900px;
       margin: 0 auto;
       background: rgba(18, 18, 16, 0.95);
       border: 1px solid var(--line);
-      border-radius: 6px;
-      padding: 40px;
+      border-radius: 4px;
+      padding: 48px;
+      box-shadow: 0 0 50px rgba(0,0,0,0.8);
     }
-    h1, h2 {
+    h1, h2, h3 {
       font-family: 'Orbitron', sans-serif;
       color: var(--yellow);
       margin-bottom: 16px;
+      letter-spacing: 0.04em;
     }
-    h1 { font-size: 1.8rem; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 24px; }
-    h2 { font-size: 1.2rem; margin-top: 24px; }
-    p, li { font-size: 0.95rem; margin-bottom: 12px; }
-    ul { margin-left: 20px; margin-bottom: 16px; }
-    .mono { font-family: 'Share Tech Mono', monospace; color: var(--yellow-soft); }
+    h1 { font-size: 2.2rem; border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 24px; }
+    h2 { font-size: 1.35rem; margin-top: 36px; color: var(--yellow-soft); border-left: 3px solid var(--cyan); padding-left: 12px; }
+    h3 { font-size: 1.05rem; margin-top: 20px; color: var(--cyan); }
+    p, li { font-size: 1rem; color: #cfc8a8; margin-bottom: 12px; }
+    ul { margin-left: 24px; margin-bottom: 18px; }
+    li { margin-bottom: 8px; }
+    .mono { font-family: 'Share Tech Mono', monospace; }
+    .highlight { color: var(--yellow); font-weight: 600; }
     .back-btn {
-      display: inline-block;
-      margin-bottom: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 24px;
       color: var(--yellow);
       text-decoration: none;
       font-family: 'Share Tech Mono', monospace;
       font-size: 0.85rem;
+      border: 1px solid var(--line);
+      padding: 6px 14px;
+      transition: all 0.2s;
     }
+    .back-btn:hover {
+      background: rgba(244, 217, 0, 0.08);
+      border-color: var(--yellow);
+    }
+    .callout {
+      background: rgba(40, 240, 216, 0.05);
+      border: 1px solid rgba(40, 240, 216, 0.2);
+      padding: 16px 20px;
+      margin: 20px 0;
+      border-radius: 2px;
+    }
+    .footer-nav {
+      margin-top: 48px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.8rem;
+    }
+    .footer-nav a { color: var(--yellow-dim); text-decoration: none; }
+    .footer-nav a:hover { color: var(--yellow); }
+  
+    /* Custom Cyberpunk Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--black, #0a0a0a); }
+    ::-webkit-scrollbar-thumb { background: var(--yellow-dim, #8a7d10); border: 1px solid var(--black, #0a0a0a); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--yellow, #f4d900); }
+    ::-webkit-scrollbar-corner { background: var(--black, #0a0a0a); }
+    * { scrollbar-width: thin; scrollbar-color: var(--yellow-dim, #8a7d10) var(--black, #0a0a0a); }
   </style>
 </head>
 <body>
   <div class="container">
     <a href="menu.html" class="back-btn">‹ RETURN TO RE-SYNC MATRIX</a>
     <h1>PRIVACY POLICY</h1>
-    <div class="mono" style="margin-bottom: 20px;">// DATA INTEGRITY & PRIVACY SPECIFICATION — LAST UPDATED: 2026-10-14</div>
+    <div class="mono" style="margin-bottom: 24px; color: var(--cyan); font-size: 0.85rem;">
+      // DATA PROTECTION &amp; PRIVACY SPECIFICATION · EFFECTIVE DATE: OCTOBER 2026
+    </div>
 
-    <h2>1. Data Collection Overview</h2>
-    <p>Re-Sync collects minimal operational data necessary to facilitate simulation progress tracking, user identity synchronization, and subscription verification:</p>
+    <div class="callout">
+      <p style="margin: 0; font-size: 0.95rem; color: #e2e8f0;">
+        <strong>Summary:</strong> Re-Sync is a desktop developer simulation environment. We collect only the data necessary to authenticate your operator account, synchronize simulation progress, evaluate code submissions, and manage subscription entitlements. We do not sell user data or retain code submissions to train public AI models.
+      </p>
+    </div>
+
+    <h2>1. Information We Collect</h2>
+    <p>Re-Sync collects and processes specific data categories to operate the simulation and billing services:</p>
+    
+    <h3>A. Account &amp; Identity Data</h3>
     <ul>
-      <li>Account Credentials: Email address and display codename managed via Supabase.</li>
-      <li>Subscription Entitlements: Razorpay order IDs and payment IDs for cryptographic entitlement tracking. Raw credit card numbers are processed directly by Razorpay and are never received or stored by Re-Sync.</li>
-      <li>Simulation Telemetry: Scenario completion timestamps, execution scores, and node synchronization metrics.</li>
+      <li><strong>Authentication Information:</strong> Email address, cryptographically hashed passwords, and OAuth tokens managed via our trusted identity provider (Supabase).</li>
+      <li><strong>Operator Profile:</strong> Chosen display handle, preferred avatar image URL, and clearance tier status.</li>
+      <li><strong>Security Logs:</strong> Multi-factor authentication (MFA/TOTP) enrollment status for administrative access.</li>
     </ul>
 
-    <h2>2. Storage and Data Security</h2>
-    <p>User records and cryptographic entitlements are securely stored in Supabase with Row Level Security (RLS) enforcement. Passwords are cryptographically salted and hashed using modern standard work factors.</p>
+    <h3>B. Simulation Telemetry &amp; Code Submissions</h3>
+    <ul>
+      <li><strong>Challenge Execution:</strong> Source code submitted to the local runner for evaluation, test run outcomes, execution timestamps, and calculated 100-point rubric scores.</li>
+      <li><strong>Node Synchronization:</strong> Node completion status (e.g. SYNCED vs DESYNCED) saved locally in application storage and synchronized with your account profile when online.</li>
+      <li><strong>Exploit Telemetry:</strong> Anonymized test failure patterns used to calibrate exploit vulnerability scores and leaderboard rankings.</li>
+    </ul>
 
-    <h2>3. Third-Party Integrations</h2>
-    <p>Authentication services are provided by Supabase, and checkout transactions are facilitated through Razorpay. Data transfers follow TLS 1.3 encrypted transport protocols.</p>
+    <h3>C. Payment &amp; Billing Data</h3>
+    <ul>
+      <li><strong>Payment Transactions:</strong> Razorpay Order IDs, Payment IDs, Subscription IDs, and cryptographic HMAC-SHA256 signatures for entitlement verification.</li>
+      <li><strong>Payment Card Safety:</strong> All payment card numbers, UPI IDs, and netbanking credentials are processed directly by <strong>Razorpay (operating in Test Mode)</strong>. Re-Sync servers and client applications never receive, log, or store sensitive card numbers or CVVs.</li>
+    </ul>
 
-    <h2>4. User Rights and Data Deletion</h2>
-    <p>Users maintain the right to inspect or erase their account data. Account deletion requests can be initiated within user profile settings or dispatched via the account deletion API endpoint.</p>
+    <h3>D. Technical Diagnostics</h3>
+    <ul>
+      <li><strong>Client Logs:</strong> Standard application performance counters (total runs, compilation errors, execution durations) used strictly for node monitoring and diagnostic integrity.</li>
+    </ul>
+
+    <h2>2. How We Use Collected Data</h2>
+    <p>Collected data is used strictly for the following platform purposes:</p>
+    <ul>
+      <li>To authenticate operator identity and enforce clearance access levels (Free, Specialist, Architect).</li>
+      <li>To run deterministic rubric scoring and track your skill progression across CodeSpace challenges.</li>
+      <li>To verify Razorpay payment signatures on the backend and activate corresponding subscription entitlements.</li>
+      <li>To feed the real-time leaderboard rankings (showing operator handle, synchronization score, and clearance badge).</li>
+      <li>To troubleshoot runtime errors and maintain simulation stability.</li>
+    </ul>
+
+    <h2>3. Architect AI Advisor &amp; Socratic Prompt Processing</h2>
+    <p>When an operator with Architect Master Clearance interacts with the in-workspace Architect AI advisor:</p>
+    <ul>
+      <li><strong>Ephemeral Processing:</strong> Code snippets, error messages, and chat queries are transmitted over encrypted TLS channels to our AI inference pipeline (utilizing Google Gemini and Groq APIs) strictly to generate real-time Socratic hints and conceptual guidance.</li>
+      <li><strong>Zero Training Retention:</strong> Submissions and queries are processed ephemerally and are <strong>never used to train, fine-tune, or improve external foundation models</strong>.</li>
+      <li><strong>Exploit &amp; Solution Leakage Guard:</strong> Prompts are filtered by an automated safety policy engine to prevent reverse-engineering and preserve academic integrity.</li>
+    </ul>
+
+    <h2>4. Data Storage, Security &amp; Retention</h2>
+    <p>
+      User credentials, profiles, and subscription records are stored within Supabase PostgreSQL databases secured with strict <strong>Row-Level Security (RLS)</strong> policies. Access requires authenticated JSON Web Tokens (JWT).
+    </p>
+    <ul>
+      <li><strong>Transport Encryption:</strong> All client-to-server communications enforce TLS 1.3 encryption.</li>
+      <li><strong>Local Isolation:</strong> User code executes in isolated child processes with memory and execution timeouts (10 seconds maximum).</li>
+      <li><strong>Data Retention:</strong> Account data and challenge progress are retained while your account remains active. Operational logs are rotated and discarded on a regular schedule.</li>
+    </ul>
+
+    <h2>5. Third-Party Service Providers</h2>
+    <p>We work with trusted third-party infrastructure providers to deliver Re-Sync services:</p>
+    <ul>
+      <li><strong>Supabase:</strong> Cloud database, authentication, and Row Level Security.</li>
+      <li><strong>Razorpay:</strong> Payment order generation, checkout interface, and payment signature verification. Currently configured in Test Mode.</li>
+      <li><strong>Inference Providers (Google / Groq):</strong> Real-time Socratic AI guidance processing without persistent training storage.</li>
+    </ul>
+
+    <h2>6. Operator Rights &amp; Account Deletion</h2>
+    <p>Operators maintain complete authority over their personal data:</p>
+    <ul>
+      <li><strong>Inspection &amp; Export:</strong> You can review your profile statistics, synchronization history, and subscription status anytime via the User Profile page.</li>
+      <li><strong>Account Deletion:</strong> You may request complete erasure of your operator account, leaderboard entries, and stored progress through the Profile settings or by contacting project administration. Upon verification, your account record and associated data are permanently purged.</li>
+    </ul>
+
+    <h2>7. Policy Updates &amp; Contact</h2>
+    <p>
+      This Privacy Policy may be updated to reflect platform enhancements or regulatory adjustments. Changes will be posted within the application with an updated effective date.
+    </p>
+    <p>
+      For privacy inquiries, data deletion requests, or technical security reports, reach out via our official Discord community or submit an issue on the Re-Sync repository.
+    </p>
+
+    <div class="footer-nav">
+      <a href="terms.html">Terms of Service &rarr;</a>
+      <a href="refund.html">Cancellation &amp; Refund Policy &rarr;</a>
+      <a href="about.html">About Re-Sync &rarr;</a>
+      <a href="upgrade.html">Tier Matrix &rarr;</a>
+    </div>
   </div>
 </body>
 </html>

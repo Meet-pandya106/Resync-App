@@ -10,6 +10,10 @@ contextBridge.exposeInMainWorld("resync", {
   // P1-T1: Expose dynamic server port to renderer
   getServerPort: () => ipcRenderer.invoke("get-server-port"),
 
+  // Workstream A: Expose API Base URL and Backend Status
+  getApiBaseUrl: () => ipcRenderer.invoke("get-api-base-url"),
+  getBackendStatus: () => ipcRenderer.invoke("get-backend-status"),
+
   // P4-T1: Expose local crash dump directory path
   getCrashPath: () => ipcRenderer.invoke("get-crash-path"),
 

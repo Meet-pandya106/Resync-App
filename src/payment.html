@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://cdn.jsdelivr.net;
+    script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://*.razorpay.com https://cdn.jsdelivr.net;
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
     font-src 'self' https://fonts.gstatic.com data:;
-    connect-src 'self' http://localhost:* https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
-    frame-src https://api.razorpay.com https://checkout.razorpay.com;
+    connect-src 'self' http://localhost:* http://127.0.0.1:* https: https://*.supabase.co https://api.razorpay.com https://*.razorpay.com https://lumberjack.razorpay.com;
+    frame-src 'self' about: blob: https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com;
     img-src 'self' data: https:;
     media-src 'self';
     object-src 'none';
@@ -18,6 +18,7 @@
   <title>Re-Sync // Payment Gateway</title>
   <script src="js/notify.js"></script>
   <script src="js/api-client.js"></script>
+    <script src="js/theme-manager.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -89,7 +90,7 @@
     .logo { display: flex; align-items: center; gap: 12px; font-family: 'Orbitron', sans-serif; font-size: 2rem; font-weight: 700; color: var(--yellow); }
     .logo a { color: inherit; text-decoration: none; }
     .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 10px var(--yellow); }
-    .main-nav { display: flex; gap: 36px; }
+    .main-nav { display: flex; gap: 24px; align-items: center; }
     .main-nav a { text-decoration: none; color: #bbb; font-size: .82rem; letter-spacing: .18em; text-transform: uppercase; transition: .25s; }
     .main-nav a:hover, .main-nav a.active { color: var(--yellow); }
     .upgrade { color: var(--yellow) !important; }
@@ -501,10 +502,11 @@
       <button class="back-btn" onclick="if(history.length>1){history.back();}else{location.href='upgrade.html';}">‹ BACK</button>
       <div class="logo">
         <span class="dot"></span>
-        <a href="menu.html">Re-Sync</a>
+        <a href="index.html">Re-Sync</a>
       </div>
     </div>
     <nav class="main-nav">
+      <a href="index.html">Home</a>
       <a href="leaderboard.html">Leaderboard</a>
       <a href="community.html">Community</a>
       <a href="docs.html">Docs</a>
@@ -610,11 +612,15 @@
           SELECTED :: <span class="rzp">RAZORPAY GATEWAY</span>
         </div>
 
+        <div id="testModeAlert" style="margin-bottom: 16px; padding: 10px 14px; background: rgba(40, 240, 216, 0.08); border: 1px solid rgba(40, 240, 216, 0.3); font-family: 'Share Tech Mono', monospace; font-size: 0.78rem; color: var(--cyan);">
+          ⚡ TEST MODE ACTIVE — No real money is charged. Live payment gateway settings disabled.
+        </div>
+
         <button class="confirm-btn" id="confirmBtn" style="background:#0284c7; border-color:#0284c7;">
           LAUNCH RAZORPAY CHECKOUT
         </button>
 
-        <button type="button" class="confirm-btn" id="devBypassBtn" style="margin-top: 10px; background: transparent; border: 1px dashed var(--cyan); color: var(--cyan);">
+        <button type="button" class="confirm-btn" id="devBypassBtn" style="display: none; margin-top: 10px; background: transparent; border: 1px dashed var(--cyan); color: var(--cyan);">
           [DEV TESTING] ACTIVATE SPECIALIST CLEARANCE
         </button>
 
@@ -631,22 +637,21 @@
           &nbsp;&nbsp;order_summary.dat
         </div>
         <div class="panel-body">
-          <div class="order-tier">EXPERT</div>
-          <div class="order-name">SPECIALIST</div>
-          <ul class="order-features">
-            <li>Access to all scenarios</li>
-            <li>Day-one scenario access</li>
-            <li>Priority leaderboard placement</li>
-            <li>Detailed performance analytics</li>
-            <li>Early access to new features</li>
-            <li>Exclusive operator badge</li>
+          <div class="order-tier" id="orderTier">SPECIALIST CLEARANCE</div>
+          <div class="order-name" id="orderName">SPECIALIST</div>
+          <ul class="order-features" id="orderFeatures">
+            <li>Access to all canonical scenarios</li>
+            <li>Specialist Cyber Themes (Cyan, Matrix, Crimson)</li>
+            <li>Priority Socratic AI diagnostics on failures</li>
+            <li>Detailed performance analytics &amp; leaderboard</li>
+            <li>Verified Specialist operator badge</li>
           </ul>
           <hr class="order-divider">
           <div class="order-total">
             <span class="order-total-label">Total</span>
             <div>
-              <span class="order-total-price">₹999</span>
-              <span class="order-total-suffix">/month</span>
+              <span class="order-total-price" id="orderTotalPrice">₹999</span>
+              <span class="order-total-suffix" id="orderTotalSuffix">/month</span>
             </div>
           </div>
           <div class="order-note">▸ Razorpay Official SDK Active</div>
@@ -670,8 +675,8 @@
         <button class="gw-close" id="gwClose">&times;</button>
       </div>
       <div class="gw-amount-bar">
-        <span class="gw-amount-label">Specialist Plan Subscription</span>
-        <span class="gw-amount-val">₹999.00 INR</span>
+        <span class="gw-amount-label" id="gwAmountLabel">Specialist Plan Subscription</span>
+        <span class="gw-amount-val" id="gwAmountVal">₹999 INR</span>
       </div>
       
       <div class="gw-body" id="gwFormView">
@@ -680,7 +685,7 @@
         </p>
 
         <button type="button" class="gw-submit" id="gwSubmitBtn">
-          PAY WITH RAZORPAY (₹999.00 INR)
+          PAY WITH RAZORPAY (₹999 INR)
         </button>
       </div>
 
@@ -690,7 +695,7 @@
         </div>
         <div class="gw-success-title">Razorpay Payment Successful!</div>
         <div class="gw-tx-id" id="gwTxId">pay_rzp_test_9948271</div>
-        <p style="color:#94a3b8; font-size:0.85rem; margin-bottom:20px;">Specialist Clearance Upgrade Activated.</p>
+        <p style="color:#94a3b8; font-size:0.85rem; margin-bottom:20px;" id="gwSuccessMsg">Specialist Clearance Upgrade Activated.</p>
         <button class="gw-submit" id="gwContinueBtn" style="background:#10b981;">
           RETURN TO RE-SYNC MATRIX
         </button>
@@ -705,24 +710,84 @@
   <script src="js/supabase-auth.js"></script>
   <script src="js/razorpay-config.js"></script>
   <script>
+    // Immediate synchronous session restoration (prevents any flash of generic Operator)
+    try {
+      const rawSession = localStorage.getItem("resync_supabase_session");
+      if (rawSession) {
+        const parsed = JSON.parse(rawSession);
+        const meta = parsed.user?.user_metadata || {};
+        const immediateName =
+          meta.full_name ||
+          meta.name ||
+          meta.user_name ||
+          meta.preferred_username ||
+          parsed.user?.email ||
+          null;
+        const immediateAvatar = meta.avatar_url || meta.picture || null;
+        if (immediateName) {
+          const opNameEl = document.getElementById('operatorName');
+          if (opNameEl) opNameEl.textContent = immediateName;
+        }
+        if (immediateAvatar) {
+          const opAvatarEl = document.getElementById('paymentAvatar');
+          if (opAvatarEl) opAvatarEl.src = immediateAvatar;
+        }
+      }
+    } catch (_) {}
+
+    const cachedName = localStorage.getItem("resync_custom_username");
+    const cachedAvatar = localStorage.getItem("resync_custom_avatar");
+    if (cachedName) {
+      const opNameEl = document.getElementById('operatorName');
+      if (opNameEl) opNameEl.textContent = cachedName;
+    }
+    if (cachedAvatar) {
+      const opAvatarEl = document.getElementById('paymentAvatar');
+      if (opAvatarEl) opAvatarEl.src = cachedAvatar;
+    }
+
     let activeUser = null;
-    ResyncAuth.getValidSession().then(session => {
+    ResyncAuth.getValidSession().then(async session => {
       if (!session || !session.user) {
         location.href = 'login.html?redirect=' + encodeURIComponent('payment.html');
         return;
       }
       activeUser = session.user;
-      const name =
-        activeUser.user_metadata?.user_name ||
-        activeUser.user_metadata?.preferred_username ||
+      let name =
         activeUser.user_metadata?.full_name ||
         activeUser.user_metadata?.name ||
+        activeUser.user_metadata?.user_name ||
+        activeUser.user_metadata?.preferred_username ||
         activeUser.email ||
+        localStorage.getItem("resync_custom_username") ||
         'Operator';
       document.getElementById('operatorName').textContent = name;
-      const avatar = activeUser.user_metadata?.avatar_url || activeUser.user_metadata?.picture;
+      let avatar = activeUser.user_metadata?.avatar_url || activeUser.user_metadata?.picture || localStorage.getItem("resync_custom_avatar");
       const avatarEl = document.getElementById('paymentAvatar');
       if (avatar && avatarEl) avatarEl.src = avatar;
+
+      // Authoritative profile sync from server
+      if (session && session.access_token && window.ResyncApi) {
+        try {
+          const profileUrl = await window.ResyncApi.getApiUrl('/api/client/profile-stats');
+          const pRes = await fetch(profileUrl, {
+            headers: { Authorization: 'Bearer ' + session.access_token }
+          });
+          if (pRes.ok) {
+            const pData = await pRes.json();
+            if (pData && pData.profile) {
+              if (pData.profile.displayName) {
+                document.getElementById('operatorName').textContent = pData.profile.displayName;
+              }
+              if (pData.profile.avatarUrl && avatarEl) {
+                avatarEl.src = pData.profile.avatarUrl;
+              }
+            }
+          }
+        } catch (pErr) {}
+      }
+    }).catch(err => {
+      console.warn('[AUTH SESSION INIT WARNING]:', err.message);
     });
 
     const grid = document.getElementById('methodsGrid');
@@ -759,160 +824,422 @@
     const gwSuccessView = document.getElementById('gwSuccessView');
     const gwContinueBtn = document.getElementById('gwContinueBtn');
 
-    confirmBtn.addEventListener('click', async function() {
-      if (!selectedMethod) return;
-
-    // Check for upgrade required reason banner
     const urlParams = new URLSearchParams(window.location.search);
+    let selectedPlanId = urlParams.get('plan') || 'specialist_monthly';
+    let selectedCadence = urlParams.get('cadence') || 'monthly';
+    const isArchitect = selectedPlanId.includes('architect');
+    if (isArchitect) {
+      selectedPlanId = selectedCadence === 'monthly' ? 'architect_monthly' : `architect_${selectedCadence}`;
+    } else {
+      selectedPlanId = selectedCadence === 'monthly' ? 'specialist_monthly' : `specialist_${selectedCadence}`;
+    }
+
+    // Update order summary elements to match selected plan
+    const orderTierEl = document.getElementById('orderTier');
+    const orderNameEl = document.getElementById('orderName');
+    const orderFeaturesEl = document.getElementById('orderFeatures');
+    const orderTotalPriceEl = document.getElementById('orderTotalPrice');
+    const orderTotalSuffixEl = document.getElementById('orderTotalSuffix');
+    const gwAmountLabelEl = document.getElementById('gwAmountLabel');
+    const gwAmountValEl = document.getElementById('gwAmountVal');
+    const gwSubmitBtnEl = document.getElementById('gwSubmitBtn');
+    const gwSuccessMsgEl = document.getElementById('gwSuccessMsg');
+    const devBypassBtn = document.getElementById('devBypassBtn');
+
+    if (isArchitect) {
+      if (orderTierEl) orderTierEl.textContent = 'ARCHITECT CLEARANCE';
+      if (orderNameEl) orderNameEl.textContent = 'ARCHITECT';
+      if (selectedCadence === 'weekly') {
+        if (orderTotalPriceEl) orderTotalPriceEl.textContent = '₹599';
+        if (orderTotalSuffixEl) orderTotalSuffixEl.textContent = '/week';
+        if (gwAmountLabelEl) gwAmountLabelEl.textContent = 'Architect Plan (Weekly Subscription)';
+        if (gwAmountValEl) gwAmountValEl.textContent = '₹599 INR';
+        if (gwSubmitBtnEl) gwSubmitBtnEl.textContent = 'PAY WITH RAZORPAY (₹599 INR)';
+        if (devBypassBtn) devBypassBtn.textContent = '[DEV TESTING] ACTIVATE ARCHITECT CLEARANCE (WEEKLY)';
+      } else if (selectedCadence === 'annual') {
+        if (orderTotalPriceEl) orderTotalPriceEl.textContent = '₹19,990';
+        if (orderTotalSuffixEl) orderTotalSuffixEl.textContent = '/year';
+        if (gwAmountLabelEl) gwAmountLabelEl.textContent = 'Architect Plan (Annual Subscription - Save 17%)';
+        if (gwAmountValEl) gwAmountValEl.textContent = '₹19,990 INR';
+        if (gwSubmitBtnEl) gwSubmitBtnEl.textContent = 'PAY WITH RAZORPAY (₹19,990 INR)';
+        if (devBypassBtn) devBypassBtn.textContent = '[DEV TESTING] ACTIVATE ARCHITECT CLEARANCE (ANNUAL)';
+      } else {
+        if (orderTotalPriceEl) orderTotalPriceEl.textContent = '₹1,999';
+        if (orderTotalSuffixEl) orderTotalSuffixEl.textContent = '/month';
+        if (gwAmountLabelEl) gwAmountLabelEl.textContent = 'Architect Plan Subscription';
+        if (gwAmountValEl) gwAmountValEl.textContent = '₹1,999 INR';
+        if (gwSubmitBtnEl) gwSubmitBtnEl.textContent = 'PAY WITH RAZORPAY (₹1,999 INR)';
+        if (devBypassBtn) devBypassBtn.textContent = '[DEV TESTING] ACTIVATE ARCHITECT CLEARANCE';
+      }
+      if (orderFeaturesEl) {
+        orderFeaturesEl.innerHTML = `
+          <li>All Specialist benefits included</li>
+          <li>Exclusive In-Workspace AI Chatbot (Advanced &amp; Expert)</li>
+          <li>Context-aware assistance &amp; code analysis</li>
+          <li>Architect Obsidian &amp; Solaris Cyber Themes</li>
+          <li>Verified Architect Master HUD badge</li>
+          <li>Advanced workspace &amp; profile customization</li>
+        `;
+      }
+      if (gwSuccessMsgEl) gwSuccessMsgEl.textContent = 'Architect Master Clearance Upgrade Activated.';
+    } else {
+      if (orderTierEl) orderTierEl.textContent = 'SPECIALIST CLEARANCE';
+      if (orderNameEl) orderNameEl.textContent = 'SPECIALIST';
+      if (selectedCadence === 'weekly') {
+        if (orderTotalPriceEl) orderTotalPriceEl.textContent = '₹299';
+        if (orderTotalSuffixEl) orderTotalSuffixEl.textContent = '/week';
+        if (gwAmountLabelEl) gwAmountLabelEl.textContent = 'Specialist Plan (Weekly Subscription)';
+        if (gwAmountValEl) gwAmountValEl.textContent = '₹299 INR';
+        if (gwSubmitBtnEl) gwSubmitBtnEl.textContent = 'PAY WITH RAZORPAY (₹299 INR)';
+        if (devBypassBtn) devBypassBtn.textContent = '[DEV TESTING] ACTIVATE SPECIALIST CLEARANCE (WEEKLY)';
+      } else if (selectedCadence === 'annual') {
+        if (orderTotalPriceEl) orderTotalPriceEl.textContent = '₹9,990';
+        if (orderTotalSuffixEl) orderTotalSuffixEl.textContent = '/year';
+        if (gwAmountLabelEl) gwAmountLabelEl.textContent = 'Specialist Plan (Annual Subscription - Save 17%)';
+        if (gwAmountValEl) gwAmountValEl.textContent = '₹9,990 INR';
+        if (gwSubmitBtnEl) gwSubmitBtnEl.textContent = 'PAY WITH RAZORPAY (₹9,990 INR)';
+        if (devBypassBtn) devBypassBtn.textContent = '[DEV TESTING] ACTIVATE SPECIALIST CLEARANCE (ANNUAL)';
+      } else {
+        if (orderTotalPriceEl) orderTotalPriceEl.textContent = '₹999';
+        if (orderTotalSuffixEl) orderTotalSuffixEl.textContent = '/month';
+        if (gwAmountLabelEl) gwAmountLabelEl.textContent = 'Specialist Plan Subscription';
+        if (gwAmountValEl) gwAmountValEl.textContent = '₹999 INR';
+        if (gwSubmitBtnEl) gwSubmitBtnEl.textContent = 'PAY WITH RAZORPAY (₹999 INR)';
+        if (devBypassBtn) devBypassBtn.textContent = '[DEV TESTING] ACTIVATE SPECIALIST CLEARANCE';
+      }
+    }
+
     if (urlParams.get('reason') === 'upgrade_required') {
       if (typeof showNotification === 'function') {
         showNotification('warning', 'Specialist Clearance Upgrade is required to access the requested scenario.');
       }
     }
 
-    if (!activeUser) {
+    confirmBtn.addEventListener('click', async function() {
+      if (!selectedMethod) return;
+
+      if (!activeUser) {
+        if (typeof showNotification === 'function') {
+          showNotification('warning', 'Authentication required. Redirecting to login...');
+        }
+        location.href = 'login.html?redirect=payment.html';
+        return;
+      }
+
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = 'INITIALIZING CHECKOUT WITH SERVER...';
+
+      try {
+        const session = await ResyncAuth.getValidSession();
+        if (!session || !session.access_token) {
+          throw new Error('Valid authentication session required.');
+        }
+
+        const authHeaders = {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + session.access_token
+        };
+
+        // Step 1: Initialize Checkout via Server API (Subscription or Order)
+        let orderData = null;
+        let isSubscriptionCheckout = true;
+
+        try {
+          const createSubUrl = await window.ResyncApi.getApiUrl('/api/client/create-subscription');
+          const subRes = await fetch(createSubUrl, {
+            method: 'POST',
+            headers: authHeaders,
+            body: JSON.stringify({
+              tier: isArchitect ? 'architect' : 'specialist',
+              cadence: selectedCadence,
+            })
+          });
+          const subData = await subRes.json();
+          if (subRes.ok && subData.subscription_id) {
+            orderData = subData;
+            isSubscriptionCheckout = true;
+          } else {
+            isSubscriptionCheckout = false;
+          }
+        } catch (subErr) {
+          isSubscriptionCheckout = false;
+        }
+
+        if (!orderData) {
+          const createOrderUrl = await window.ResyncApi.getApiUrl('/api/client/create-order');
+          const orderRes = await fetch(createOrderUrl, {
+            method: 'POST',
+            headers: authHeaders,
+            body: JSON.stringify({
+              planId: isArchitect ? 'architect_monthly' : 'specialist_monthly',
+            })
+          });
+          orderData = await orderRes.json();
+          if (!orderRes.ok) {
+            throw new Error(orderData.error || orderData.message || 'Failed to initialize payment order on server.');
+          }
+        }
+
+        // Persist order ID for refresh recovery
+        if (orderData.order_id) {
+          sessionStorage.setItem("resync_last_order_id", orderData.order_id);
+        } else if (orderData.subscription_id) {
+          sessionStorage.setItem("resync_last_order_id", orderData.subscription_id);
+        }
+
+        const userName = activeUser ? (activeUser.user_metadata?.full_name || activeUser.email || 'Operator') : 'Operator';
+        const userEmail = activeUser ? activeUser.email : 'operator@resync.app';
+
+        // Step 2: Configure Razorpay Checkout with server-validated parameters
+        const options = {
+          key: orderData.key_id,
+          amount: orderData.amount,
+          currency: orderData.currency,
+          name: "Re-Sync",
+          description: orderData.plan_name || (isArchitect ? "Architect Plan Subscription" : "Specialist Plan Subscription"),
+          prefill: { name: userName, email: userEmail },
+          theme: { color: isArchitect ? "#b388ff" : "#0284c7" },
+          handler: async function (response) {
+            // Step 3: Verify payment cryptographically on server
+            confirmBtn.textContent = 'VERIFYING SIGNATURE WITH SERVER...';
+            try {
+              const currentSession = await ResyncAuth.getValidSession();
+              const verifyHeaders = {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + currentSession.access_token,
+              };
+
+              let verifyData;
+              if (response.razorpay_subscription_id) {
+                const verifySubUrl = await window.ResyncApi.getApiUrl('/api/client/verify-subscription');
+                const verifyRes = await fetch(verifySubUrl, {
+                  method: 'POST',
+                  headers: verifyHeaders,
+                  body: JSON.stringify({
+                    razorpay_subscription_id: response.razorpay_subscription_id,
+                    razorpay_payment_id: response.razorpay_payment_id,
+                    razorpay_signature: response.razorpay_signature,
+                  })
+                });
+                verifyData = await verifyRes.json();
+              } else {
+                const verifyUrl = await window.ResyncApi.getApiUrl('/api/client/verify-payment');
+                const verifyRes = await fetch(verifyUrl, {
+                  method: 'POST',
+                  headers: verifyHeaders,
+                  body: JSON.stringify({
+                    razorpay_order_id: response.razorpay_order_id,
+                    razorpay_payment_id: response.razorpay_payment_id,
+                    razorpay_signature: response.razorpay_signature,
+                  })
+                });
+                verifyData = await verifyRes.json();
+              }
+
+              if (!verifyData.success) {
+                throw new Error(verifyData.error || 'Payment signature rejected by server.');
+              }
+
+              // Upgrade confirmed by server!
+              sessionStorage.removeItem("resync_last_order_id");
+              document.getElementById('gwTxId').textContent = 'VERIFIED PAYMENT ID: ' + (response.razorpay_payment_id || response.razorpay_subscription_id);
+              try { localStorage.setItem("resync_user_clearance", isArchitect ? "ARCHITECT" : "SPECIALIST"); if (window.ThemeManager) window.ThemeManager.applyTheme(window.ThemeManager.getActiveThemeId()); } catch (e) {}
+              gwFormView.style.display = 'none';
+              gwSuccessView.style.display = 'block';
+              gwOverlay.classList.add('open');
+              if (typeof showNotification === 'function') {
+                showNotification('success', (isArchitect ? 'Architect' : 'Specialist') + ' clearance successfully activated!');
+              }
+            } catch (err) {
+              if (typeof showNotification === 'function') {
+                showNotification('error', 'Payment Verification Failed: ' + err.message);
+              }
+              confirmBtn.disabled = false;
+              confirmBtn.textContent = 'LAUNCH RAZORPAY CHECKOUT';
+            }
+          },
+          modal: {
+            ondismiss: async function() {
+              confirmBtn.disabled = false;
+              confirmBtn.textContent = 'LAUNCH RAZORPAY CHECKOUT';
+              if (paymentFailedFired) {
+                // Payment failure was already handled; skip cancellation override
+                return;
+              }
+              try {
+                const cancelUrl = await window.ResyncApi.getApiUrl('/api/client/cancel-order');
+                await fetch(cancelUrl, {
+                  method: 'POST',
+                  headers: authHeaders,
+                  body: JSON.stringify({ orderId: orderData.order_id }),
+                });
+              } catch (e) {}
+              if (typeof showNotification === 'function') {
+                showNotification('warning', 'Checkout was cancelled. No funds were charged.');
+              }
+            }
+          }
+        };
+
+        const activeAvatarUrl = localStorage.getItem("resync_custom_avatar") || activeUser?.user_metadata?.avatar_url;
+        if (activeAvatarUrl && activeAvatarUrl.startsWith("http")) {
+          options.image = activeAvatarUrl;
+        }
+
+        if (orderData.subscription_id) {
+          options.subscription_id = orderData.subscription_id;
+        } else if (orderData.order_id) {
+          options.order_id = orderData.order_id;
+        }
+
+        let paymentFailedFired = false;
+
+        if (typeof Razorpay === 'function') {
+          const rzp = new Razorpay(options);
+
+          // P1-T3 & P2-T1: Explicit payment.failed Event Handler for Diagnostics & Observability
+          rzp.on('payment.failed', async function (response) {
+            paymentFailedFired = true;
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = 'LAUNCH RAZORPAY CHECKOUT';
+
+            const err = response.error || {};
+            const failureData = {
+              orderId: err.metadata?.order_id || orderData.order_id,
+              paymentId: err.metadata?.payment_id || null,
+              errorCode: err.code || 'PAYMENT_FAILED',
+              errorDescription: err.description || 'Payment could not be completed by card provider.',
+              errorSource: err.source || 'gateway',
+              errorStep: err.step || 'payment_authorization',
+              errorReason: err.reason || 'payment_failed',
+            };
+
+            console.warn('[CHECKOUT PAYMENT FAILED]:', failureData);
+
+            try {
+              const failUrl = await window.ResyncApi.getApiUrl('/api/client/payment-failed');
+              await fetch(failUrl, {
+                method: 'POST',
+                headers: authHeaders,
+                body: JSON.stringify(failureData),
+              });
+            } catch (failReportErr) {
+              console.warn('[FAILED EVENT LOG WARNING]:', failReportErr.message);
+            }
+
+            const userMsg = err.description
+              ? `Payment could not be completed: ${err.description}`
+              : 'Card payment was declined or could not be authorized. Please verify test card details or retry.';
+
+            if (typeof showNotification === 'function') {
+              showNotification('error', userMsg);
+            }
+          });
+
+          rzp.open();
+        } else {
+          throw new Error('Razorpay Checkout SDK failed to load. Please check your internet connection.');
+        }
+
+      } catch (err) {
+        if (typeof showNotification === 'function') {
+          showNotification('error', 'Checkout Error: ' + err.message);
+        }
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = 'LAUNCH RAZORPAY CHECKOUT';
+      }
+    });
+
+    gwClose.addEventListener('click', function() {
+      gwOverlay.classList.remove('open');
+    });
+
+    gwSubmitBtn.addEventListener('click', function() {
       if (typeof showNotification === 'function') {
-        showNotification('warning', 'Authentication required. Redirecting to login...');
+        showNotification('warning', 'Manual simulated approval is disabled. Please complete verification through the official Razorpay gateway.');
       }
-      location.href = 'login.html?redirect=payment.html';
-      return;
-    }
+    });
 
-    confirmBtn.disabled = true;
-    confirmBtn.textContent = 'INITIALIZING CHECKOUT WITH SERVER...';
+    gwContinueBtn.addEventListener('click', function() {
+      gwOverlay.classList.remove('open');
+      location.href = 'menu.html';
+    });
 
-    try {
-      // Step 1: Request server-generated order via dynamic API URL
-      const createOrderUrl = await window.ResyncApi.getApiUrl('/api/client/create-order');
-      const orderRes = await fetch(createOrderUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          planId: 'specialist_monthly',
-          userId: activeUser ? activeUser.id : null
-        })
-      });
-
-      const orderData = await orderRes.json();
-      if (!orderRes.ok) {
-        throw new Error(orderData.error || 'Failed to initialize payment order on server.');
-      }
-
-      const userName = activeUser ? (activeUser.user_metadata?.full_name || activeUser.email || 'Operator') : 'Operator';
-      const userEmail = activeUser ? activeUser.email : 'operator@resync.app';
-
-      // Step 2: Configure Razorpay Checkout with server-validated parameters
-      const options = {
-        key: orderData.key_id,
-        amount: orderData.amount,
-        currency: orderData.currency,
-        name: "Re-Sync",
-        description: orderData.plan_name || "Specialist Clearance Plan Subscription",
-        order_id: orderData.order_id,
-        image: "assets/images/default-avatar.svg",
-        prefill: { name: userName, email: userEmail },
-        theme: { color: "#0284c7" },
-        handler: async function (response) {
-          // Step 3 (SEC-VULN-004): Verify payment cryptographically on server
-          confirmBtn.textContent = 'VERIFYING SIGNATURE WITH SERVER...';
-          try {
-            const session = await ResyncAuth.getValidSession();
-            const verifyHeaders = { 'Content-Type': 'application/json' };
-            if (session && session.access_token) {
-              verifyHeaders['Authorization'] = 'Bearer ' + session.access_token;
-            }
-
-            const verifyUrl = await window.ResyncApi.getApiUrl('/api/client/verify-payment');
-            const verifyRes = await fetch(verifyUrl, {
-              method: 'POST',
-              headers: verifyHeaders,
-              body: JSON.stringify({
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-                plan_id: 'specialist_monthly',
-                user_id: activeUser.id
-              })
-            });
-
-            const verifyData = await verifyRes.json();
-            if (!verifyRes.ok || !verifyData.success) {
-              throw new Error(verifyData.error || 'Payment signature rejected by server.');
-            }
-
-            // Upgrade confirmed by server!
-            document.getElementById('gwTxId').textContent = 'VERIFIED PAYMENT ID: ' + response.razorpay_payment_id;
+    // Order status recovery after browser refresh or network timeout
+    async function checkPendingOrderRecovery() {
+      const lastOrderId = sessionStorage.getItem("resync_last_order_id");
+      if (!lastOrderId) return;
+      try {
+        const session = await ResyncAuth.getValidSession();
+        if (!session || !session.access_token) return;
+        const statusUrl = await window.ResyncApi.getApiUrl('/api/client/order-status/' + encodeURIComponent(lastOrderId));
+        const res = await fetch(statusUrl, {
+          headers: { Authorization: 'Bearer ' + session.access_token }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.is_active || data.status === 'paid') {
+            document.getElementById('gwTxId').textContent = 'VERIFIED PAYMENT ORDER: ' + data.order_id;
             gwFormView.style.display = 'none';
             gwSuccessView.style.display = 'block';
             gwOverlay.classList.add('open');
+            sessionStorage.removeItem("resync_last_order_id");
             if (typeof showNotification === 'function') {
-              showNotification('success', 'Specialist clearance successfully activated!');
+              showNotification('success', 'Active subscription entitlement confirmed!');
             }
-          } catch (err) {
-            if (typeof showNotification === 'function') {
-              showNotification('error', 'Payment Verification Failed: ' + err.message);
-            }
-            confirmBtn.disabled = false;
-            confirmBtn.textContent = 'LAUNCH RAZORPAY CHECKOUT';
-          }
-        },
-        modal: {
-          ondismiss: function() {
-            confirmBtn.disabled = false;
-            confirmBtn.textContent = 'LAUNCH RAZORPAY CHECKOUT';
           }
         }
-      };
-
-      if (typeof Razorpay === 'function') {
-        const rzp = new Razorpay(options);
-        rzp.open();
-      } else {
-        throw new Error('Razorpay Checkout SDK failed to load. Please check your internet connection.');
+      } catch (e) {
+        console.warn('Status recovery notice:', e);
       }
-
-    } catch (err) {
-      if (typeof showNotification === 'function') {
-        showNotification('error', 'Checkout Error: ' + err.message);
-      }
-      confirmBtn.disabled = false;
-      confirmBtn.textContent = 'LAUNCH RAZORPAY CHECKOUT';
     }
-  });
 
-  gwClose.addEventListener('click', function() {
-    gwOverlay.classList.remove('open');
-  });
+    // Run recovery check on page load
+    checkPendingOrderRecovery();
 
-  gwSubmitBtn.addEventListener('click', function() {
-    if (typeof showNotification === 'function') {
-      showNotification('warning', 'Manual simulated approval is disabled. Please complete verification through the official Razorpay gateway.');
-    }
-  });
+    // Isolated developer testing button (hidden by default)
+    if (devBypassBtn) {
+      const isDevVisible = urlParams.get('dev') === 'true' || localStorage.getItem("resync_dev_tools") === "true";
+      devBypassBtn.style.display = isDevVisible ? 'block' : 'none';
 
-  gwContinueBtn.addEventListener('click', function() {
-    gwOverlay.classList.remove('open');
-    location.href = 'menu.html';
-  });
+      devBypassBtn.addEventListener('click', async function() {
+        devBypassBtn.disabled = true;
+        devBypassBtn.textContent = 'SIMULATING TEST PAYMENT WITH SERVER...';
+        try {
+          const session = await ResyncAuth.getValidSession();
+          const headers = { 'Content-Type': 'application/json' };
+          if (session && session.access_token) {
+            headers['Authorization'] = 'Bearer ' + session.access_token;
+          }
 
-  const devBypassBtn = document.getElementById('devBypassBtn');
-  if (devBypassBtn) {
-    devBypassBtn.addEventListener('click', function() {
-      localStorage.setItem("resync_test_clearance", "SPECIALIST");
-      localStorage.setItem("__resync_dev_operator_enabled", "true");
-      if (typeof showNotification === 'function') {
-        showNotification('success', 'Specialist Clearance unlocked for testing!');
-      }
-      setTimeout(function() {
-        const scenario = urlParams.get('scenario');
-        if (scenario) {
-          location.href = 'scenario.html?id=' + encodeURIComponent(scenario);
-        } else {
-          location.href = 'menu.html';
+          const simUrl = await window.ResyncApi.getApiUrl('/api/client/simulate-test-payment');
+          const res = await fetch(simUrl, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ planId: selectedPlanId }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            throw new Error(data.message || data.error || 'Payment simulation rejected by server.');
+          }
+
+          document.getElementById('gwTxId').textContent = 'TEST PAYMENT ID: ' + (data.payment_id || 'pay_test_simulated');
+          try { localStorage.setItem("resync_user_clearance", isArchitect ? "ARCHITECT" : "SPECIALIST"); if (window.ThemeManager) window.ThemeManager.applyTheme(window.ThemeManager.getActiveThemeId()); } catch (e) {}
+          gwFormView.style.display = 'none';
+          gwSuccessView.style.display = 'block';
+          gwOverlay.classList.add('open');
+          if (typeof showNotification === 'function') {
+            showNotification('success', (isArchitect ? 'Architect' : 'Specialist') + ' Clearance activated via server test profile!');
+          }
+        } catch (e) {
+          if (typeof showNotification === 'function') {
+            showNotification('error', 'Test Payment Simulation Failed: ' + e.message);
+          }
+          devBypassBtn.disabled = false;
+          devBypassBtn.textContent = isArchitect ? '[DEV TESTING] ACTIVATE ARCHITECT CLEARANCE' : '[DEV TESTING] ACTIVATE SPECIALIST CLEARANCE';
         }
-      }, 500);
-    });
-  }
+      });
+    }
   </script>
 
   <!-- P2-T3: Footer Policy Links -->

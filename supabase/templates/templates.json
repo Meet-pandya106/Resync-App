@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Re-Sync Native Supabase Auth Email Templates Manifest",
+  "description": "Authoritative registry of native Supabase GoTrue authentication and security notification templates.",
+  "version": "1.0.0",
+  "templates": [
+    {
+      "id": "confirm_signup",
+      "category": "auth",
+      "relativePath": "supabase/templates/auth/confirm_signup.html",
+      "name": "Confirm Signup",
+      "subject": "[RE-SYNC] Verify Operator Clearance // Token: {{ .Token }}",
+      "trigger": "User sign-up via email/password or admin invite requiring confirmation.",
+      "availableVariables": [
+        "{{ .ConfirmationURL }}",
+        "{{ .Token }}",
+        "{{ .TokenHash }}",
+        "{{ .SiteURL }}",
+        "{{ .Email }}",
+        "{{ .Data }}"
+      ],
+      "requiredVariables": [
+        "{{ .ConfirmationURL }}",
+        "{{ .Token }}"
+      ]
+    },
+    {
+      "id": "invite_user",
+      "category": "auth",
+      "relativePath": "supabase/templates/auth/invite_user.html",
+      "name": "Invite User",
+      "subject": "[RE-SYNC] Clearance Invitation // Access Granted",
+      "trigger": "Admin invites operator to platform via auth.admin.inviteUserByEmail().",
+      "availableVariables": [
+        "{{ .ConfirmationURL }}",
+        "{{ .Token }}",
+        "{{ .TokenHash }}",
+        "{{ .SiteURL }}",
+        "{{ .Email }}",
+        "{{ .Data }}"
+      ],
+      "requiredVariables": [
+        "{{ .ConfirmationURL }}",
+        "{{ .Token }}"
+      ]
+    },
+    {
+      "id": "magic_link",
+      "category": "auth",
+      "relativePath": "supabase/templates/auth/magic_link.html",
+      "name": "Magic Link / Email OTP",
+      "subject": "[RE-SYNC] One-Time Access Token // Token: {{ .Token }}",
+      "trigger": "User initiates passwordless sign-in via signInWithOtp().",
+      "availableVariables": [
+        "{{ .ConfirmationURL }}",
+        "{{ .Token }}",
+        "{{ .TokenHash }}",
+        "{{ .SiteURL }}",
+        "{{ .Email }}"
+      ],
+      "requiredVariables": [
+        "{{ .ConfirmationURL }}",
+        "{{ .Token }}"
+      ]
+    },
+    {
+      "id": "change_email_address",
+      "category": "auth",
+      "relativePath": "supabase/templates/auth/change_email_address.html",
+      "name": "Change Email Address",
+      "subject": "[RE-SYNC] Confirm Email Address Transfer // Token: {{ .Token }}",
+      "trigger": "User modifies account email address via updateUser({ email: newEmail }).",
+      "availableVariables": [
+        "{{ .ConfirmationURL }}",
+        "{{ .Token }}",
+        "{{ .TokenHash }}",
+        "{{ .SiteURL }}",
+        "{{ .Email }}",
+        "{{ .NewEmail }}"
+      ],
+      "requiredVariables": [
+        "{{ .ConfirmationURL }}",
+        "{{ .Token }}"
+      ]
+    },
+    {
+      "id": "reset_password",
+      "category": "auth",
+      "relativePath": "supabase/templates/auth/reset_password.html",
+      "name": "Reset Password",
+      "subject": "[RE-SYNC] Access Key Recovery // Incident Response",
+      "trigger": "User requests password reset via resetPasswordForEmail().",
+      "availableVariables": [
+        "{{ .ConfirmationURL }}",
+        "{{ .Token }}",
+        "{{ .TokenHash }}",
+        "{{ .SiteURL }}",
+        "{{ .Email }}"
+      ],
+      "requiredVariables": [
+        "{{ .ConfirmationURL }}",
+        "{{ .Token }}"
+      ]
+    },
+    {
+      "id": "reauthentication",
+      "category": "auth",
+      "relativePath": "supabase/templates/auth/reauthentication.html",
+      "name": "Reauthentication (MFA / Step-Up)",
+      "subject": "[RE-SYNC] Reauthentication Verification Code // Token: {{ .Token }}",
+      "trigger": "Sensitive in-session operation triggers reauthenticate().",
+      "availableVariables": [
+        "{{ .Token }}"
+      ],
+      "requiredVariables": [
+        "{{ .Token }}"
+      ]
+    },
+    {
+      "id": "password_changed",
+      "category": "security",
+      "relativePath": "supabase/templates/security/password_changed.html",
+      "name": "Password Changed Notification",
+      "subject": "[RE-SYNC SECURITY] Access Key Updated",
+      "trigger": "Account password was changed/updated.",
+      "availableVariables": [
+        "{{ .SiteURL }}"
+      ],
+      "requiredVariables": []
+    },
+    {
+      "id": "email_changed",
+      "category": "security",
+      "relativePath": "supabase/templates/security/email_changed.html",
+      "name": "Email Address Changed Notification",
+      "subject": "[RE-SYNC SECURITY] Email Address Changed",
+      "trigger": "Account email address was successfully updated (sent to prior email address).",
+      "availableVariables": [
+        "{{ .OldEmail }}",
+        "{{ .NewEmail }}",
+        "{{ .SiteURL }}"
+      ],
+      "requiredVariables": [
+        "{{ .OldEmail }}",
+        "{{ .NewEmail }}"
+      ]
+    },
+    {
+      "id": "phone_changed",
+      "category": "security",
+      "relativePath": "supabase/templates/security/phone_changed.html",
+      "name": "Phone Number Changed Notification",
+      "subject": "[RE-SYNC SECURITY] Recovery Phone Number Updated",
+      "trigger": "Recovery phone number was updated.",
+      "availableVariables": [
+        "{{ .OldPhone }}",
+        "{{ .Phone }}",
+        "{{ .SiteURL }}"
+      ],
+      "requiredVariables": [
+        "{{ .OldPhone }}",
+        "{{ .Phone }}"
+      ]
+    },
+    {
+      "id": "identity_linked",
+      "category": "security",
+      "relativePath": "supabase/templates/security/identity_linked.html",
+      "name": "Identity Linked Notification",
+      "subject": "[RE-SYNC SECURITY] Single Sign-On Provider Attached: {{ .Provider }}",
+      "trigger": "External OAuth identity (GitHub, Google) was attached to account.",
+      "availableVariables": [
+        "{{ .Provider }}",
+        "{{ .SiteURL }}"
+      ],
+      "requiredVariables": [
+        "{{ .Provider }}"
+      ]
+    },
+    {
+      "id": "identity_removed",
+      "category": "security",
+      "relativePath": "supabase/templates/security/identity_removed.html",
+      "name": "Identity Removed Notification",
+      "subject": "[RE-SYNC SECURITY] Single Sign-On Provider Removed: {{ .Provider }}",
+      "trigger": "External OAuth identity was detached from account.",
+      "availableVariables": [
+        "{{ .Provider }}",
+        "{{ .SiteURL }}"
+      ],
+      "requiredVariables": [
+        "{{ .Provider }}"
+      ]
+    },
+    {
+      "id": "mfa_factor_added",
+      "category": "security",
+      "relativePath": "supabase/templates/security/mfa_factor_added.html",
+      "name": "MFA Factor Added Notification",
+      "subject": "[RE-SYNC SECURITY] Multi-Factor Authentication Method Added",
+      "trigger": "MFA factor (TOTP) was enrolled and verified.",
+      "availableVariables": [
+        "{{ .FactorType }}",
+        "{{ .SiteURL }}"
+      ],
+      "requiredVariables": [
+        "{{ .FactorType }}"
+      ]
+    },
+    {
+      "id": "mfa_factor_removed",
+      "category": "security",
+      "relativePath": "supabase/templates/security/mfa_factor_removed.html",
+      "name": "MFA Factor Removed Notification",
+      "subject": "[RE-SYNC SECURITY ALERT] Multi-Factor Authentication Method Removed",
+      "trigger": "MFA factor was deleted/unenrolled.",
+      "availableVariables": [
+        "{{ .FactorType }}",
+        "{{ .SiteURL }}"
+      ],
+      "requiredVariables": [
+        "{{ .FactorType }}"
+      ]
+    }
+  ]
+}

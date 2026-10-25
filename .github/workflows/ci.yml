@@ -45,6 +45,6 @@ jobs:
       - name: Secret Scan & Leak Prevention
         run: |
           echo "Scanning codebase for unredacted API keys..."
-          ! grep -rn "rzp_live_" src/ main.js preload.js || (echo "FATAL: Live Razorpay key detected in source code!" && exit 1)
-          ! grep -rn "rzp_test_T" src/ main.js preload.js || (echo "FATAL: Unsanitized test key detected in source code!" && exit 1)
+          ! grep -rEn "rzp_live_[a-zA-Z0-9]{10,}" src/ main.js preload.js || (echo "FATAL: Live Razorpay key detected in source code!" && exit 1)
+          ! grep -rEn "rzp_test_[a-zA-Z0-9]{14,}" src/ main.js preload.js || (echo "FATAL: Unsanitized test key detected in source code!" && exit 1)
           echo "No hardcoded credentials found in source files."

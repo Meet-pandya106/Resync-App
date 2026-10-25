@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "beg-event-counter",
+  "contentVersion": "1.0.0",
+  "title": "Rolling Window Event Counter",
+  "difficulty": "beginner",
+  "difficultyRating": 2,
+  "estimatedEffort": "~25m",
+  "summary": "Count and deduplicate event telemetry within a discrete time window, filtering out-of-bounds events.",
+  "domainTags": [
+    "telemetry",
+    "time-windowing",
+    "deduplication"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "count_events_in_window",
+  "starterFile": "starter.py",
+  "subtitle": "Sliding Time-Window Deduplication Engine",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Event Counter Orchestrator",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "count_events_in_window",
+      "description": "Coordinates event deduplication, window filtering, and type tallying.",
+      "dependencies": [
+        "deduplicator",
+        "window_filter"
+      ]
+    },
+    {
+      "id": "deduplicator",
+      "name": "Event Deduplicator",
+      "role": "module",
+      "file": "deduplicator.py",
+      "entryPoint": "deduplicate_events",
+      "description": "Deduplicates events by event_id, retaining the earliest recorded timestamp.",
+      "dependencies": []
+    },
+    {
+      "id": "window_filter",
+      "name": "Window & Type Filter",
+      "role": "module",
+      "file": "window_filter.py",
+      "entryPoint": "is_within_window",
+      "description": "Filters timestamps within bounds and tallies events by categorical type.",
+      "dependencies": []
+    }
+  ],
+  "taskStatement": "Implement `count_events_in_window(events, window_start, window_end)` where `events` is a list of dicts `[{\"event_id\": str, \"timestamp\": int, \"type\": str}]`. Deduplicate events by `event_id` (keep earliest timestamp). Count only events where `window_start <= timestamp <= window_end`. Return a summary dict `{\"total\": int, \"by_type\": {type: count}}`. If inputs are invalid or window_start > window_end, return `{\"total\": 0, \"by_type\": {}}`.",
+  "learningObjectives": [
+    "Filter time-series records within inclusive bounds",
+    "Handle out-of-order events and duplicate IDs safely",
+    "Aggregate group counts by category"
+  ],
+  "requirements": [
+    "Deduplicate by event_id preserving the earliest occurrence",
+    "Include events with timestamp >= window_start and <= window_end",
+    "Aggregate counts grouped by event 'type'",
+    "Handle empty lists and invalid window bounds safely"
+  ],
+  "hints": [
+    "Use a dictionary or set keyed by event_id to filter duplicates.",
+    "Sort or iterate through events to track the minimum timestamp for each event_id.",
+    "Group results into a by_type tally."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 50,
+  "tests": [
+    {
+      "name": "Standard Event Stream In Window",
+      "inputs": [
+        [
+          {
+            "event_id": "e1",
+            "timestamp": 100,
+            "type": "AUTH"
+          },
+          {
+            "event_id": "e2",
+            "timestamp": 150,
+            "type": "API"
+          },
+          {
+            "event_id": "e3",
+            "timestamp": 250,
+            "type": "API"
+          }
+        ],
+        100,
+        200
+      ],
+      "expected": {
+        "total": 2,
+        "by_type": {
+          "AUTH": 1,
+          "API": 1
+        }
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Deduplicate Duplicate Event ID",
+      "inputs": [
+        [
+          {
+            "event_id": "e1",
+            "timestamp": 120,
+            "type": "AUTH"
+          },
+          {
+            "event_id": "e1",
+            "timestamp": 180,
+            "type": "AUTH"
+          }
+        ],
+        100,
+        200
+      ],
+      "expected": {
+        "total": 1,
+        "by_type": {
+          "AUTH": 1
+        }
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Invalid Inverted Window Handling",
+      "inputs": [
+        [
+          {
+            "event_id": "e1",
+            "timestamp": 150,
+            "type": "AUTH"
+          }
+        ],
+        300,
+        200
+      ],
+      "expected": {
+        "total": 0,
+        "by_type": {}
+      },
+      "isHidden": true,
+      "category": "robustness",
+      "securityCritical": false
+    }
+  ]
+}

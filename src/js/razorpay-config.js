@@ -1,14 +1,18 @@
 /*
- * Re-Sync — Razorpay API Configuration
- * Enter your actual Razorpay Key ID (starting with rzp_test_ or rzp_live_)
- * Get your Key ID from: https://dashboard.razorpay.com/app/keys
+ * Re-Sync — Razorpay Public Configuration
+ * Canonical INR Subscription Pricing Catalog (P1-T3 & SEC-VULN-003)
+ * Note: Authoritative checkout parameters and public Key IDs are supplied
+ * dynamically by the server via /api/client/create-order.
  */
-var RAZORPAY_CONFIG = {
-  // Replace with your real or test Razorpay Key ID e.g., "rzp_test_1DP5mmOlF5G5ag"
-  keyId: localStorage.getItem("resync_razorpay_key") || "YOUR_RAZORPAY_KEY_ID",
-  amount: 900, // Amount in currency subunits ($9.00 = 900 cents)
-  currency: "USD",
-  name: "Re-Sync",
-  description: "Specialist Clearance Plan Subscription",
-  themeColor: "#0284c7"
-};
+var RAZORPAY_CONFIG = Object.freeze({
+  currency: "INR",
+  name: "Re-Sync Cyber-Defense Simulator",
+  specialistAmount: 99900, // ₹999.00 INR (99,900 paise)
+  architectAmount: 199900, // ₹1,999.00 INR (199,900 paise)
+  themeColor: "#0284c7",
+  themeColorArchitect: "#b388ff",
+});
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = RAZORPAY_CONFIG;
+}

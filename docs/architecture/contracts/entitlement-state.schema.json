@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ReSyncEntitlementState",
+  "description": "User entitlement and tier verification schema",
+  "type": "object",
+  "required": ["clearance", "tier", "is_active", "all_challenges_unlocked"],
+  "properties": {
+    "clearance": {
+      "type": "string",
+      "enum": ["GUEST", "OPERATOR", "SPECIALIST", "PREMIUM"]
+    },
+    "tier": {
+      "type": "string",
+      "enum": ["FREE", "PREMIUM"]
+    },
+    "is_active": { "type": "boolean" },
+    "all_challenges_unlocked": {
+      "type": "boolean",
+      "enum": [true],
+      "description": "Always true per Master Directive Rule #10"
+    },
+    "expires_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "plan_id": {
+      "type": ["string", "null"],
+      "enum": ["specialist_monthly", "premium_lifetime", null]
+    }
+  },
+  "additionalProperties": false
+}

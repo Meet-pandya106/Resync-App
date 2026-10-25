@@ -1,30 +1,40 @@
-# Changelog // Re-Sync Project
+# Changelog — Re-Sync
 
-All notable changes to the Re-Sync coding simulation application are documented in this file.
+All notable changes to the Re-Sync platform are documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
-## [1.0.0] — 2026-10-14
+## [Unreleased]
 
-### Security & Hardening
-- **SEC-VULN-001**: Hardcoded secrets eradicated; fail-fast startup assertions mounted in `src/server.js`.
-- **SEC-VULN-002**: Cleared credentials from `localStorage`; replaced with server-managed status panel in `src/profile.html`.
-- **SEC-VULN-003**: Server-enforced plan pricing catalog (`PLAN_CATALOG`) preventing client-side price tampering.
-- **SEC-VULN-004**: Eliminated fake payment bypass timer; wired cryptographic verification callback via `/api/client/verify-payment`.
-- **SEC-VULN-005**: Updated `electron-builder` to `^26.15.3` and ran dependency audit, eliminating critical `tar` path traversal vulnerability.
-- **SEC-VULN-006**: Restricted `open-external` IPC handler and `setWindowOpenHandler` strictly to `http:` and `https:` schemes.
-- **SEC-VULN-007**: Introduced `getSafeRedirectTarget()` allowlist in `src/login.html` to prevent DOM XSS and open redirects.
-- **SEC-VULN-008**: Implemented constant-time HMAC comparison with buffer length mismatch protection to prevent server RangeErrors.
-- **SEC-VULN-009**: Configured defensive HTTP security headers via `helmet` and injected Content Security Policy (`<meta http-equiv="Content-Security-Policy">`) across all renderer HTML views.
+### Planned Commercial Hardening
+- Containerized runner sandbox integration (Docker / gVisor) to replace local OS child-process execution.
+- Upgrade Electron desktop shell to active stable release line (Electron v45.x) with `@electron/fuses` integrity validation.
+- Formal source code patches for open baseline findings SEC-001 (strict email verification) and SEC-002 (positive order ownership).
+- Dynamic verification of PostgreSQL Row Level Security (RLS) on live Supabase cloud instances.
 
-### Architectural Improvements
-- **Embedded Backend Microservice**: Automated spawning of Express server from `main.js` using Node child process with dynamic port allocation and `/health` readiness polling.
-- **Dynamic Port Discovery**: Integrated `api-client.js` allowing renderer views to communicate seamlessly across dynamically allocated ports.
-- **Razorpay Webhook**: Implemented `POST /api/client/webhook` with raw request body HMAC verification and idempotent entitlement upserts.
-- **Subscription Expiry**: Enforced 30-day subscription lifecycles on verified payments.
-- **Cybernetic Notification Engine**: Created `notify.js` to replace blocking native browser `alert()` dialogs with styled floating notifications.
-- **Supabase Persistence**: Wired `profiles` and `entitlements` tables with strict Row Level Security (RLS) policies.
-- **CI/CD Pipeline**: Configured GitHub Actions CI workflows for automated regression testing, secret scanning, and release artifact generation.
+---
+
+## [1.0.0-capstone] — 2026-10-23
+
+### Current Operational Baseline (Git Commit: `a02c1f9a3d2a5ac737c230e39716cb866225a607`)
+
+### Added
+- **Full Comprehensive Documentation Reset:** Completely rebuilt all project documentation from verified source code and test execution evidence.
+- **Forensic Security Assessment Report:** Canonically finalized `docs/reports/RE_SYNC_FORENSIC_SECURITY_ASSESSMENT_AND_RATING.md` with reconciled CVSS v3.1 scores, dependency reachability analysis, and provisional ratings (Security: 7.9/10, Reliability: 8.8/10, Composite: 8.1/10).
+- **Dedicated Security Test Suite:** Implemented `test/pentagi-assessment.test.js` containing 16 automated tests adapting PentAGI's 5-specialist analytical lenses (Searcher, Developer, Adviser, Maintenance, Memorist).
+- **Administrative Governance Framework:** Integrated `src/admin/` with ring-buffer telemetry, operational error logs, pagination sanitization, and dual-layer guards (`standardGuard` requiring AAL2 TOTP MFA and `sensitiveMutationGuard` requiring recent 600s re-authentication).
+- **Calibrated 100-Point Evaluation Engine:** Multi-modal grading rubric (60% functional, 15% performance, 10% memory, 10% code quality, 5% complexity) across 24 canonical challenges.
+- **Release Packaging Verification:** Added `scripts/verify-release-artifact.js` auditing `release/win-unpacked/resources/app.asar` against secret leakage and backend code inclusion.
+
+### Changed
+- **Pricing Catalog Uniformity:** Standardized commercial tier pricing to ₹999 (99,900 paise) across all challenge catalogs, API routes, and database schemas.
+- **Local Sandbox Hardening:** Scrubbed parent process environment variables (`getStrippedEnvironment()`), enforced 64KB code size limits, and implemented 5,000ms hard timeout with process-tree termination.
+
+### Fixed
+- **Webhook Raw Body Buffer Handling:** Configured raw body capture in Express for Razorpay webhook endpoints prior to JSON parsing, enabling timing-safe HMAC-SHA256 verification.
+- **Dynamic Port Selection:** Enhanced `main.js` to dynamically scan ports 3000–3050 if default port 3000 is occupied, preventing startup crashes.
+
+### Security Baseline Disclosures
+- Five confirmed security findings (`SEC-001` through `SEC-005`) remain open on this baseline commit. Proposed code remediations are documented in `docs/reports/RE_SYNC_FORENSIC_SECURITY_ASSESSMENT_AND_RATING.md`.

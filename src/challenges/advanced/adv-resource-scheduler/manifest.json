@@ -1,0 +1,233 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "adv-resource-scheduler",
+  "contentVersion": "2.0.0",
+  "title": "Multi-Tenant Resource Scheduler with Bin-Packing",
+  "subtitle": "Best-Fit bin-packing with multi-dimensional resource quota and anti-affinity rules",
+  "difficulty": "advanced",
+  "difficultyRating": 7.2,
+  "estimatedEffort": "~65m",
+  "summary": "Schedule container workloads onto cluster nodes using Best-Fit Decreasing bin-packing and anti-affinity.",
+  "domainTags": [
+    "scheduling",
+    "algorithms",
+    "bin-packing",
+    "cloud"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "schedule_workload",
+  "starterFile": "starter.py",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Workload Scheduler Entry",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "schedule_workload",
+      "description": "Orchestrates cluster capacity management, task dispatching, and unassigned tracking.",
+      "dependencies": ["validator", "tracker", "selector", "journal", "metrics"]
+    },
+    {
+      "id": "validator",
+      "name": "Workload Validator",
+      "role": "module",
+      "file": "workload_validator.py",
+      "description": "Validates input structures for cluster nodes and task lists.",
+      "dependencies": []
+    },
+    {
+      "id": "tracker",
+      "name": "Node State Tracker",
+      "role": "module",
+      "file": "node_state_tracker.py",
+      "description": "Maintains dynamic cluster capacity and scheduled tags.",
+      "dependencies": []
+    },
+    {
+      "id": "selector",
+      "name": "Best-Fit Selector",
+      "role": "module",
+      "file": "best_fit_selector.py",
+      "description": "Selects node leaving minimal CPU slack after allocation with alphabetical tie-breaking.",
+      "dependencies": ["filter"]
+    },
+    {
+      "id": "filter",
+      "name": "Candidate Filter",
+      "role": "module",
+      "file": "candidate_filter.py",
+      "description": "Filters candidate nodes satisfying both quota and anti-affinity invariants.",
+      "dependencies": ["quota", "affinity"]
+    },
+    {
+      "id": "quota",
+      "name": "Quota Policy Guard",
+      "role": "module",
+      "file": "quota_guard.py",
+      "description": "Checks CPU and RAM headroom on candidate nodes.",
+      "dependencies": []
+    },
+    {
+      "id": "affinity",
+      "name": "Anti-Affinity Checker",
+      "role": "module",
+      "file": "affinity_checker.py",
+      "description": "Enforces co-location constraints between tasks sharing anti-affinity tags.",
+      "dependencies": []
+    },
+    {
+      "id": "journal",
+      "name": "Allocation Journal",
+      "role": "module",
+      "file": "allocation_journal.py",
+      "description": "Records placement history and manages transaction state.",
+      "dependencies": ["metrics"]
+    },
+    {
+      "id": "metrics",
+      "name": "Scheduler Metrics",
+      "role": "module",
+      "file": "scheduler_metrics.py",
+      "description": "Tracks cluster utilization, task counts, and fragmentation metrics.",
+      "dependencies": []
+    }
+  ],
+  "taskStatement": "Implement `schedule_workload(nodes, tasks)` where `nodes` is a dict `{node_id: {'cpu': int, 'ram': int}}` and `tasks` is a list of `{task_id: str, cpu: int, ram: int, anti_affinity_tag: str}`. Tasks must be scheduled onto nodes with sufficient CPU and RAM. Two tasks with the same `anti_affinity_tag` cannot be placed on the same node. Use Best-Fit (choose node that leaves least remaining CPU after placement). Return `{\"placements\": {task_id: node_id}, \"unassigned\": [task_ids...]}`.",
+  "learningObjectives": [
+    "Solve multi-dimensional bin packing under constraints",
+    "Enforce anti-affinity isolation rules for fault tolerance",
+    "Track dynamic node resource exhaustion during scheduling",
+    "Coordinate modular state tracking, candidate filtering, and journal commit"
+  ],
+  "requirements": [
+    "Fit task on node only if node remaining CPU >= task.cpu and remaining RAM >= task.ram",
+    "Disallow placing task on a node that already hosts another task with identical anti_affinity_tag",
+    "Pick node with minimal remaining CPU after placement (Best-Fit)",
+    "If no node satisfies constraints, add task to unassigned list",
+    "Return placements dict and unassigned list"
+  ],
+  "hints": [
+    "Maintain remaining capacity and set of tags present for each node.",
+    "Filter candidate nodes by capacity and anti_affinity_tag absence.",
+    "Sort candidates by remaining_cpu - task.cpu ascending."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 25,
+  "tests": [
+    {
+      "name": "Best-Fit Placement on Two Nodes",
+      "inputs": [
+        {
+          "node_1": {
+            "cpu": 4,
+            "ram": 8
+          },
+          "node_2": {
+            "cpu": 8,
+            "ram": 16
+          }
+        },
+        [
+          {
+            "task_id": "t1",
+            "cpu": 4,
+            "ram": 4,
+            "anti_affinity_tag": "web"
+          },
+          {
+            "task_id": "t2",
+            "cpu": 4,
+            "ram": 8,
+            "anti_affinity_tag": "worker"
+          }
+        ]
+      ],
+      "expected": {
+        "placements": {
+          "t1": "node_1",
+          "t2": "node_2"
+        },
+        "unassigned": []
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Anti-Affinity Enforces Node Separation",
+      "inputs": [
+        {
+          "node_1": {
+            "cpu": 16,
+            "ram": 32
+          },
+          "node_2": {
+            "cpu": 16,
+            "ram": 32
+          }
+        },
+        [
+          {
+            "task_id": "db_primary",
+            "cpu": 4,
+            "ram": 8,
+            "anti_affinity_tag": "database"
+          },
+          {
+            "task_id": "db_replica",
+            "cpu": 4,
+            "ram": 8,
+            "anti_affinity_tag": "database"
+          }
+        ]
+      ],
+      "expected": {
+        "placements": {
+          "db_primary": "node_1",
+          "db_replica": "node_2"
+        },
+        "unassigned": []
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Resource Exhaustion Leaves Task Unassigned",
+      "inputs": [
+        {
+          "node_1": {
+            "cpu": 2,
+            "ram": 4
+          }
+        },
+        [
+          {
+            "task_id": "huge_task",
+            "cpu": 8,
+            "ram": 16,
+            "anti_affinity_tag": "none"
+          }
+        ]
+      ],
+      "expected": {
+        "placements": {},
+        "unassigned": [
+          "huge_task"
+        ]
+      },
+      "isHidden": true,
+      "category": "robustness",
+      "securityCritical": false
+    }
+  ]
+}

@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "adv-ledger-reconciler",
+  "contentVersion": "2.0.0",
+  "title": "Double-Entry Ledger with Cryptographic Hash Chain",
+  "subtitle": "Double-entry atomic balance verification with SHA-256 hash chains",
+  "difficulty": "advanced",
+  "difficultyRating": 6.5,
+  "estimatedEffort": "~60m",
+  "summary": "Reconcile double-entry transactions enforcing debit=credit invariance and building SHA-256 block chains.",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Ledger Reconciler",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "reconcile_double_entry_ledger",
+      "description": "Orchestrates transaction processing, atomic balance updates, and hash chaining.",
+      "dependencies": ["verifier", "hasher", "merkle", "reporter"]
+    },
+    {
+      "id": "verifier",
+      "name": "Balance Verifier",
+      "role": "module",
+      "file": "balance_verifier.py",
+      "description": "Validates debit=credit equality and enforces atomic non-negative balance constraints.",
+      "dependencies": ["entry_validator", "zero_sum", "tracker"]
+    },
+    {
+      "id": "entry_validator",
+      "name": "Entry Validator",
+      "role": "module",
+      "file": "entry_validator.py",
+      "description": "Validates individual debit/credit entry types and non-negative amount bounds.",
+      "dependencies": []
+    },
+    {
+      "id": "zero_sum",
+      "name": "Zero-Sum Guard",
+      "role": "module",
+      "file": "zero_sum_guard.py",
+      "description": "Verifies that total debits equal total credits within floating tolerance.",
+      "dependencies": []
+    },
+    {
+      "id": "tracker",
+      "name": "Balance Tracker",
+      "role": "module",
+      "file": "account_balance_tracker.py",
+      "description": "Applies debits and credits atomically with complete rollback on overdraft.",
+      "dependencies": ["zero_sum"]
+    },
+    {
+      "id": "hasher",
+      "name": "Cryptographic Hasher",
+      "role": "module",
+      "file": "crypto_hasher.py",
+      "description": "Computes SHA-256 block hashes linking sequential ledger transitions.",
+      "dependencies": []
+    },
+    {
+      "id": "merkle",
+      "name": "Merkle Tree Builder",
+      "role": "module",
+      "file": "merkle_tree.py",
+      "description": "Constructs binary Merkle tree root hashes over confirmed transaction blocks.",
+      "dependencies": ["hasher"]
+    },
+    {
+      "id": "reporter",
+      "name": "Audit Reporter",
+      "role": "module",
+      "file": "audit_reporter.py",
+      "description": "Formats reconciliation summaries, balance sheets, and audit status records.",
+      "dependencies": []
+    }
+  ],
+  "domainTags": [
+    "cryptography",
+    "fintech",
+    "hash-chain",
+    "audit-trail",
+    "double-entry"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "reconcile_double_entry_ledger",
+  "starterFile": "starter.py",
+  "taskStatement": "Implement `reconcile_double_entry_ledger(transactions, initial_balances)` where `transactions` is a list of `{tx_id: str, entries: [{account: str, debit: float, credit: float}], prev_hash: str}`. For each transaction: (1) sum(debit) must equal sum(credit), (2) account balances must never drop below 0, (3) compute SHA-256 block hash = `sha256(prev_hash + tx_id + str(sorted_entries))`. If a transaction is invalid or breaks balance, roll it back and flag status 'REJECTED'. Return `{\"valid_count\": int, \"rejected_count\": int, \"final_balances\": dict, \"last_hash\": str}`.",
+  "learningObjectives": [
+    "Enforce double-entry accounting invariants (sum debit == sum credit)",
+    "Guarantee transactional atomicity with rollback on balance violation",
+    "Construct tamper-evident cryptographic hash chains across state transitions",
+    "Architect multi-layer validation, zero-sum checking, balance tracking, and hashing"
+  ],
+  "requirements": [
+    "Verify sum of debits == sum of credits (within 1e-4 tolerance)",
+    "Apply debits (+balance) and credits (-balance) atomically",
+    "Reject transaction and roll back if any account balance becomes negative",
+    "Generate SHA-256 hash chaining each accepted transaction to previous block hash",
+    "Return valid_count, rejected_count, final_balances, last_hash"
+  ],
+  "hints": [
+    "Use hashlib.sha256() on utf-8 encoded canonical string representations.",
+    "Clone balance dict before applying entries; restore if balance < 0.",
+    "Credits decrease balance; debits increase balance in asset accounts."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 30,
+  "tests": [
+    {
+      "name": "Balanced Transfer Between Accounts",
+      "inputs": [
+        [
+          {
+            "tx_id": "tx_1",
+            "entries": [
+              {
+                "account": "A",
+                "debit": 0,
+                "credit": 50
+              },
+              {
+                "account": "B",
+                "debit": 50,
+                "credit": 0
+              }
+            ],
+            "prev_hash": "GENESIS_HASH"
+          }
+        ],
+        {
+          "A": 100,
+          "B": 20
+        }
+      ],
+      "expected": {
+        "valid_count": 1,
+        "rejected_count": 0,
+        "final_balances": {
+          "A": 50,
+          "B": 70
+        },
+        "last_hash": "3b290cb54934e803a6bc1121d5c21ef8db5d6a2f8fb726715f6ee7fc1ff048be"
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Reject Imbalanced Transaction Invariant",
+      "inputs": [
+        [
+          {
+            "tx_id": "tx_bad",
+            "entries": [
+              {
+                "account": "A",
+                "debit": 100,
+                "credit": 0
+              },
+              {
+                "account": "B",
+                "debit": 0,
+                "credit": 50
+              }
+            ],
+            "prev_hash": "GENESIS_HASH"
+          }
+        ],
+        {
+          "A": 100,
+          "B": 100
+        }
+      ],
+      "expected": {
+        "valid_count": 0,
+        "rejected_count": 1,
+        "final_balances": {
+          "A": 100,
+          "B": 100
+        },
+        "last_hash": "GENESIS_HASH"
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Atomic Rollback on Account Overdraw",
+      "inputs": [
+        [
+          {
+            "tx_id": "tx_overdraw",
+            "entries": [
+              {
+                "account": "A",
+                "debit": 0,
+                "credit": 150
+              },
+              {
+                "account": "B",
+                "debit": 150,
+                "credit": 0
+              }
+            ],
+            "prev_hash": "H1"
+          }
+        ],
+        {
+          "A": 100,
+          "B": 0
+        }
+      ],
+      "expected": {
+        "valid_count": 0,
+        "rejected_count": 1,
+        "final_balances": {
+          "A": 100,
+          "B": 0
+        },
+        "last_hash": "H1"
+      },
+      "isHidden": true,
+      "category": "security",
+      "securityCritical": true
+    },
+    {
+      "name": "Corrupted Transaction Element Resilience",
+      "inputs": [
+        [
+          "corrupted_non_dict_transaction",
+          {
+            "tx_id": "tx_good",
+            "entries": [
+              {
+                "account": "A",
+                "debit": 10,
+                "credit": 0
+              },
+              {
+                "account": "B",
+                "debit": 0,
+                "credit": 10
+              }
+            ],
+            "prev_hash": "INIT"
+          }
+        ],
+        {
+          "A": 0,
+          "B": 20
+        }
+      ],
+      "expected": {
+        "valid_count": 1,
+        "rejected_count": 1,
+        "final_balances": {
+          "A": 10,
+          "B": 10
+        },
+        "last_hash": "2a5bcf87a57652c3e9a146ced0e02b6bf0e414ce97c6f293c6cce70fdc16490f"
+      },
+      "isHidden": true,
+      "category": "robustness",
+      "securityCritical": false
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "beg-log-normalizer",
+  "contentVersion": "1.0.0",
+  "title": "Log Stream Normalizer",
+  "difficulty": "beginner",
+  "difficultyRating": 1.4,
+  "estimatedEffort": "~20m",
+  "summary": "Parse semi-structured log lines, normalize levels, and extract clean ISO timestamps.",
+  "domainTags": [
+    "parsing",
+    "string-manipulation",
+    "data-sanitization"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "normalize_log_record",
+  "starterFile": "starter.py",
+  "subtitle": "Semi-Structured Log Ingestion Pipeline",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Log Normalizer Main",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "normalize_log_record",
+      "description": "Parses raw log strings (plain text or JSON) and coordinates sanitization.",
+      "dependencies": [
+        "log_parser",
+        "sanitizer"
+      ]
+    },
+    {
+      "id": "log_parser",
+      "name": "Log Format Parser",
+      "role": "module",
+      "file": "log_parser.py",
+      "entryPoint": "parse_raw_log",
+      "description": "Decodes JSON and bracketed plain-text severity log lines.",
+      "dependencies": []
+    },
+    {
+      "id": "sanitizer",
+      "name": "Stream Sanitizer",
+      "role": "module",
+      "file": "sanitizer.py",
+      "entryPoint": "clean_message",
+      "description": "Strips non-printable control characters from message payloads.",
+      "dependencies": []
+    }
+  ],
+  "taskStatement": "Implement `normalize_log_record(raw_log)` to parse raw log strings in format `[LEVEL] YYYY-MM-DDTHH:MM:SS - message` or JSON string `{\"level\": \"...\", \"timestamp\": \"...\", \"msg\": \"...\"}`. Return a dictionary `{\"level\": LEVEL_UPPERCASE, \"timestamp\": ISO_STRING, \"message\": CLEAN_MSG}`. If malformed, missing required fields, or containing control characters (< 32 except newline), return `None`.",
+  "learningObjectives": [
+    "Handle multiple input formats safely without crashing",
+    "Sanitize control characters from log streams",
+    "Return structured dictionaries with normalized uppercase severity levels"
+  ],
+  "requirements": [
+    "Parse standard line format: [LEVEL] TIMESTAMP - message",
+    "Parse JSON format if line starts with {",
+    "Normalize level to uppercase (e.g. 'info' -> 'INFO')",
+    "Strip control characters from message",
+    "Return None for invalid formats, missing fields, or empty strings"
+  ],
+  "hints": [
+    "Check if the raw string starts with '{' to decide between JSON parsing and split parsing.",
+    "Validate that timestamp contains an ISO representation with date and time.",
+    "Reject characters with ord(c) < 32 except space when cleaning the message."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 60,
+  "tests": [
+    {
+      "name": "Standard Plaintext Log Record",
+      "inputs": [
+        "[info] 2026-10-15T12:00:00 - Database connection established"
+      ],
+      "expected": {
+        "level": "INFO",
+        "timestamp": "2026-10-15T12:00:00",
+        "message": "Database connection established"
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "JSON Formatted Telemetry Line",
+      "inputs": [
+        "{\"level\": \"warn\", \"timestamp\": \"2026-10-15T12:01:30\", \"msg\": \"High latency detected\"}"
+      ],
+      "expected": {
+        "level": "WARN",
+        "timestamp": "2026-10-15T12:01:30",
+        "message": "High latency detected"
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Control Character Stripping Invariant",
+      "inputs": [
+        "[error] 2026-10-15T12:05:00 - Memory overflow\u0007\u0000detected"
+      ],
+      "expected": {
+        "level": "ERROR",
+        "timestamp": "2026-10-15T12:05:00",
+        "message": "Memory overflowdetected"
+      },
+      "isHidden": false,
+      "category": "security",
+      "securityCritical": true
+    },
+    {
+      "name": "Malformed Corrupted String Handling",
+      "inputs": [
+        "random invalid telemetry garbage without timestamp"
+      ],
+      "expected": null,
+      "isHidden": true,
+      "category": "robustness",
+      "securityCritical": false
+    },
+    {
+      "name": "Empty or Non-String Input Handling",
+      "inputs": [
+        ""
+      ],
+      "expected": null,
+      "isHidden": true,
+      "category": "robustness",
+      "securityCritical": false
+    }
+  ]
+}

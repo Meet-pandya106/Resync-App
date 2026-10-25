@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ReSyncAiDiagnosticResponse",
+  "description": "Output schema returned by Socratic AI diagnostic advisor service",
+  "type": "object",
+  "required": ["success", "advice", "modelUsed", "provider"],
+  "properties": {
+    "success": { "type": "boolean" },
+    "advice": { "type": "string" },
+    "modelUsed": { "type": "string" },
+    "provider": {
+      "type": "string",
+      "enum": ["gemini", "groq", "ollama", "mock", "fallback"]
+    },
+    "cached": { "type": "boolean", "default": false },
+    "error": { "type": ["string", "null"] }
+  },
+  "additionalProperties": false
+}

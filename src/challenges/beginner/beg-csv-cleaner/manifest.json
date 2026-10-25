@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "beg-csv-cleaner",
+  "contentVersion": "1.0.0",
+  "title": "Resilient CSV Record Sanitizer",
+  "difficulty": "beginner",
+  "difficultyRating": 2.4,
+  "estimatedEffort": "~30m",
+  "summary": "Parse raw tabular CSV records, trim whitespace, coerce numerical columns, and discard corrupted rows.",
+  "domainTags": [
+    "csv",
+    "parsing",
+    "data-cleaning"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "clean_csv_records",
+  "starterFile": "starter.py",
+  "subtitle": "Tabular Stream Parser & Type Normalizer",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "CSV Cleaning Orchestrator",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "clean_csv_records",
+      "description": "Coordinates parsing lines, required column checks, and type coercion.",
+      "dependencies": [
+        "row_parser",
+        "type_coercer"
+      ]
+    },
+    {
+      "id": "row_parser",
+      "name": "CSV Row Parser",
+      "role": "module",
+      "file": "row_parser.py",
+      "entryPoint": "parse_csv_line",
+      "description": "Splits raw lines by comma and strips extraneous whitespace.",
+      "dependencies": []
+    },
+    {
+      "id": "type_coercer",
+      "name": "Type Coercer",
+      "role": "module",
+      "file": "type_coercer.py",
+      "entryPoint": "coerce_to_float",
+      "description": "Safely converts string tokens into typed floating point numbers.",
+      "dependencies": []
+    }
+  ],
+  "taskStatement": "Implement `clean_csv_records(raw_rows, required_columns, numeric_columns)` where `raw_rows` is a list of comma-separated strings (first row is header). Trim whitespace from headers and values. Discard any row that has fewer columns than the header or where a required column is empty. Coerce values in `numeric_columns` to float. Return a list of cleaned row dictionaries.",
+  "learningObjectives": [
+    "Safely parse CSV text with whitespace tolerance",
+    "Discard rows violating required-column constraints",
+    "Perform safe type conversion on specified numeric fields"
+  ],
+  "requirements": [
+    "First row defines the column headers",
+    "Trim leading and trailing whitespace from headers and data cells",
+    "Discard rows with column count mismatch",
+    "Discard rows where any required column is empty or whitespace-only",
+    "Convert specified numeric columns to float",
+    "Return list of dicts: [{col: val, ...}, ...]"
+  ],
+  "hints": [
+    "Use str.strip() on all tokens after splitting by comma.",
+    "Check required_columns existence and non-empty string content in each row.",
+    "Use float(val) inside a try/except block for numeric conversions."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 55,
+  "tests": [
+    {
+      "name": "Standard CSV Cleaning and Type Coercion",
+      "inputs": [
+        [
+          "id, name, score",
+          "101, Alice, 94.5",
+          "102, Bob, 88.0"
+        ],
+        [
+          "id",
+          "name"
+        ],
+        [
+          "score"
+        ]
+      ],
+      "expected": [
+        {
+          "id": "101",
+          "name": "Alice",
+          "score": 94.5
+        },
+        {
+          "id": "102",
+          "name": "Bob",
+          "score": 88
+        }
+      ],
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Discard Row Missing Required Column",
+      "inputs": [
+        [
+          "id, name, score",
+          "101,  , 90.0",
+          "102, Charlie, 75.0"
+        ],
+        [
+          "id",
+          "name"
+        ],
+        [
+          "score"
+        ]
+      ],
+      "expected": [
+        {
+          "id": "102",
+          "name": "Charlie",
+          "score": 75
+        }
+      ],
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Discard Row with Malformed Numeric Field",
+      "inputs": [
+        [
+          "id, name, score",
+          "101, David, not_a_number"
+        ],
+        [
+          "id"
+        ],
+        [
+          "score"
+        ]
+      ],
+      "expected": [],
+      "isHidden": true,
+      "category": "robustness",
+      "securityCritical": false
+    }
+  ]
+}

@@ -1,0 +1,205 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "int-dependency-resolver",
+  "contentVersion": "2.0.0",
+  "title": "DAG Package Dependency Resolver",
+  "subtitle": "Kahn's topological sort with cycle deadlock detection",
+  "difficulty": "intermediate",
+  "difficultyRating": 4.8,
+  "estimatedEffort": "~45m",
+  "summary": "Resolve package build and execution dependencies using topological sort, detecting cyclic deadlocks.",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Dependency Resolver",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "resolve_build_order",
+      "description": "Orchestrates graph validation, model building, cycle detection, and topological ordering.",
+      "dependencies": ["validator", "builder", "cycle", "sorter"]
+    },
+    {
+      "id": "validator",
+      "name": "Dependency Validator",
+      "role": "module",
+      "file": "dependency_validator.py",
+      "description": "Validates graph formatting, string keys, and self-referential cycle declarations.",
+      "dependencies": []
+    },
+    {
+      "id": "builder",
+      "name": "Graph Model Builder",
+      "role": "module",
+      "file": "graph_builder.py",
+      "description": "Constructs dependency adjacency maps and tracks in-degree counts.",
+      "dependencies": []
+    },
+    {
+      "id": "cycle",
+      "name": "Cycle Detector",
+      "role": "module",
+      "file": "cycle_detector.py",
+      "description": "Executes depth-first search 3-color traversal to identify circular dependency sets.",
+      "dependencies": ["builder"]
+    },
+    {
+      "id": "sorter",
+      "name": "Topological Sorter",
+      "role": "module",
+      "file": "topological_sorter.py",
+      "description": "Executes Kahn's algorithm with min-heap tie breaking and identifies unresolved components.",
+      "dependencies": ["builder"]
+    }
+  ],
+  "domainTags": [
+    "dag",
+    "graph-theory",
+    "topological-sort",
+    "cycle-detection"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "resolve_build_order",
+  "starterFile": "starter.py",
+  "taskStatement": "Implement `resolve_build_order(dependency_graph)` where `dependency_graph` is a dict of `{node: [dependencies...]}` meaning `node` depends on its list of dependencies (dependencies must build before `node`). Use topological sort to return `(True, [ordered_nodes])` where dependencies appear before dependents. For nodes with no dependency conflicts, order them lexicographically. If a cycle is detected, return `(False, [cycle_nodes])`.",
+  "learningObjectives": [
+    "Model build dependencies as a Directed Acyclic Graph (DAG)",
+    "Implement Kahn's algorithm or DFS topological sort with cycle detection",
+    "Produce deterministic, lexicographically sorted build plans",
+    "Detect direct and indirect cyclic deadlocks"
+  ],
+  "requirements": [
+    "Ensure all dependencies of node X are placed before X in the result list",
+    "Deterministic ordering: among nodes with in-degree 0, pick in alphabetical order",
+    "Detect cycles (e.g. A depends on B, B depends on A, or A depends on A)",
+    "Return (True, order_list) on success, or (False, cycle_nodes) on cyclic deadlock"
+  ],
+  "hints": [
+    "Calculate in-degrees for all nodes.",
+    "Use a min-heap or sorted list for available 0-dependency nodes to ensure alphabetical ordering.",
+    "If processed count < total nodes, a cycle exists."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 40,
+  "tests": [
+    {
+      "name": "Linear 3-Stage Pipeline Resolution",
+      "inputs": [
+        {
+          "backend": [
+            "db",
+            "auth"
+          ],
+          "db": [],
+          "auth": [
+            "db"
+          ]
+        }
+      ],
+      "expected": [
+        true,
+        [
+          "db",
+          "auth",
+          "backend"
+        ]
+      ],
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Cyclic Dependency Deadlock Detection",
+      "inputs": [
+        {
+          "serviceA": [
+            "serviceB"
+          ],
+          "serviceB": [
+            "serviceA"
+          ]
+        }
+      ],
+      "expected": [
+        false,
+        [
+          "serviceA",
+          "serviceB"
+        ]
+      ],
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Diamond Dependency Graph",
+      "inputs": [
+        {
+          "A": [
+            "B",
+            "C"
+          ],
+          "B": [
+            "D"
+          ],
+          "C": [
+            "D"
+          ],
+          "D": []
+        }
+      ],
+      "expected": [
+        true,
+        [
+          "D",
+          "B",
+          "C",
+          "A"
+        ]
+      ],
+      "isHidden": true,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Self-Cycle Deadlock Injection Guard",
+      "inputs": [
+        {
+          "core_service": [
+            "core_service"
+          ]
+        }
+      ],
+      "expected": [
+        false,
+        [
+          "core_service"
+        ]
+      ],
+      "isHidden": true,
+      "category": "security",
+      "securityCritical": true
+    },
+    {
+      "name": "Malformed Graph Non-Dict Invariant Safety",
+      "inputs": [
+        "corrupted_non_dict_graph"
+      ],
+      "expected": [
+        false,
+        []
+      ],
+      "isHidden": true,
+      "category": "robustness",
+      "securityCritical": false
+    }
+  ]
+}

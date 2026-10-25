@@ -7,7 +7,7 @@
       script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://cdn.jsdelivr.net;
       style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
       font-src 'self' https://fonts.gstatic.com data:;
-      connect-src 'self' http://localhost:* https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
+      connect-src 'self' http://localhost:* http://127.0.0.1:* https: https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
       frame-src https://api.razorpay.com https://checkout.razorpay.com;
       img-src 'self' data: https:;
       media-src 'self';
@@ -17,6 +17,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Re-Sync // WORKSPACE &amp; NETWORK MATRIX</title>
     <script src="js/notify.js"></script>
+    <script src="js/theme-manager.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -78,9 +79,47 @@
         from { opacity: 0; transform: translateY(14px); }
         to { opacity: 1; transform: translateY(0); }
       }
-      @keyframes pulseRing {
-        0% { box-shadow: 0 0 0 0 rgba(244, 217, 0, 0.5); }
-        100% { box-shadow: 0 0 0 14px rgba(244, 217, 0, 0); }
+      @keyframes laserFlow {
+        from { stroke-dashoffset: 64; }
+        to { stroke-dashoffset: 0; }
+      }
+      @keyframes cyberPulseReady {
+        0%, 100% {
+          box-shadow: 0 0 16px rgba(244, 217, 0, 0.22), inset 0 0 8px rgba(244, 217, 0, 0.06);
+          border-color: rgba(244, 217, 0, 0.7);
+        }
+        50% {
+          box-shadow: 0 0 30px rgba(244, 217, 0, 0.5), inset 0 0 14px rgba(244, 217, 0, 0.15);
+          border-color: rgba(244, 217, 0, 1);
+        }
+      }
+      @keyframes cyberPulseSynced {
+        0%, 100% {
+          box-shadow: 0 0 18px rgba(139, 255, 154, 0.25), inset 0 0 8px rgba(139, 255, 154, 0.08);
+          border-color: rgba(139, 255, 154, 0.75);
+        }
+        50% {
+          box-shadow: 0 0 34px rgba(139, 255, 154, 0.55), inset 0 0 14px rgba(139, 255, 154, 0.18);
+          border-color: rgba(139, 255, 154, 1);
+        }
+      }
+      @keyframes cyberPulseFailed {
+        0%, 100% {
+          box-shadow: 0 0 18px rgba(255, 46, 108, 0.25), inset 0 0 8px rgba(255, 46, 108, 0.08);
+          border-color: rgba(255, 46, 108, 0.7);
+        }
+        50% {
+          box-shadow: 0 0 38px rgba(255, 46, 108, 0.65), inset 0 0 16px rgba(255, 46, 108, 0.2);
+          border-color: rgba(255, 46, 108, 1);
+        }
+      }
+      @keyframes chatBubblePop {
+        from { opacity: 0; transform: translateY(8px) scale(0.98); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      @keyframes buttonCyberGlow {
+        0%, 100% { box-shadow: 0 0 12px rgba(244, 217, 0, 0.3); }
+        50% { box-shadow: 0 0 24px rgba(244, 217, 0, 0.65); }
       }
       @keyframes okPulse {
         0%, 100% { box-shadow: 0 0 18px rgba(139, 255, 154, 0.15); }
@@ -247,7 +286,7 @@
         content: "";
         position: absolute;
         inset: 0;
-        background-image: radial-gradient(rgba(244, 217, 0, 0.08) 1px, transparent 1px);
+        background-image: radial-gradient(var(--line) 1.2px, transparent 1.2px);
         background-size: 28px 28px;
         pointer-events: none;
       }
@@ -282,45 +321,84 @@
         pointer-events: none;
       }
       .edge-line {
-        stroke: #444444;
+        stroke: #3c3c3c;
         stroke-width: 2.5;
         fill: none;
-        transition: stroke 0.3s ease, stroke-width 0.3s ease;
+        transition: stroke 0.3s ease, stroke-width 0.3s ease, filter 0.3s ease;
       }
       .edge-line.locked {
-        stroke: #333333;
+        stroke: #252525;
         stroke-dasharray: 4, 4;
       }
       .edge-line.ready {
-        stroke: var(--orange);
-        stroke-dasharray: 5, 3;
+        stroke: var(--yellow);
+        stroke-dasharray: 6, 3;
         stroke-width: 2.5;
+        filter: drop-shadow(0 0 5px rgba(244, 217, 0, 0.45));
       }
       .edge-line.completed {
         stroke: var(--green);
         stroke-width: 3;
+        filter: drop-shadow(0 0 6px rgba(139, 255, 154, 0.5));
       }
       .edge-line.unsync,
       .edge-line.failed {
         stroke: var(--magenta);
-        stroke-dasharray: 5, 2;
+        stroke-dasharray: 6, 3;
         stroke-width: 2.5;
+        filter: drop-shadow(0 0 6px rgba(255, 46, 108, 0.5));
+      }
+      .edge-line.running {
+        stroke: var(--cyan) !important;
+        stroke-width: 3.5 !important;
+        stroke-dasharray: 8, 4 !important;
+        animation: laserFlow 0.55s linear infinite !important;
+        filter: drop-shadow(0 0 8px var(--cyan)) !important;
       }
 
       /* Nodes in DAG */
       .node {
         position: absolute;
         width: 215px;
-        border: 1.5px solid #444444;
-        background: #141414;
+        border: 1.5px solid #383838;
+        background: rgba(18, 20, 24, 0.94);
+        backdrop-filter: blur(8px);
         cursor: grab;
         user-select: none;
-        transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease, opacity 0.25s ease;
+        transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
         z-index: 2;
         border-radius: 4px;
       }
       .node:active {
         cursor: grabbing;
+      }
+      .node.dragging {
+        cursor: grabbing !important;
+        transition: none !important;
+        will-change: left, top;
+        z-index: 10 !important;
+        box-shadow: 0 12px 35px rgba(0, 0, 0, 0.8), 0 0 25px rgba(244, 217, 0, 0.4) !important;
+      }
+      .node::before,
+      .node::after {
+        content: "";
+        position: absolute;
+        width: 6px;
+        height: 6px;
+        pointer-events: none;
+        transition: border-color 0.25s ease;
+      }
+      .node::before {
+        top: -1px;
+        left: -1px;
+        border-top: 2px solid #555;
+        border-left: 2px solid #555;
+      }
+      .node::after {
+        bottom: -1px;
+        right: -1px;
+        border-bottom: 2px solid #555;
+        border-right: 2px solid #555;
       }
 
       /* Node Connection Ports */
@@ -341,15 +419,16 @@
 
       /* GREY: Locked Nodes (Strictly inaccessible) */
       .node.locked {
-        opacity: 0.5;
+        opacity: 0.45;
         cursor: not-allowed;
-        border-color: #444444;
-        background: #111111;
+        border-color: #333333;
+        background: rgba(14, 14, 16, 0.85);
         box-shadow: none;
       }
+      .node.locked::before, .node.locked::after { border-color: #444; }
       .node.locked .node-port {
-        border-color: #555555;
-        background: #222222;
+        border-color: #444444;
+        background: #1c1c1c;
         box-shadow: none;
       }
       .node.locked .node-name { color: #666666; }
@@ -360,36 +439,49 @@
         border-color: var(--magenta) !important;
       }
 
-      /* ORANGE: Unlocked / Ready Nodes (Active for debugging) */
+      /* Unlocked / Ready Nodes (Active for debugging) */
       .node.ready,
       .node.unlocked {
-        border-color: var(--orange);
-        background: #19140f;
-        box-shadow: 0 0 22px rgba(255, 140, 0, 0.28);
+        border-color: var(--yellow);
+        background: rgba(22, 22, 16, 0.95);
+        box-shadow: 0 0 20px rgba(244, 217, 0, 0.16);
+        animation: cyberPulseReady 4s ease-in-out infinite;
+      }
+      .node.ready::before, .node.ready::after,
+      .node.unlocked::before, .node.unlocked::after {
+        border-color: var(--yellow);
       }
       .node.ready:hover,
       .node.unlocked:hover {
-        box-shadow: 0 0 32px rgba(255, 140, 0, 0.45);
-        transform: translateY(-2px);
+        box-shadow: 0 0 32px rgba(244, 217, 0, 0.35);
+        transform: translateY(-3px) scale(1.015);
       }
       .node.ready .node-port,
       .node.unlocked .node-port {
-        border-color: var(--orange);
-        background: var(--orange);
-        box-shadow: 0 0 10px var(--orange);
+        border-color: var(--yellow);
+        background: var(--yellow);
+        box-shadow: 0 0 10px var(--yellow);
       }
       .node.ready .node-name,
-      .node.unlocked .node-name { color: #ffb84d; }
+      .node.unlocked .node-name { color: var(--yellow-soft); }
       .node.ready .node-state-badge,
-      .node.unlocked .node-state-badge { color: var(--orange); }
+      .node.unlocked .node-state-badge { color: var(--yellow); }
 
       /* RED: Failed / Unsynchronized / Remaining Error */
       .node.failed,
       .node.unsync {
         border-color: var(--magenta);
-        background: #1e0d14;
+        background: rgba(30, 14, 20, 0.95);
         box-shadow: 0 0 24px rgba(255, 46, 108, 0.35);
-        animation: failPulse 2s ease-in-out infinite;
+        animation: cyberPulseFailed 2.2s ease-in-out infinite;
+      }
+      .node.failed::before, .node.failed::after,
+      .node.unsync::before, .node.unsync::after {
+        border-color: var(--magenta);
+      }
+      .node.failed:hover,
+      .node.unsync:hover {
+        transform: translateY(-3px) scale(1.015);
       }
       .node.failed .node-port,
       .node.unsync .node-port {
@@ -406,9 +498,35 @@
       .node.completed,
       .node.synced {
         border-color: var(--green);
-        background: #0d1e14;
+        background: rgba(14, 28, 20, 0.95);
         box-shadow: 0 0 24px rgba(139, 255, 154, 0.25);
-        animation: okPulse 3.5s ease-in-out infinite;
+        animation: cyberPulseSynced 4s ease-in-out infinite;
+      }
+      .node.completed::before, .node.completed::after,
+      .node.synced::before, .node.synced::after {
+        border-color: var(--green);
+      }
+      .node.completed:hover,
+      .node.synced:hover {
+        transform: translateY(-3px) scale(1.015);
+      }
+      .node.completed .node-port,
+      .node.synced .node-port {
+        border-color: var(--green);
+        background: var(--green);
+        box-shadow: 0 0 12px var(--green);
+      }
+      .node.completed .node-name,
+      .node.synced .node-name { color: var(--green); }
+      .node.completed .node-state-badge,
+      .node.synced .node-state-badge { color: var(--green); }
+
+      /* Active Selected Node in Editor */
+      .node.active-node {
+        border-width: 2px !important;
+        border-color: var(--yellow) !important;
+        box-shadow: 0 0 35px rgba(244, 217, 0, 0.55) !important;
+        transform: translateY(-2px) scale(1.02);
       }
       .node.completed .node-port,
       .node.synced .node-port {
@@ -515,6 +633,76 @@
         border-color: var(--yellow-dim);
       }
 
+      /* ===== WORKSPACE RESIZER ===== */
+      .workspace {
+        display: flex;
+        height: calc(100vh - 60px);
+        position: relative;
+        overflow: hidden;
+      }
+      .workspace-resizer {
+        width: 10px;
+        height: 100%;
+        background: transparent;
+        cursor: col-resize;
+        position: relative;
+        z-index: 25;
+        flex-shrink: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        user-select: none;
+        transition: background 0.2s ease;
+      }
+      .editor-panel.open ~ .workspace-resizer,
+      .workspace-resizer.visible {
+        display: flex;
+      }
+      .workspace-resizer::after {
+        content: "";
+        width: 2px;
+        height: 100%;
+        background: var(--line);
+        transition: all 0.25s ease;
+      }
+      .workspace-resizer:hover::after,
+      .workspace-resizer.active::after {
+        background: var(--yellow);
+        box-shadow: 0 0 10px var(--yellow), 0 0 18px var(--cyan);
+        width: 3px;
+      }
+      .resizer-pill {
+        position: absolute;
+        width: 14px;
+        height: 48px;
+        background: #15181e;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        pointer-events: none;
+        transition: all 0.2s ease;
+      }
+      .workspace-resizer:hover .resizer-pill,
+      .workspace-resizer.active .resizer-pill {
+        border-color: var(--yellow);
+        box-shadow: 0 0 12px rgba(244, 217, 0, 0.45);
+        background: #1b2029;
+      }
+      .resizer-pill-dot {
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: var(--yellow-dim);
+      }
+      .workspace-resizer:hover .resizer-pill-dot,
+      .workspace-resizer.active .resizer-pill-dot {
+        background: var(--yellow);
+      }
+
       /* ===== EDITOR & SECURITY HUD PANEL ===== */
       .editor-panel {
         width: 0;
@@ -523,83 +711,196 @@
         flex-direction: column;
         border-left: 1px solid var(--line);
         background: var(--black-2);
-        transition: width 0.35s ease;
+        transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
         flex-shrink: 0;
         position: relative;
+        z-index: 10;
       }
       .editor-panel.open {
-        width: 50vw;
-        min-width: 520px;
+        width: var(--editor-width, 56vw);
+        min-width: 480px;
+        max-width: 95vw;
+      }
+      .editor-panel.resizing {
+        transition: none !important;
       }
       .editor-inner {
         display: flex;
         flex-direction: column;
         height: 100%;
-        width: 50vw;
-        min-width: 520px;
+        width: 100%;
+        min-width: 480px;
         animation: fadeUp 0.3s ease forwards;
+        overflow: hidden;
       }
 
       .editor-header {
-        padding: 14px 20px;
+        padding: 10px 18px;
         border-bottom: 1px solid var(--line);
         flex-shrink: 0;
-        background: rgba(10, 10, 10, 0.5);
+        background: rgba(12, 14, 18, 0.85);
+        backdrop-filter: blur(8px);
       }
       .editor-tag-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 4px;
+        margin-bottom: 2px;
       }
       .editor-tag {
         font-family: "Share Tech Mono", monospace;
-        font-size: 0.7rem;
+        font-size: 0.68rem;
         letter-spacing: 0.12em;
         text-transform: uppercase;
         color: var(--cyan);
       }
       .editor-deps {
         font-family: "Share Tech Mono", monospace;
-        font-size: 0.68rem;
+        font-size: 0.66rem;
         color: var(--yellow-dim);
       }
+      .editor-title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
       .editor-header h2 {
-        font-size: 1.25rem;
+        font-size: 1.1rem;
         color: var(--yellow);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .editor-controls-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .layout-toggle-pills {
+        display: inline-flex;
+        align-items: center;
+        background: rgba(0, 0, 0, 0.4);
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        padding: 2px;
+        gap: 2px;
+      }
+      .layout-pill {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.66rem;
+        letter-spacing: 0.05em;
+        color: var(--yellow-dim);
+        background: transparent;
+        border: none;
+        padding: 2px 7px;
+        cursor: pointer;
+        border-radius: 2px;
+        transition: all 0.2s ease;
+      }
+      .layout-pill:hover {
+        color: var(--yellow-soft);
+      }
+      .layout-pill.active {
+        color: var(--black);
+        background: var(--yellow);
+        font-weight: bold;
+        box-shadow: 0 0 8px rgba(244, 217, 0, 0.4);
       }
       .editor-close {
-        position: absolute;
-        top: 14px;
-        right: 18px;
-        width: 30px;
-        height: 30px;
+        width: 28px;
+        height: 28px;
         border: 1px solid var(--line);
         background: transparent;
         color: var(--yellow-dim);
         cursor: pointer;
-        font-size: 1rem;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 2px;
         transition: all 0.2s ease;
       }
       .editor-close:hover {
         color: var(--magenta);
-        border-color: rgba(255, 46, 108, 0.4);
+        border-color: rgba(255, 46, 108, 0.5);
+        background: rgba(255, 46, 108, 0.08);
       }
 
-      /* Task briefing (Collapsible) */
-      .prompt-block {
-        padding: 12px 20px;
+      /* Compact Cyber HUD Strip */
+      .cyber-hud-strip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 5px 14px;
+        background: #0d0f14;
         border-bottom: 1px solid var(--line);
         flex-shrink: 0;
-        max-height: 140px;
+        gap: 10px;
+      }
+      .hud-pill-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .hud-pill-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 9px;
+        border-radius: 3px;
+        border: 1px solid var(--line);
+        background: rgba(18, 18, 16, 0.7);
+        color: var(--yellow-soft);
+        font-size: 0.68rem;
+        cursor: pointer;
+        user-select: none;
+        transition: all 0.2s ease;
+      }
+      .hud-pill-btn:hover {
+        border-color: var(--yellow-dim);
+        background: rgba(244, 217, 0, 0.06);
+      }
+      .hud-pill-btn.active {
+        border-color: var(--yellow);
+        background: rgba(244, 217, 0, 0.12);
+        color: var(--yellow);
+        box-shadow: 0 0 10px rgba(244, 217, 0, 0.15);
+      }
+      .hud-pill-icon { font-size: 0.76rem; }
+      .hud-pill-arrow {
+        font-size: 0.62rem;
+        color: var(--yellow-dim);
+        transition: transform 0.2s ease;
+      }
+      .hud-pill-btn.active .hud-pill-arrow {
+        transform: rotate(180deg);
+      }
+      .hud-quick-stats {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.68rem;
+      }
+
+      /* Task briefing (Collapsible Accordion) */
+      .prompt-block {
+        padding: 10px 18px;
+        border-bottom: 1px solid var(--line);
+        flex-shrink: 0;
+        max-height: 120px;
         overflow-y: auto;
-        background: rgba(0, 0, 0, 0.2);
-        transition: max-height 0.25s ease, padding 0.25s ease;
+        background: rgba(0, 0, 0, 0.35);
+        transition: max-height 0.3s cubic-bezier(0.16, 1, 0.3, 1), padding 0.25s ease, opacity 0.25s ease;
       }
       .prompt-block.collapsed {
-        max-height: 38px;
-        padding: 8px 20px;
+        max-height: 0px !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
         overflow: hidden;
+        border-bottom: none;
+        opacity: 0;
       }
       .prompt-block.collapsed p {
         display: none;
@@ -610,12 +911,9 @@
         justify-content: space-between;
         margin-bottom: 4px;
       }
-      .prompt-block.collapsed .prompt-header-row {
-        margin-bottom: 0;
-      }
       .prompt-block p {
         color: #d8cf9e;
-        font-size: 0.86rem;
+        font-size: 0.84rem;
         line-height: 1.5;
       }
       .task-label {
@@ -643,12 +941,23 @@
         background: rgba(244, 217, 0, 0.08);
       }
 
-      /* Real-Time Security & Exploit Rate HUD (Compact) */
+      /* Real-Time Security & Exploit Rate HUD (Collapsible Accordion) */
       .security-hud {
-        padding: 8px 20px;
+        padding: 8px 18px;
         border-bottom: 1px solid var(--line);
         background: #0f1115;
         flex-shrink: 0;
+        transition: max-height 0.3s cubic-bezier(0.16, 1, 0.3, 1), padding 0.25s ease, opacity 0.25s ease;
+        max-height: 150px;
+        overflow-y: auto;
+      }
+      .security-hud.collapsed-hud {
+        max-height: 0px !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        overflow: hidden;
+        border-bottom: none;
+        opacity: 0;
       }
       .hud-header {
         display: flex;
@@ -722,59 +1031,78 @@
 
       /* Code Editor */
       .code-editor {
-        flex: 1;
+        flex: 1 1 240px;
         display: flex;
         overflow: hidden;
         background: var(--black);
         position: relative;
-        min-height: 160px;
+        min-height: 220px;
       }
       .gutter {
-        font-family: "Share Tech Mono", monospace;
+        font-family: "Share Tech Mono", "Consolas", monospace;
         font-size: 0.86rem;
         line-height: 1.65;
         color: #5c552c;
         text-align: right;
-        padding: 14px 10px 14px 0;
+        padding: 14px 10px 48px 8px;
         user-select: none;
         background: var(--black-2);
         border-right: 1px solid var(--line);
         overflow: hidden;
         flex-shrink: 0;
-        min-width: 42px;
-        white-space: pre;
+        min-width: 44px;
+        box-sizing: border-box;
+        cursor: pointer;
+      }
+      .gutter .line-num {
+        display: block;
+        line-height: 1.65;
+        transition: color 0.15s ease;
+      }
+      .gutter .line-num.active {
+        color: var(--yellow);
+        font-weight: bold;
       }
       .code-scroll {
         flex: 1;
         position: relative;
         overflow: auto;
       }
-      .code-highlight,
-      .code-input {
-        margin: 0;
-        padding: 14px 16px;
-        font-family: "Share Tech Mono", monospace;
-        font-size: 0.86rem;
-        line-height: 1.65;
-        white-space: pre;
-        tab-size: 4;
+      .editor-stage {
+        display: grid;
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr;
+        min-width: 100%;
         min-height: 100%;
         width: max-content;
-        min-width: 100%;
+        position: relative;
+      }
+      .code-highlight,
+      .code-input {
+        grid-area: 1 / 1 / 2 / 2;
+        margin: 0;
+        padding: 14px 16px 48px 16px;
+        font-family: "Share Tech Mono", "Consolas", monospace;
+        font-size: 0.86rem;
+        line-height: 1.65;
+        letter-spacing: 0;
+        white-space: pre;
+        tab-size: 4;
+        box-sizing: border-box;
+        border: none;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
       }
       .code-highlight {
-        position: absolute;
-        top: 0;
-        left: 0;
         color: var(--yellow-soft);
         pointer-events: none;
         z-index: 1;
+        user-select: none;
+        background: transparent;
       }
       .code-input {
-        position: relative;
         z-index: 2;
         background: transparent;
-        border: none;
         outline: none;
         resize: none;
         color: transparent;
@@ -782,7 +1110,7 @@
         overflow: hidden;
       }
       .code-input::selection {
-        background: rgba(244, 217, 0, 0.25);
+        background: rgba(244, 217, 0, 0.35);
       }
 
       .tok-kw { color: var(--cyan); }
@@ -792,22 +1120,131 @@
       .tok-num { color: var(--magenta); }
       .tok-fn { color: var(--yellow); }
 
+      /* Multi-Node Workspace Tab Bar */
+      .node-tab-bar {
+        display: flex;
+        align-items: center;
+        background: #0d0e12;
+        border-bottom: 1px solid var(--line);
+        padding: 0 10px;
+        gap: 4px;
+        overflow-x: auto;
+        flex-shrink: 0;
+        min-height: 38px;
+      }
+      .node-tab {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.76rem;
+        color: var(--yellow-dim);
+        background: rgba(18, 18, 16, 0.6);
+        border: 1px solid transparent;
+        border-bottom: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        user-select: none;
+        white-space: nowrap;
+      }
+      .node-tab:hover {
+        color: var(--yellow-soft);
+        background: rgba(244, 217, 0, 0.06);
+      }
+      .node-tab.active {
+        color: var(--yellow);
+        background: var(--black);
+        border-color: var(--line);
+        border-bottom: 2px solid var(--yellow);
+        font-weight: bold;
+      }
+      .node-tab-role {
+        font-size: 0.65rem;
+        padding: 1px 5px;
+        border-radius: 2px;
+        background: rgba(40, 240, 216, 0.12);
+        color: var(--cyan);
+        text-transform: uppercase;
+      }
+      .node-tab-role.entrypoint {
+        background: rgba(244, 217, 0, 0.15);
+        color: var(--yellow);
+      }
+      .node-tab-status {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--yellow-dim);
+        display: inline-block;
+      }
+      .node-tab-status.synced {
+        background: var(--green);
+        box-shadow: 0 0 6px var(--green);
+      }
+      .node-tab-status.failed {
+        background: var(--magenta);
+        box-shadow: 0 0 6px var(--magenta);
+      }
+      .node-tab.locked {
+        opacity: 0.45;
+        cursor: not-allowed;
+        background: rgba(18, 18, 16, 0.4);
+        border-color: #222;
+      }
+      .node-tab.locked:hover {
+        background: rgba(255, 46, 108, 0.08);
+        color: #888;
+      }
+      .node-tab.denied {
+        animation: denyShake 0.4s ease;
+        border-color: var(--magenta) !important;
+      }
+      .node-tab-status.locked {
+        background: #555555;
+        box-shadow: none;
+      }
+
       /* ===== DIAGNOSTICS DOCK (Dual-Column / Tabbed) ===== */
       .diagnostics-dock {
-        height: 290px;
-        flex: 0 0 290px;
+        height: 230px;
+        flex: 0 0 230px;
         display: flex;
         flex-direction: column;
         border-top: 1px solid var(--line);
         background: #0b0d11;
         position: relative;
         z-index: 5;
-        transition: height 0.25s ease;
+        transition: height 0.3s cubic-bezier(0.16, 1, 0.3, 1), flex-basis 0.3s cubic-bezier(0.16, 1, 0.3, 1);
       }
       .diagnostics-dock.collapsed {
         height: 38px;
         flex: 0 0 38px;
         overflow: hidden;
+      }
+      .diagnostics-dock.chat-tall {
+        height: clamp(280px, 40vh, 400px);
+        flex: 0 0 clamp(280px, 40vh, 400px);
+        max-height: calc(100vh - 350px);
+      }
+      .chat-messages-container {
+        flex: 1;
+        overflow-y: auto;
+        padding: 10px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .chat-bubble {
+        max-width: 90%;
+        padding: 9px 13px;
+        border-radius: 6px;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.82rem;
+        line-height: 1.5;
+        position: relative;
+        word-break: break-word;
+        animation: chatBubblePop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
       }
       .dock-toolbar {
         height: 38px;
@@ -904,28 +1341,188 @@
 
       .dock-surface {
         flex: 1;
-        display: grid;
-        grid-template-columns: 43% 57%;
-        overflow: hidden;
-      }
-      .dock-surface.view-tests {
-        grid-template-columns: 100% 0;
-      }
-      .dock-surface.view-tests .ai-panel { display: none !important; }
-      .dock-surface.view-ai {
-        grid-template-columns: 0 100%;
-      }
-      .dock-surface.view-ai .val-panel { display: none !important; }
-
-      .dock-column {
         display: flex;
+        overflow: hidden;
+        position: relative;
+      }
+      .dock-column {
+        display: none;
         flex-direction: column;
         overflow: hidden;
+        width: 100%;
+        height: 100%;
         min-width: 0;
       }
+      .dock-column.val-panel {
+        background: #0b0d11;
+      }
       .dock-column.ai-panel {
-        border-left: 1px solid var(--line);
         background: #090c10;
+      }
+      .dock-surface.view-tests .val-panel {
+        display: flex;
+      }
+      .dock-surface.view-ai .ai-panel {
+        display: flex;
+      }
+      .dock-surface.view-chat .chat-panel {
+        display: flex;
+      }
+      .dock-column.chat-panel {
+        background: #090a0f;
+        display: none;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+      }
+      .chat-messages-container {
+        flex: 1;
+        overflow-y: auto;
+        padding: 12px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .chat-bubble {
+        max-width: 86%;
+        padding: 10px 14px;
+        border-radius: 4px;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.82rem;
+        line-height: 1.5;
+        position: relative;
+        word-break: break-word;
+      }
+      .chat-bubble.user {
+        align-self: flex-end;
+        background: rgba(179, 136, 255, 0.12);
+        border: 1px solid rgba(179, 136, 255, 0.35);
+        color: #f1e9ff;
+      }
+      .chat-bubble.assistant {
+        align-self: flex-start;
+        background: rgba(18, 22, 32, 0.95);
+        border: 1px solid rgba(40, 240, 216, 0.3);
+        color: #ded8b6;
+        box-shadow: 0 0 15px rgba(0, 0, 0, 0.4);
+      }
+      .chat-bubble.error-bubble {
+        align-self: flex-start;
+        background: rgba(255, 46, 108, 0.12);
+        border: 1px solid rgba(255, 46, 108, 0.4);
+        color: #ff85a1;
+      }
+      .chat-bubble-meta {
+        font-size: 0.68rem;
+        margin-bottom: 4px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .chat-bubble.assistant .chat-bubble-meta { color: var(--cyan); }
+      .chat-bubble.user .chat-bubble-meta { color: #b388ff; }
+      .chat-bubble.error-bubble .chat-bubble-meta { color: var(--magenta); }
+      .chat-bubble pre {
+        background: #050508;
+        border: 1px solid rgba(244, 217, 0, 0.2);
+        padding: 8px 10px;
+        margin: 8px 0;
+        overflow-x: auto;
+        font-family: "Consolas", monospace;
+        font-size: 0.78rem;
+        color: #8bff9a;
+        border-radius: 2px;
+      }
+      .chat-bubble code {
+        background: rgba(244, 217, 0, 0.08);
+        padding: 1px 4px;
+        color: var(--yellow-soft);
+        font-family: "Consolas", monospace;
+      }
+      .chat-input-bar {
+        border-top: 1px solid var(--line);
+        background: #0d0f14;
+        padding: 10px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .chat-input-row {
+        display: flex;
+        gap: 8px;
+        align-items: flex-end;
+      }
+      .chat-textarea {
+        flex: 1;
+        min-height: 42px;
+        max-height: 120px;
+        background: #06070a;
+        border: 1px solid var(--line);
+        color: var(--yellow-soft);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.82rem;
+        padding: 8px 10px;
+        border-radius: 2px;
+        resize: vertical;
+        line-height: 1.4;
+      }
+      .chat-textarea:focus {
+        outline: none;
+        border-color: #b388ff;
+        box-shadow: 0 0 10px rgba(179, 136, 255, 0.25);
+      }
+      .chat-send-btn {
+        padding: 8px 16px;
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        background: #b388ff;
+        border: 1px solid #b388ff;
+        color: #000;
+        cursor: pointer;
+        border-radius: 2px;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+        height: 42px;
+      }
+      .chat-send-btn:hover:not(:disabled) {
+        box-shadow: 0 0 15px rgba(179, 136, 255, 0.5);
+      }
+      .chat-send-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .chat-context-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.72rem;
+        color: var(--yellow-dim);
+      }
+      .chat-checkbox-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        user-select: none;
+      }
+      .chat-checkbox-label input {
+        accent-color: #b388ff;
+      }
+      .chat-empty-banner {
+        padding: 24px 16px;
+        text-align: center;
+        color: #94a3b8;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.82rem;
+        line-height: 1.6;
+        border: 1px dashed rgba(179, 136, 255, 0.25);
+        background: rgba(179, 136, 255, 0.03);
+        border-radius: 4px;
+        margin: auto 0;
       }
       .dock-col-header {
         height: 32px;
@@ -1437,7 +2034,7 @@
     <header>
       <div class="header-left">
         <button class="back-btn" onclick="if(history.length>1){history.back();}else{location.href='menu.html';}">‹ BACK</button>
-        <div class="logo"><span class="dot"></span><a href="menu.html">Re-Sync</a></div>
+        <div class="logo"><span class="dot"></span><a href="index.html">Re-Sync</a></div>
       </div>
       <div class="scenario-title mono" id="scenarioTitle">// loading scenario</div>
       <div class="header-right">
@@ -1466,6 +2063,15 @@
         </div>
       </div>
 
+      <!-- WORKSPACE RESIZER -->
+      <div class="workspace-resizer" id="workspaceResizer" title="Drag to resize workspace">
+        <div class="resizer-pill">
+          <span class="resizer-pill-dot"></span>
+          <span class="resizer-pill-dot"></span>
+          <span class="resizer-pill-dot"></span>
+        </div>
+      </div>
+
       <!-- CODE EDITOR + SECURITY HUD PANEL -->
       <div class="editor-panel" id="editorPanel">
         <div class="editor-inner">
@@ -1475,24 +2081,50 @@
               <div class="editor-deps mono" id="editorDeps">DEPS: []</div>
             </div>
             <h2 id="editorTitle">—</h2>
-            <button class="editor-close" id="editorClose" title="Close Editor">✕</button>
+            <div class="editor-controls-group">
+              <div class="layout-toggle-pills" id="layoutTogglePills">
+                <button class="layout-pill mono" data-width="50vw" title="Split view (50%)">50%</button>
+                <button class="layout-pill mono active" data-width="65vw" title="Balanced Focus (65%)">65%</button>
+                <button class="layout-pill mono" data-width="85vw" title="Expanded Editor (85%)">85%</button>
+              </div>
+              <button class="editor-close" id="editorClose" title="Close Editor">✕</button>
+            </div>
           </div>
 
-          <div class="prompt-block" id="promptBlock">
+          <!-- COMPACT CYBER HUD STRIP -->
+          <div class="cyber-hud-strip" id="cyberHudStrip">
+            <div class="hud-pill-group">
+              <button class="hud-pill-btn mono" id="briefingPillBtn" title="Toggle Briefing drawer">
+                <span class="hud-pill-icon">ℹ</span>
+                <span>BRIEFING</span>
+                <span class="hud-pill-arrow">▾</span>
+              </button>
+              <button class="hud-pill-btn mono" id="scannerPillBtn" title="Toggle Vulnerability Scanner findings">
+                <span class="hud-pill-icon" style="color: var(--cyan);">🛡</span>
+                <span id="hudStripRiskLabel">SCANNER: 0% RISK</span>
+                <span class="hud-pill-arrow">▾</span>
+              </button>
+            </div>
+            <div class="hud-quick-stats mono" id="hudQuickStats">
+              <span style="color: var(--yellow-dim);">MODE: <strong style="color: var(--yellow-soft);">STUDIO</strong></span>
+            </div>
+          </div>
+
+          <div class="prompt-block collapsed" id="promptBlock">
             <div class="prompt-header-row">
               <div class="task-label mono">Task Briefing &amp; Behavior Objective</div>
-              <button class="dock-mini-btn mono" id="promptToggleBtn" title="Toggle Briefing Height">[−] COLLAPSE</button>
+              <button class="dock-mini-btn mono" id="promptToggleBtn" title="Toggle Briefing Height">[+] EXPAND</button>
             </div>
             <p id="editorPrompt">—</p>
           </div>
 
           <!-- REAL-TIME SECURITY & EXPLOIT RATE HUD -->
-          <div class="security-hud" id="securityHud">
+          <div class="security-hud collapsed-hud" id="securityHud">
             <div class="hud-header">
               <div class="hud-title mono">Vulnerability Scanner</div>
               <div class="hud-header-right">
                 <div class="exploit-rate-badge" id="exploitRateBadge">EXPLOIT RISK: 0%</div>
-                <button class="dock-mini-btn mono" id="hudToggleBtn" title="Toggle Scanner Findings">[▾] HIDE</button>
+                <button class="dock-mini-btn mono" id="hudToggleBtn" title="Toggle Scanner Findings">[▸] SHOW</button>
               </div>
             </div>
             <div class="exploit-bar-track">
@@ -1503,42 +2135,47 @@
             </div>
           </div>
 
+          <!-- MULTI-NODE WORKSPACE FILE TABS -->
+          <div class="node-tab-bar" id="nodeTabBar" style="display: none;"></div>
+
           <!-- CODE EDITOR -->
           <div class="code-editor">
-            <div class="gutter" id="gutter">1</div>
+            <div class="gutter" id="gutter"><span class="line-num active" data-line="1">1</span></div>
             <div class="code-scroll" id="codeScroll">
-              <pre class="code-highlight" id="codeHighlight"></pre>
-              <textarea
-                class="code-input"
-                id="codeInput"
-                spellcheck="false"
-                autocomplete="off"
-                autocapitalize="off"
-              ></textarea>
+              <div class="editor-stage" id="editorStage">
+                <pre class="code-highlight" id="codeHighlight"></pre>
+                <textarea
+                  class="code-input"
+                  id="codeInput"
+                  spellcheck="false"
+                  autocomplete="off"
+                  autocapitalize="off"
+                ></textarea>
+              </div>
             </div>
           </div>
 
           <!-- DIAGNOSTICS DOCK: Validation Suite + AI Security Advisor -->
-          <div class="diagnostics-dock" id="diagnosticsDock">
+          <div class="diagnostics-dock collapsed" id="diagnosticsDock">
             <div class="dock-toolbar">
               <div class="dock-tabs" id="dockTabs">
-                <button class="dock-tab active" id="tabSplit" data-view="split" title="Side-by-Side Dual Column View">
-                  <span class="tab-icon">◫</span> SPLIT VIEW
-                </button>
-                <button class="dock-tab" id="tabTests" data-view="tests" title="Validation Test Results Only">
+                <button class="dock-tab active" id="tabTests" data-view="tests" title="Validation Test Results">
                   <span class="tab-icon">✓</span> TEST RESULTS <span class="tab-count mono" id="tabTestCount">0</span>
                 </button>
                 <button class="dock-tab" id="tabAi" data-view="ai" title="AI Security &amp; Socratic Diagnostic Advisor">
                   <span class="tab-icon cyan">✦</span> AI ADVISOR <span class="tab-status-dot" id="tabAiDot"></span>
                 </button>
+                <button class="dock-tab" id="tabChat" data-view="chat" style="display: none;" title="Architect Conversational Chatbot">
+                  <span class="tab-icon" style="color: #b388ff;">⚡</span> ARCHITECT CHAT <span class="tab-status-dot" id="tabChatDot" style="background: #b388ff; box-shadow: 0 0 6px #b388ff;"></span>
+                </button>
               </div>
               <div class="dock-meta mono">
                 <span class="dock-status-summary" id="dockStatusSummary">STANDBY</span>
-                <button class="dock-toggle-btn" id="dockCollapseBtn" title="Collapse / Expand Diagnostics Dock">▾</button>
+                <button class="dock-toggle-btn" id="dockCollapseBtn" title="Expand Diagnostics Dock">▴</button>
               </div>
             </div>
 
-            <div class="dock-surface" id="dockSurface">
+            <div class="dock-surface view-tests" id="dockSurface">
               <!-- COLUMN 1: VALIDATION RESULTS (42-45%) -->
               <div class="dock-column val-panel" id="valPanel">
                 <div class="dock-col-header">
@@ -1569,6 +2206,48 @@
                   </div>
                 </div>
               </div>
+
+              <!-- COLUMN 3: EXCLUSIVE ARCHITECT CONVERSATIONAL CHATBOT -->
+              <div class="dock-column chat-panel" id="chatPanel">
+                <div class="dock-col-header">
+                  <div class="dock-col-title mono">
+                    <span class="col-icon" style="color: #b388ff;">⚡</span> ARCHITECT CONTEXTUAL CHATBOT
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <div class="ai-status-pill mono" style="color: #b388ff; border-color: rgba(179, 136, 255, 0.4); background: rgba(179, 136, 255, 0.08);" id="chatClearancePill">
+                      ARCHITECT CLEARANCE
+                    </div>
+                    <button type="button" id="chatHeightToggleBtn" class="dock-mini-btn mono" title="Toggle Chat Panel Height" style="padding: 2px 6px; font-size: 0.68rem; background: transparent; border: 1px solid var(--line); color: var(--yellow-dim); cursor: pointer;">
+                      EXPAND ⇕
+                    </button>
+                    <button type="button" id="chatClearBtn" class="dock-mini-btn mono" title="Clear Conversation History" style="padding: 2px 6px; font-size: 0.68rem; background: transparent; border: 1px solid var(--line); color: var(--yellow-dim); cursor: pointer;">
+                      + NEW SESSION
+                    </button>
+                  </div>
+                </div>
+                <div class="chat-messages-container" id="chatMessagesContainer">
+                  <div class="chat-empty-banner" id="chatEmptyBanner">
+                    <div style="font-size: 1.4rem; color: #b388ff; margin-bottom: 6px;">⚡</div>
+                    <div style="font-weight: 700; color: #fff; margin-bottom: 4px;">ARCHITECT REASONING COACH &amp; ENGINEERING MENTOR</div>
+                    <div style="font-size: 0.76rem; color: #a1a1aa; max-width: 520px; margin: 0 auto;">
+                      Logical reasoning, architectural invariants, edge cases, and dependency analysis. Zero direct solutions.
+                    </div>
+                  </div>
+                </div>
+                <div class="chat-input-bar">
+                  <div class="chat-context-controls mono">
+                    <label class="chat-checkbox-label">
+                      <input type="checkbox" id="chatIncludeCode" checked />
+                      <span>Include active editor code context</span>
+                    </label>
+                    <span id="chatTurnCounter" style="font-size: 0.7rem; color: var(--yellow-dim);">0 / 10 turns</span>
+                  </div>
+                  <div class="chat-input-row">
+                    <textarea id="chatInput" class="chat-textarea" placeholder="Ask Architect AI... (Enter to send, Shift+Enter for newline)"></textarea>
+                    <button type="button" id="chatSendBtn" class="chat-send-btn">SEND ↵</button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1578,6 +2257,7 @@
           <div class="editor-footer">
             <button class="run-btn" id="runBtn">Run &amp; Validate</button>
             <button class="ai-assist-btn" id="aiAssistBtn" style="display: none;" title="Request AI Diagnostic Analysis">✦ AI DIAGNOSTIC</button>
+            <button class="chat-toggle-btn mono" id="chatToggleBtn" style="display: none; background: rgba(179, 136, 255, 0.12); border: 1px solid #b388ff; color: #b388ff; padding: 7px 14px; font-size: 0.78rem; cursor: pointer; border-radius: 2px; letter-spacing: 0.08em; transition: all 0.2s;" title="Open Architect AI Chatbot">⚡ ARCHITECT CHAT</button>
             <button class="reset-btn" id="resetBtn">Reset</button>
             <div class="result-tag" id="resultTag"></div>
           </div>
@@ -1622,6 +2302,7 @@
 
     <script src="js/supabase-auth.js"></script>
     <script src="js/api-client.js"></script>
+    <script src="js/challenge-catalog.js"></script>
     <script src="js/scenario-data.js"></script>
     <script src="js/scenario.js"></script>
   </body>

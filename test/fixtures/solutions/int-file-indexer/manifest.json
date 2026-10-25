@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "int-file-indexer",
+  "contentVersion": "2.0.0",
+  "title": "Inverted Search Index Builder",
+  "subtitle": "Text normalization, stop-word filtering, and frequency-weighted postings",
+  "difficulty": "intermediate",
+  "difficultyRating": 3.8,
+  "estimatedEffort": "~40m",
+  "summary": "Construct an inverted search index from a corpus of documents with stop-word filtering and TF metrics.",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Index Coordinator",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "build_inverted_index",
+      "description": "Coordinates document parsing, stop-word filtering, and inverted index generation.",
+      "dependencies": ["tok", "filter", "post"]
+    },
+    {
+      "id": "tok",
+      "name": "Corpus Tokenizer",
+      "role": "module",
+      "file": "tokenizer.py",
+      "description": "Extracts alphanumeric word tokens from raw text using regex boundaries.",
+      "dependencies": []
+    },
+    {
+      "id": "filter",
+      "name": "Stop-Word Filter",
+      "role": "module",
+      "file": "stopword_filter.py",
+      "description": "Enforces minimum term length constraints and eliminates stop-words.",
+      "dependencies": []
+    },
+    {
+      "id": "post",
+      "name": "Posting List Builder",
+      "role": "module",
+      "file": "posting_list.py",
+      "description": "Compiles document frequency mappings and sorts inverted index lexicographically.",
+      "dependencies": ["tf"]
+    },
+    {
+      "id": "tf",
+      "name": "Term Frequency Counter",
+      "role": "module",
+      "file": "term_frequency.py",
+      "description": "Computes local document term frequency counts.",
+      "dependencies": []
+    }
+  ],
+  "domainTags": [
+    "search",
+    "indexing",
+    "algorithms",
+    "text-processing"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "build_inverted_index",
+  "starterFile": "starter.py",
+  "taskStatement": "Implement `build_inverted_index(documents, stop_words)` where `documents` is a dict of `{doc_id: text}` and `stop_words` is a list of words to ignore. Tokenize words (lowercase, alphanumeric only, strip punctuation). For each non-stop term with length >= 2, compute its term frequency (TF) within each document. Return a dictionary: `{term: {doc_id: frequency, ...}}` sorted alphabetically by term.",
+  "learningObjectives": [
+    "Process natural text streams into normalized tokens",
+    "Build inverted index mapping terms to document postings",
+    "Calculate term frequency distributions",
+    "Filter stop-words and short noise terms"
+  ],
+  "requirements": [
+    "Convert all words to lowercase",
+    "Remove non-alphanumeric characters (keep only [a-z0-9])",
+    "Filter out any term present in stop_words",
+    "Omit terms with length < 2",
+    "Return dictionary sorted alphabetically by term"
+  ],
+  "hints": [
+    "Use re.findall(r'\\b[a-z0-9]+\\b', text.lower()) to extract clean words.",
+    "Check `word not in stop_words_set and len(word) >= 2`.",
+    "Populate nested dictionary index[word][doc_id] += 1."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 45,
+  "tests": [
+    {
+      "name": "Index Construction with Stop Words",
+      "inputs": [
+        {
+          "doc1": "Network security and encryption protocols.",
+          "doc2": "Network performance and latency metrics."
+        },
+        [
+          "and",
+          "the"
+        ]
+      ],
+      "expected": {
+        "encryption": {
+          "doc1": 1
+        },
+        "latency": {
+          "doc2": 1
+        },
+        "metrics": {
+          "doc2": 1
+        },
+        "network": {
+          "doc1": 1,
+          "doc2": 1
+        },
+        "performance": {
+          "doc2": 1
+        },
+        "protocols": {
+          "doc1": 1
+        },
+        "security": {
+          "doc1": 1
+        }
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Multiple Occurrences and Case Insensitivity",
+      "inputs": [
+        {
+          "docA": "Cache cache CACHE hit miss.",
+          "docB": "Miss miss hit."
+        },
+        []
+      ],
+      "expected": {
+        "cache": {
+          "docA": 3
+        },
+        "hit": {
+          "docA": 1,
+          "docB": 1
+        },
+        "miss": {
+          "docA": 1,
+          "docB": 2
+        }
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Filter Punctuation and Single Character Noise",
+      "inputs": [
+        {
+          "doc1": "a b c test! a #1 ok ok"
+        },
+        []
+      ],
+      "expected": {
+        "ok": {
+          "doc1": 2
+        },
+        "test": {
+          "doc1": 1
+        }
+      },
+      "isHidden": true,
+      "category": "robustness",
+      "securityCritical": false
+    },
+    {
+      "name": "Empty or Corrupted Document Dict Safety",
+      "inputs": [
+        {},
+        ["stop"]
+      ],
+      "expected": {},
+      "isHidden": true,
+      "category": "security",
+      "securityCritical": true
+    }
+  ]
+}

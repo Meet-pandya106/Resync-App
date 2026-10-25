@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "adv-protocol-validator",
+  "contentVersion": "2.0.0",
+  "title": "Framed Network Protocol Packet Decoder",
+  "subtitle": "Binary packet decoding, length guardrails, and CRC32 payload verification",
+  "difficulty": "advanced",
+  "difficultyRating": 7.4,
+  "estimatedEffort": "~65m",
+  "summary": "Decode binary network frames, validating magic header bytes, payload length limits, and CRC32 checksums.",
+  "domainTags": [
+    "networking",
+    "binary-protocols",
+    "crc32",
+    "validation"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "decode_frame_packet",
+  "starterFile": "starter.py",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Frame Decoder Entry",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "decode_frame_packet",
+      "description": "Orchestrates stream sanitization, header parsing, framing validation, and CRC32 verification.",
+      "dependencies": ["sanitizer", "magic", "header", "framing", "extractor", "crc", "builder", "telemetry"]
+    },
+    {
+      "id": "sanitizer",
+      "name": "Stream Sanitizer",
+      "role": "module",
+      "file": "stream_sanitizer.py",
+      "description": "Validates hex stream input and converts to raw byte array.",
+      "dependencies": []
+    },
+    {
+      "id": "magic",
+      "name": "Magic Byte Guard",
+      "role": "module",
+      "file": "magic_guard.py",
+      "description": "Enforces packet framing magic signature (0xDEADBEEF).",
+      "dependencies": []
+    },
+    {
+      "id": "header",
+      "name": "Header Parser",
+      "role": "module",
+      "file": "header_parser.py",
+      "description": "Parses payload length and packet type with boundary enforcement.",
+      "dependencies": []
+    },
+    {
+      "id": "framing",
+      "name": "Framing Verifier",
+      "role": "module",
+      "file": "framing_verifier.py",
+      "description": "Verifies total frame size against declared length.",
+      "dependencies": ["magic"]
+    },
+    {
+      "id": "extractor",
+      "name": "Payload Extractor",
+      "role": "module",
+      "file": "payload_extractor.py",
+      "description": "Extracts sliced payload bytes and trailing CRC32 checksum field.",
+      "dependencies": []
+    },
+    {
+      "id": "crc",
+      "name": "CRC32 Verifier",
+      "role": "module",
+      "file": "crc_verifier.py",
+      "description": "Computes CRC32 checksum over raw payload bytes and verifies equality.",
+      "dependencies": []
+    },
+    {
+      "id": "builder",
+      "name": "Packet Builder",
+      "role": "module",
+      "file": "packet_builder.py",
+      "description": "Constructs standardized packet output dictionary.",
+      "dependencies": ["telemetry"]
+    },
+    {
+      "id": "telemetry",
+      "name": "Protocol Telemetry",
+      "role": "module",
+      "file": "protocol_telemetry.py",
+      "description": "Tracks decoding operational statistics and rejection reasons.",
+      "dependencies": []
+    }
+  ],
+  "taskStatement": "Implement `decode_frame_packet(raw_hex_stream)` where raw_hex_stream is a hex string representing a network packet frame: `[4-byte Magic 0xDEADBEEF] [2-byte Length] [1-byte Type] [N-byte Payload] [4-byte CRC32]`. Compute CRC32 over the payload bytes (using zlib.crc32). If magic bytes mismatch, length != payload length, CRC32 mismatch, or length > 1024, return `(False, None)`. On valid packet, return `(True, {\"type\": int, \"length\": int, \"payload_hex\": str})`.",
+  "learningObjectives": [
+    "Parse binary frame headers and delimited wire payloads",
+    "Verify data integrity using CRC32 checksum invariants",
+    "Defend against buffer over-read and length manipulation attacks",
+    "Coordinate modular frame unpacking, verification, and telemetry tracking"
+  ],
+  "requirements": [
+    "Validate 4-byte magic signature 0xDEADBEEF (case-insensitive)",
+    "Read 2-byte big-endian payload length (uint16)",
+    "Enforce maximum length invariant <= 1024 bytes",
+    "Read 1-byte packet type (uint8)",
+    "Verify CRC32 of payload bytes matches trailing 4-byte CRC32 field",
+    "Return tuple: (True, dict) or (False, None)"
+  ],
+  "hints": [
+    "Convert hex string to bytes using bytes.fromhex(raw_hex_stream).",
+    "Check len(byte_data) >= 11 (4 magic + 2 len + 1 type + 4 crc = 11 bytes min).",
+    "Extract expected_crc = int.from_bytes(byte_data[-4:], 'big') and compare with zlib.crc32(payload)."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 25,
+  "tests": [
+    {
+      "name": "Valid Frame Packet with Clean CRC",
+      "inputs": [
+        "DEADBEEF00040141424344E938CEE4"
+      ],
+      "expected": [
+        true,
+        {
+          "type": 1,
+          "length": 4,
+          "payload_hex": "41424344"
+        }
+      ],
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Reject Corrupted Magic Bytes Header",
+      "inputs": [
+        "CAFEBABE00040141424344E938CEE4"
+      ],
+      "expected": [
+        false,
+        null
+      ],
+      "isHidden": false,
+      "category": "robustness",
+      "securityCritical": false
+    },
+    {
+      "name": "Reject Checksum Tampering Invariant",
+      "inputs": [
+        "DEADBEEF0004014142434400000000"
+      ],
+      "expected": [
+        false,
+        null
+      ],
+      "isHidden": false,
+      "category": "security",
+      "securityCritical": true
+    },
+    {
+      "name": "Length Mismatch Truncated Packet",
+      "inputs": [
+        "DEADBEEF00100141"
+      ],
+      "expected": [
+        false,
+        null
+      ],
+      "isHidden": true,
+      "category": "functional",
+      "securityCritical": false
+    }
+  ]
+}

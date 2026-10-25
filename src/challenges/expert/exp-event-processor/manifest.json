@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "exp-event-processor",
+  "contentVersion": "1.0.0",
+  "title": "Event-Time Streaming Watermark Aggregator",
+  "subtitle": "Event-time tumbling window aggregation with heuristic watermarking",
+  "difficulty": "expert",
+  "difficultyRating": 8.5,
+  "estimatedEffort": "~75m",
+  "summary": "Aggregate streaming events by event-time windows with heuristic watermarking and late-event grace handling.",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Stream Pipeline Coordinator",
+      "role": "entry",
+      "file": "starter.py",
+      "entryPoint": "aggregate_windowed_events",
+      "description": "Orchestrates event stream consumption, watermarking, and window finalization.",
+      "dependencies": ["tracker", "aggregator"]
+    },
+    {
+      "id": "tracker",
+      "name": "Watermark Tracker",
+      "role": "helper",
+      "file": "watermark_tracker.py",
+      "description": "Maintains high event-time progression and filters late arrivals.",
+      "dependencies": []
+    },
+    {
+      "id": "aggregator",
+      "name": "Tumbling Window Aggregator",
+      "role": "helper",
+      "file": "window_aggregator.py",
+      "description": "Aligns events to window boundaries and materializes completed intervals.",
+      "dependencies": []
+    }
+  ],
+  "domainTags": [
+    "streaming",
+    "watermarking",
+    "event-time",
+    "big-data"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "aggregate_windowed_events",
+  "starterFile": "starter.py",
+  "taskStatement": "Implement `aggregate_windowed_events(event_stream, watermark_delay_sec, window_size_sec)` where `event_stream` is a list of `{event_id: str, event_time: int, metric: float}`. Window intervals are fixed tumbling windows `[W_start, W_start + window_size_sec)` aligned to multiples of window_size_sec. Maintain watermark = `max(event_time) - watermark_delay_sec`. An event is dropped if its `event_time < watermark`. Emit finalized window sums `{window_start: sum_metrics}` for all windows where `window_end <= watermark`. Return emitted windows dict.",
+  "learningObjectives": [
+    "Differentiate event-time from processing-time semantics",
+    "Implement watermarking to handle out-of-order stream telemetry",
+    "Close and materialize tumbling windows deterministically"
+  ],
+  "requirements": [
+    "Calculate tumbling window boundaries: floor(event_time / window_size) * window_size",
+    "Update watermark to max_event_time_seen - watermark_delay_sec",
+    "Drop late events where event_time < watermark",
+    "Emit window sums for windows where window_end <= watermark",
+    "Return dictionary mapping window_start (as string) to aggregated metric sum"
+  ],
+  "hints": [
+    "Keep an accumulator dict for open window sums.",
+    "Calculate window_start = (event_time // window_size_sec) * window_size_sec.",
+    "When window_start + window_size_sec <= watermark, the window is finalized."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 20,
+  "tests": [
+    {
+      "name": "In-Order Stream Windows Finalized by Watermark",
+      "inputs": [
+        [
+          {
+            "event_id": "e1",
+            "event_time": 10,
+            "metric": 5
+          },
+          {
+            "event_id": "e2",
+            "event_time": 25,
+            "metric": 10
+          },
+          {
+            "event_id": "e3",
+            "event_time": 70,
+            "metric": 1
+          }
+        ],
+        15,
+        30
+      ],
+      "expected": {
+        "0": 15
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Drop Out-of-Order Event Beyond Watermark Invariant",
+      "inputs": [
+        [
+          {
+            "event_id": "e1",
+            "event_time": 100,
+            "metric": 5
+          },
+          {
+            "event_id": "e_late",
+            "event_time": 20,
+            "metric": 50
+          }
+        ],
+        20,
+        30
+      ],
+      "expected": {
+        "0": 0
+      },
+      "isHidden": false,
+      "category": "security",
+      "securityCritical": true
+    },
+    {
+      "name": "Empty Event Stream Handling",
+      "inputs": [
+        [],
+        10,
+        30
+      ],
+      "expected": {},
+      "isHidden": true,
+      "category": "robustness",
+      "securityCritical": false
+    }
+  ]
+}

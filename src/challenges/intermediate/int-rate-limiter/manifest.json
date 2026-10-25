@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "int-rate-limiter",
+  "contentVersion": "2.0.0",
+  "title": "Multi-Client Token Bucket Limiter",
+  "subtitle": "Continuous token replenishment with multi-client state isolation",
+  "difficulty": "intermediate",
+  "difficultyRating": 3.5,
+  "estimatedEffort": "~35m",
+  "summary": "Build a stateful token bucket rate limiter tracking multiple client keys with burst capacity.",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Rate Limiter Dispatcher",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "evaluate_token_bucket",
+      "description": "Parses request events and coordinates per-client rate limit checks.",
+      "dependencies": [
+        "validator",
+        "reg",
+        "telemetry"
+      ]
+    },
+    {
+      "id": "validator",
+      "name": "Request Validator",
+      "role": "module",
+      "file": "request_validator.py",
+      "description": "Validates request formatting, non-negative timestamps, and positive costs.",
+      "dependencies": []
+    },
+    {
+      "id": "reg",
+      "name": "Client Registry",
+      "role": "module",
+      "file": "client_registry.py",
+      "description": "Maintains isolated token balances and timestamps across clients.",
+      "dependencies": [
+        "bucket"
+      ]
+    },
+    {
+      "id": "bucket",
+      "name": "Token Bucket Math",
+      "role": "module",
+      "file": "token_bucket.py",
+      "description": "Calculates continuous token refills and validates consumption costs.",
+      "dependencies": []
+    },
+    {
+      "id": "telemetry",
+      "name": "Telemetry Tracker",
+      "role": "module",
+      "file": "telemetry_tracker.py",
+      "description": "Tracks operational throughput metrics, consumption volume, and rejection rates.",
+      "dependencies": []
+    }
+  ],
+  "domainTags": [
+    "rate-limiting",
+    "token-bucket",
+    "dos-prevention",
+    "multi-client"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "evaluate_token_bucket",
+  "starterFile": "starter.py",
+  "taskStatement": "Implement `evaluate_token_bucket(requests, capacity, refill_rate_per_sec)` where `requests` is a list of `{\"client_id\": str, \"timestamp\": float, \"cost\": int}`. Each client begins with full `capacity` tokens at their first request. Between requests, tokens refill at `refill_rate_per_sec * delta_seconds`, capped at `capacity`. If available tokens >= cost, request is allowed (deduct cost) and returns `True`. If insufficient or cost <= 0, request is rejected without deducting tokens and returns `False`. Return list of booleans.",
+  "learningObjectives": [
+    "Implement token bucket continuous refill arithmetic",
+    "Isolate rate limit state per client identifier",
+    "Guard against negative or zero token cost attacks",
+    "Coordinate validation, registry state, and operational telemetry"
+  ],
+  "requirements": [
+    "Refill tokens based on elapsed time since client's last interaction",
+    "Cap refilled tokens at capacity",
+    "Allow request if tokens >= cost; deduct cost",
+    "Reject request if tokens < cost or cost <= 0 (invalid cost)",
+    "Reject malformed records with missing keys or invalid types",
+    "Return list of booleans matching the order of input requests"
+  ],
+  "hints": [
+    "Maintain a state dict: {client_id: (tokens, last_time)}.",
+    "Calculate tokens = min(capacity, previous_tokens + (timestamp - last_time) * refill_rate).",
+    "Reject cost <= 0 as an invalid cost transaction before deducting."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 40,
+  "tests": [
+    {
+      "name": "Allowed Burst Followed by Rejection",
+      "inputs": [
+        [
+          {
+            "client_id": "c1",
+            "timestamp": 0,
+            "cost": 5
+          },
+          {
+            "client_id": "c1",
+            "timestamp": 0,
+            "cost": 6
+          },
+          {
+            "client_id": "c1",
+            "timestamp": 0,
+            "cost": 5
+          }
+        ],
+        10,
+        1
+      ],
+      "expected": [
+        true,
+        false,
+        true
+      ],
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Continuous Refill Allows Subsequent Request",
+      "inputs": [
+        [
+          {
+            "client_id": "c1",
+            "timestamp": 0,
+            "cost": 10
+          },
+          {
+            "client_id": "c1",
+            "timestamp": 2,
+            "cost": 2
+          },
+          {
+            "client_id": "c1",
+            "timestamp": 2,
+            "cost": 1
+          }
+        ],
+        10,
+        1
+      ],
+      "expected": [
+        true,
+        true,
+        false
+      ],
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Multiple Clients Isolated Invariants",
+      "inputs": [
+        [
+          {
+            "client_id": "c1",
+            "timestamp": 0,
+            "cost": 10
+          },
+          {
+            "client_id": "c2",
+            "timestamp": 0,
+            "cost": 10
+          },
+          {
+            "client_id": "c1",
+            "timestamp": 0.1,
+            "cost": 1
+          }
+        ],
+        10,
+        1
+      ],
+      "expected": [
+        true,
+        true,
+        false
+      ],
+      "isHidden": true,
+      "category": "security",
+      "securityCritical": true
+    },
+    {
+      "name": "Negative and Zero Cost Injection Attack Rejection",
+      "inputs": [
+        [
+          {
+            "client_id": "c1",
+            "timestamp": 0,
+            "cost": -5
+          },
+          {
+            "client_id": "c1",
+            "timestamp": 0,
+            "cost": 0
+          },
+          {
+            "client_id": "c1",
+            "timestamp": 0,
+            "cost": 10
+          }
+        ],
+        10,
+        1
+      ],
+      "expected": [
+        false,
+        false,
+        true
+      ],
+      "isHidden": true,
+      "category": "security",
+      "securityCritical": true
+    }
+  ]
+}

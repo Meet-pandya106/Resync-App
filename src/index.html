@@ -7,7 +7,7 @@
       script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://cdn.jsdelivr.net;
       style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
       font-src 'self' https://fonts.gstatic.com data:;
-      connect-src 'self' http://localhost:* https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
+      connect-src 'self' http://localhost:* http://127.0.0.1:* https: https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
       frame-src https://api.razorpay.com https://checkout.razorpay.com;
       img-src 'self' data: https:;
       media-src 'self';
@@ -43,6 +43,12 @@
         margin: 0;
         padding: 0;
       }
+      ::-webkit-scrollbar { width: 8px; height: 8px; }
+      ::-webkit-scrollbar-track { background: var(--black); }
+      ::-webkit-scrollbar-thumb { background: var(--yellow-dim); border: 1px solid var(--black); border-radius: 4px; }
+      ::-webkit-scrollbar-thumb:hover { background: var(--yellow); }
+      ::-webkit-scrollbar-corner { background: var(--black); }
+      * { scrollbar-width: thin; scrollbar-color: var(--yellow-dim) var(--black); }
       html {
         scroll-behavior: smooth;
       }
@@ -247,7 +253,14 @@
       nav ul {
         list-style: none;
         display: flex;
-        gap: 36px;
+        gap: 24px;
+        align-items: center;
+      }
+      nav a.active {
+        color: var(--yellow);
+      }
+      nav a.active::after {
+        width: 100%;
       }
       nav a {
         font-family: "Rajdhani", sans-serif;
@@ -290,7 +303,119 @@
         box-shadow: 0 0 24px rgba(244, 217, 0, 0.5);
       }
 
-      /* ===== HERO ===== */
+      /* ===== HERO RECONSTRUCTION ===== */
+      .hero {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        padding: 130px 5vw 70px;
+        position: relative;
+        z-index: 3;
+        background:
+          radial-gradient(ellipse at 80% 20%, rgba(255, 46, 108, 0.08), transparent 45%),
+          radial-gradient(ellipse at 10% 80%, rgba(40, 240, 216, 0.06), transparent 40%);
+      }
+      .hero-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 56px;
+        align-items: center;
+        width: 100%;
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+      .hero-content {
+        display: flex;
+        flex-direction: column;
+      }
+      .hero-visual {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .hero-hud-frame {
+        border: 1px solid var(--yellow-dim);
+        background: var(--black-2);
+        box-shadow: 0 0 50px rgba(244, 217, 0, 0.08), inset 0 0 30px rgba(0, 0, 0, 0.8);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .hud-header {
+        background: #000;
+        border-bottom: 1px solid var(--line);
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 0.72rem;
+        color: var(--yellow-dim);
+      }
+      .hud-dots {
+        display: flex;
+        gap: 6px;
+      }
+      .hud-dot {
+        width: 8px; height: 8px; border-radius: 50%; background: var(--yellow-dim);
+      }
+      .hud-dot.cyan { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+      .hud-dot.red { background: var(--magenta); }
+      .hud-image-wrap {
+        position: relative;
+        overflow: hidden;
+        background: #08080a;
+        aspect-ratio: 16 / 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .hud-image-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .hud-footer {
+        background: #000;
+        border-top: 1px solid var(--line);
+        padding: 10px 16px;
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 0.72rem;
+        color: var(--cyan);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .btn-upgrade-hero {
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.85rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 16px 28px;
+        cursor: pointer;
+        border: 1px solid var(--cyan);
+        color: var(--cyan);
+        background: rgba(40, 240, 216, 0.06);
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .btn-upgrade-hero:hover {
+        transform: translate(-2px, -2px);
+        background: var(--cyan);
+        color: var(--black);
+        box-shadow: 6px 6px 0 var(--yellow);
+      }
+      @media (max-width: 1080px) {
+        .hero-grid {
+          grid-template-columns: 1fr;
+          gap: 40px;
+        }
+      }
       .hero {
         min-height: 100vh;
         display: flex;
@@ -985,35 +1110,61 @@
       <div class="logo"><span class="dot"></span><a href="index.html" style="color:inherit;text-decoration:none;">Re-Sync</a></div>
       <nav>
         <ul>
+          <li><a href="index.html" class="active">Home</a></li>
           <li><a href="#features">System</a></li>
           <li><a href="leaderboard.html">Leaderboard</a></li>
           <li><a href="community.html">Community</a></li>
           <li><a href="docs.html">Docs</a></li>
           <li><a href="about.html">About</a></li>
-          <li><a href="payment.html" style="color: var(--yellow);">Upgrade ★</a></li>
+          <li><a href="upgrade.html" style="color: var(--yellow);">Upgrade ★</a></li>
         </ul>
       </nav>
       <a href="init.html" class="nav-cta">ENTER MATRIX</a>
     </header>
 
     <section class="hero">
-      <div class="eyebrow reveal">CODE LOCKED // NODE 09</div>
-      <h1 class="reveal" style="animation-delay: 0.1s">
-        UNDERSTAND <span>DEBUG</span> SYNC.
-      </h1>
-      <p class="sub reveal" style="animation-delay: 0.25s">
-        Log into the simulation of codebases and systems, understand, correct
-        and sync progress.
-      </p>
-      <div class="hero-actions reveal" style="animation-delay: 0.4s">
-        <a href="init.html" class="btn-primary">Initialize</a>
-        <a href="#features" class="btn-ghost">View Data</a>
-      </div>
-      <div class="hero-meta reveal" style="animation-delay: 0.55s">
-        <div><strong>Step 1</strong>Codebase Study</div>
-        <div><strong>Step 2</strong>Encryption</div>
-        <div><strong>Step 3</strong>Debugging</div>
-        <div><strong>Step 4</strong>Node Synchronization</div>
+      <div class="hero-grid">
+        <div class="hero-content">
+          <div class="eyebrow">[ CODE LOCKED // NODE 09 · SIMULATION READY ]</div>
+          <h1>
+            UNDERSTAND <span>DEBUG</span> SYNC.
+          </h1>
+          <p class="sub">
+            Log into real-world interconnected codebases and systems under constraint. Isolate root causes, cascade synchronizations, and master system resilience.
+          </p>
+          <div class="hero-actions">
+            <a href="init.html" class="btn-primary">Initialize Console</a>
+            <a href="upgrade.html" class="btn-upgrade-hero">Upgrade Clearance ★</a>
+            <a href="#features" class="btn-ghost">View Modules</a>
+          </div>
+          <div class="hero-meta">
+            <div><strong>Step 1</strong>Codebase Study</div>
+            <div><strong>Step 2</strong>Boundary Invariants</div>
+            <div><strong>Step 3</strong>Root-Cause Debug</div>
+            <div><strong>Step 4</strong>Cascade Sync</div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-hud-frame">
+            <div class="hud-header">
+              <div class="hud-dots">
+                <span class="hud-dot red"></span>
+                <span class="hud-dot cyan"></span>
+                <span class="hud-dot"></span>
+              </div>
+              <span>codespace_network_topology.svg // DAG_ENGINE</span>
+              <span style="color: #8bff9a;">● ACTIVE</span>
+            </div>
+            <div class="hud-image-wrap">
+              <img src="assets/images/preview-network-map.svg" alt="Re-Sync Multi-Node CodeSpace Network Topology Map" />
+            </div>
+            <div class="hud-footer">
+              <span>NODES: 6 SYNCED // MULTI-FILE GRAPH</span>
+              <span style="color: var(--yellow);">CLEARANCE: OPERATOR / SPECIALIST / ARCHITECT</span>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1212,33 +1363,64 @@
 
     <section id="pricing">
       <div class="section-head">
-        <div class="section-tag">// Access Tiers</div>
-        <h2>Choose your clearance</h2>
+        <div class="section-tag">// Clearance Overview</div>
+        <h2>Structured Operator Clearances</h2>
         <p>
-          Understand codebases and debug systems with more depth. Defend your
-          code from attacks more easily.
+          Re-Sync delivers structured access levels calibrated for individual practice, multi-node architecture debugging, and conversational AI consultation.
         </p>
       </div>
-      <div class="plans">
+      <div class="plans" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
         <div class="plan">
-          <h3>Beginner</h3>
-          <div class="price">$0<small>/mo</small></div>
+          <div class="plan-tag mono" style="color: var(--yellow-dim); font-size: 0.72rem; margin-bottom: 6px;">// STANDARD ACCESS</div>
+          <h3>Free Operator</h3>
+          <p style="color: #c9c091; font-size: 0.9rem; line-height: 1.6; margin: 12px 0 18px;">
+            Full deterministic sandbox with 100-point calibrated rubric scoring across introductory tracks.
+          </p>
           <ul>
-            <li>Free access to all scenarios</li>
-            <li>Limited encryption</li>
+            <li>Access to core multi-node starter tracks</li>
+            <li>Deterministic 100-point rubric sandbox</li>
+            <li>Standard Socratic failure diagnostic hints</li>
+            <li>Local progress persistence &amp; scoring</li>
+            <li>Default Terminal Amber cyber theme</li>
           </ul>
-          <a href="#">Select Tier</a>
+          <a href="init.html" class="mono">Launch Free Workspace &rarr;</a>
         </div>
+
         <div class="plan feat">
-          <h3>Code Expert</h3>
-          <div class="price">$14<small>/mo</small></div>
+          <div class="plan-tag mono" style="color: var(--cyan); font-size: 0.72rem; margin-bottom: 6px;">// EXPANDED CLEARANCE</div>
+          <h3 style="color: var(--cyan);">Verified Specialist</h3>
+          <p style="color: #c9c091; font-size: 0.9rem; line-height: 1.6; margin: 12px 0 18px;">
+            All 24 canonical challenges, priority Socratic exploit diagnostics, verified badges, and themes.
+          </p>
           <ul>
-            <li>All Scenarios access</li>
-            <li>Higher end encryption</li>
-            <li>Day 1 access to new scenarios</li>
+            <li>Everything in Free tier included</li>
+            <li>Full Canonical Catalog access across all tracks</li>
+            <li>Specialist Cyber Themes (Cyan, Matrix, Crimson)</li>
+            <li>Priority root-cause Socratic AI diagnostics</li>
+            <li>Authoritative Specialist HUD operator badge</li>
           </ul>
-          <a href="#">Select Tier</a>
+          <a href="upgrade.html" class="mono" style="background: var(--yellow); color: var(--black); font-weight: bold;">Explore Specialist Clearance &rarr;</a>
         </div>
+
+        <div class="plan" style="border-color: #b388ff; background: linear-gradient(180deg, rgba(179, 136, 255, 0.05), transparent 40%);">
+          <div class="plan-tag mono" style="color: #b388ff; font-size: 0.72rem; margin-bottom: 6px;">// MASTER HUD ACCESS</div>
+          <h3 style="color: #b388ff;">Architect Master</h3>
+          <p style="color: #c9c091; font-size: 0.9rem; line-height: 1.6; margin: 12px 0 18px;">
+            Exclusive in-workspace conversational AI advisor on Advanced and Expert scenarios, plus premium themes.
+          </p>
+          <ul>
+            <li>Everything in Specialist tier included</li>
+            <li>Exclusive in-workspace conversational AI Chatbot</li>
+            <li>Context-aware guidance on Advanced &amp; Expert tracks</li>
+            <li>Architect Obsidian &amp; Solaris Flare cyber themes</li>
+            <li>Verified Architect Master HUD designation</li>
+          </ul>
+          <a href="upgrade.html" class="mono" style="border-color: #b388ff; color: #b388ff;">Explore Architect Clearance &rarr;</a>
+        </div>
+      </div>
+
+      <div style="text-align: center; margin-top: 48px;">
+        <a href="upgrade.html" class="btn-primary" style="display: inline-block;">VIEW COMPLETE TIER MATRIX &amp; UPGRADE ★</a>
       </div>
     </section>
 
@@ -1276,8 +1458,18 @@
         <div>
           <h4>Information</h4>
           <ul>
-            <li><a href="#">About Us</a></li>
-            <li><a href="#">Sources</a></li>
+            <li><a href="about.html">About Us</a></li>
+            <li><a href="docs.html">Documentation</a></li>
+            <li><a href="community.html">Community</a></li>
+            <li><a href="leaderboard.html">Leaderboard</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Legal &amp; Policy</h4>
+          <ul>
+            <li><a href="privacy.html">Privacy Policy</a></li>
+            <li><a href="terms.html">Terms of Service</a></li>
+            <li><a href="refund.html">Refund Policy</a></li>
           </ul>
         </div>
       </div>

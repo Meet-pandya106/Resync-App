@@ -7,20 +7,25 @@
     script-src 'self' 'unsafe-inline';
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
     font-src 'self' https://fonts.gstatic.com data:;
-    connect-src 'self' http://localhost:* https://*.supabase.co;
+    connect-src 'self' http://localhost:* http://127.0.0.1:* https: https://*.supabase.co;
     img-src 'self' data: https:;
     base-uri 'self';
   ">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Re-Sync // Terms of Service</title>
+  <script src="js/theme-manager.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <style>
     :root {
       --black: #0a0a0a;
+      --black2: #121210;
       --yellow: #f4d900;
       --yellow-soft: #ffe873;
+      --yellow-dim: #8a7d10;
+      --cyan: #28f0d8;
+      --magenta: #ff2e6c;
       --line: rgba(244, 217, 0, 0.18);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -28,60 +33,168 @@
       background: var(--black);
       color: #d4d4d8;
       font-family: 'Rajdhani', sans-serif;
-      line-height: 1.6;
-      padding: 40px 20px;
+      line-height: 1.7;
+      padding: 40px 20px 80px;
     }
     .container {
-      max-width: 800px;
+      max-width: 900px;
       margin: 0 auto;
       background: rgba(18, 18, 16, 0.95);
       border: 1px solid var(--line);
-      border-radius: 6px;
-      padding: 40px;
+      border-radius: 4px;
+      padding: 48px;
+      box-shadow: 0 0 50px rgba(0,0,0,0.8);
     }
-    h1, h2 {
+    h1, h2, h3 {
       font-family: 'Orbitron', sans-serif;
       color: var(--yellow);
       margin-bottom: 16px;
+      letter-spacing: 0.04em;
     }
-    h1 { font-size: 1.8rem; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 24px; }
-    h2 { font-size: 1.2rem; margin-top: 24px; }
-    p, li { font-size: 0.95rem; margin-bottom: 12px; }
-    ul { margin-left: 20px; margin-bottom: 16px; }
-    .mono { font-family: 'Share Tech Mono', monospace; color: var(--yellow-soft); }
+    h1 { font-size: 2.2rem; border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 24px; }
+    h2 { font-size: 1.35rem; margin-top: 36px; color: var(--yellow-soft); border-left: 3px solid var(--cyan); padding-left: 12px; }
+    h3 { font-size: 1.05rem; margin-top: 20px; color: var(--cyan); }
+    p, li { font-size: 1rem; color: #cfc8a8; margin-bottom: 12px; }
+    ul { margin-left: 24px; margin-bottom: 18px; }
+    li { margin-bottom: 8px; }
+    .mono { font-family: 'Share Tech Mono', monospace; }
     .back-btn {
-      display: inline-block;
-      margin-bottom: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 24px;
       color: var(--yellow);
       text-decoration: none;
       font-family: 'Share Tech Mono', monospace;
       font-size: 0.85rem;
+      border: 1px solid var(--line);
+      padding: 6px 14px;
+      transition: all 0.2s;
     }
+    .back-btn:hover {
+      background: rgba(244, 217, 0, 0.08);
+      border-color: var(--yellow);
+    }
+    .callout {
+      background: rgba(40, 240, 216, 0.05);
+      border: 1px solid rgba(40, 240, 216, 0.2);
+      padding: 16px 20px;
+      margin: 20px 0;
+      border-radius: 2px;
+    }
+    .footer-nav {
+      margin-top: 48px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.8rem;
+    }
+    .footer-nav a { color: var(--yellow-dim); text-decoration: none; }
+    .footer-nav a:hover { color: var(--yellow); }
+  
+    /* Custom Cyberpunk Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--black, #0a0a0a); }
+    ::-webkit-scrollbar-thumb { background: var(--yellow-dim, #8a7d10); border: 1px solid var(--black, #0a0a0a); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--yellow, #f4d900); }
+    ::-webkit-scrollbar-corner { background: var(--black, #0a0a0a); }
+    * { scrollbar-width: thin; scrollbar-color: var(--yellow-dim, #8a7d10) var(--black, #0a0a0a); }
   </style>
 </head>
 <body>
   <div class="container">
     <a href="menu.html" class="back-btn">‹ RETURN TO RE-SYNC MATRIX</a>
     <h1>TERMS OF SERVICE</h1>
-    <div class="mono" style="margin-bottom: 20px;">// SYSTEM PROTOCOL SPECIFICATION — LAST UPDATED: 2026-10-14</div>
+    <div class="mono" style="margin-bottom: 24px; color: var(--cyan); font-size: 0.85rem;">
+      // SYSTEM OPERATOR PROTOCOL &amp; SERVICE AGREEMENT · EFFECTIVE DATE: OCTOBER 2026
+    </div>
 
-    <h2>1. Acceptance of Terms</h2>
-    <p>By accessing or running the Re-Sync simulation desktop platform, you acknowledge and agree to comply with these terms. If you do not agree with any portion of these provisions, your access credentials will remain unallocated.</p>
+    <div class="callout">
+      <p style="margin: 0; font-size: 0.95rem; color: #e2e8f0;">
+        <strong>Notice:</strong> By downloading, installing, accessing, or executing the Re-Sync desktop platform, you agree to these Terms of Service. If you do not agree with any provision, please uninstall the application and discontinue use.
+      </p>
+    </div>
 
-    <h2>2. Description of Platform</h2>
-    <p>Re-Sync is an interactive desktop real-time coding simulation environment designed for developer skill assessment, network matrix debugging, and algorithmic training.</p>
+    <h2>1. The Re-Sync Platform</h2>
+    <p>
+      Re-Sync is an interactive desktop coding simulation and engineering training platform. It features multi-node CodeSpace dependency graphs, real-time code execution across five runtime environments (Python, Node.js, C, C++, and Java), deterministic 100-point rubric evaluation, and Socratic AI diagnostics.
+    </p>
 
-    <h2>3. User Accounts and Operator Clearance</h2>
-    <p>Users must authenticate using valid credentials via Supabase Authentication or authorized identity providers. You are responsible for safeguarding your session tokens and authentication material.</p>
+    <h2>2. User Accounts &amp; Clearance Levels</h2>
+    <p>
+      To access cloud synchronization, leaderboard rankings, and expanded challenge tracks, operators must authenticate using valid credentials via Supabase. You are responsible for safeguarding your session tokens and credentials.
+    </p>
+    <p>Re-Sync offers three structured clearance tiers:</p>
+    <ul>
+      <li><strong>Standard Operator (Free Tier):</strong> Uncapped access to core multi-node starter tracks, full deterministic 100-point rubric evaluation sandbox, and standard Socratic hints.</li>
+      <li><strong>Specialist Clearance:</strong> Complete access to all 24 canonical challenges across all languages, priority Socratic exploit diagnostics, theme presets, and verified Specialist operator badge.</li>
+      <li><strong>Architect Master Clearance:</strong> Everything in Specialist, plus exclusive in-workspace conversational AI Chatbot guidance on Advanced &amp; Expert challenges, and obsidian/solaris theme suites.</li>
+    </ul>
 
-    <h2>4. Subscription Plans & Access Levels</h2>
-    <p>Certain simulation network modules (including Specialist Clearance scenarios) require an active Specialist Plan subscription processed via Razorpay. Pricing is managed by our server-enforced catalog.</p>
+    <h2>3. Subscriptions, Cadences &amp; Payment Processing</h2>
+    <p>
+      Subscription upgrades are available across multiple billing cadences:
+    </p>
+    <ul>
+      <li><strong>Cadences:</strong> Weekly Sprint Pass (7-day recurring), Monthly, and Annual (12-month access with 17% savings).</li>
+      <li><strong>Authoritative Billing:</strong> Prices, currencies (INR), and plan configurations are authoritative on the trusted backend. Hiding or styling price displays on tier matrix cards does not alter the underlying financial transaction.</li>
+      <li><strong>Checkout Transparency:</strong> Before confirming any payment, the exact amount, currency (INR), and billing cadence are presented on the Payment Gateway screen.</li>
+      <li><strong>Test Mode Notice:</strong> Payment gateway integration is currently operated using <strong>Razorpay Test Mode credentials</strong>. In test mode, transactions simulate billing flows for software verification without levying real monetary charges on test cards.</li>
+      <li><strong>Cryptographic Signature Verification:</strong> Subscriptions and orders are activated only after our trusted server validates the cryptographic HMAC-SHA256 signature and confirms provider status. Client-side callbacks alone never grant paid access.</li>
+    </ul>
 
-    <h2>5. Prohibited Conduct</h2>
-    <p>Users agree not to disrupt the simulation infrastructure, bypass security authorization filters, or use automated exploitation scripts against network endpoints.</p>
+    <h2>4. Renewals, Upgrades &amp; Cancellations</h2>
+    <p>
+      Subscriptions recur automatically according to your selected cadence unless cancelled prior to the conclusion of the active billing period.
+    </p>
+    <ul>
+      <li><strong>Cancellation:</strong> You may cancel recurring renewals at any time via Profile Subscription settings. Upon cancellation, your clearance remains active until the end of the current paid billing cycle, after which your account reverts to Standard Operator status.</li>
+      <li><strong>Upgrades &amp; Plan Switches:</strong> Switching between tiers (e.g. Specialist to Architect) updates your entitlement immediately upon verified payment authorization.</li>
+      <li><strong>Failed Payments:</strong> In the event of a failed recurring transaction or invalid payment authorization, the system provides a grace period before clearance is revoked.</li>
+    </ul>
 
-    <h2>6. Governing Law</h2>
-    <p>These terms are governed by and construed in accordance with applicable commercial and software regulations.</p>
+    <h2>5. Architect AI Advisor &amp; Socratic Bounds</h2>
+    <p>
+      For operators with Architect Master Clearance, the in-workspace AI Chatbot provides interactive technical reasoning:
+    </p>
+    <ul>
+      <li><strong>Socratic Principle:</strong> The AI advisor is calibrated to ask diagnostic questions and suggest debugging angles. It is governed by policy safeguards to prevent dumping raw complete code solutions.</li>
+      <li><strong>No Warranty of Flawlessness:</strong> AI-generated advice is educational in nature. Operators remain responsible for the correctness, safety, and testing of code submitted to the evaluation runner.</li>
+    </ul>
+
+    <h2>6. Acceptable Use &amp; Evaluation Integrity</h2>
+    <p>Operators agree to use Re-Sync responsibly:</p>
+    <ul>
+      <li>You must not tamper with, reverse-engineer, or inject exploit payloads into the local evaluation runner or administrative telemetry.</li>
+      <li>You must not use automated scraping, bot submissions, or manipulated network packets to artificially inflate leaderboard standings.</li>
+      <li>Code submitted must not contain intentionally malicious rootkits, unauthorized network sockets, or filesystem wipe commands designed to harm host machines.</li>
+    </ul>
+
+    <h2>7. Intellectual Property &amp; User Submissions</h2>
+    <p>
+      The Re-Sync application, challenge catalog, branding, graphics, and evaluation harnesses are proprietary assets of Re-Sync. Operators retain full ownership of their original code implementations written to solve scenarios.
+    </p>
+
+    <h2>8. Limitation of Liability &amp; Disclaimers</h2>
+    <p>
+      Re-Sync is provided "AS IS" without warranties of any kind. To the maximum extent permitted by applicable law, Re-Sync and its creators shall not be liable for any indirect, incidental, or consequential damages resulting from platform usage, local code execution, or service interruptions.
+    </p>
+
+    <h2>9. Governing Law</h2>
+    <p>
+      These terms shall be governed by and construed in accordance with applicable commercial and software regulations.
+    </p>
+
+    <div class="footer-nav">
+      <a href="privacy.html">Privacy Policy &rarr;</a>
+      <a href="refund.html">Cancellation &amp; Refund Policy &rarr;</a>
+      <a href="about.html">About Re-Sync &rarr;</a>
+      <a href="upgrade.html">Tier Matrix &rarr;</a>
+    </div>
   </div>
 </body>
 </html>

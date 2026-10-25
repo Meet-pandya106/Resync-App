@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ReSyncChallengeDefinition",
+  "description": "Declarative schema for a Re-Sync challenge contract",
+  "type": "object",
+  "required": ["id", "name", "language", "entryPoint", "baseExploitRate", "prompt", "starter", "tests"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "language": {
+      "type": "string",
+      "enum": ["python", "javascript", "c", "cpp", "java", "csharp"]
+    },
+    "entryPoint": {
+      "type": "string"
+    },
+    "baseExploitRate": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "prompt": {
+      "type": "string"
+    },
+    "starter": {
+      "type": "string"
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "inputs", "expected", "isHidden"],
+        "properties": {
+          "name": { "type": "string" },
+          "inputs": { "type": "array" },
+          "expected": {},
+          "isHidden": { "type": "boolean" }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

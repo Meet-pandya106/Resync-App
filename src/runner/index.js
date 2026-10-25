@@ -4,7 +4,7 @@
  * process containment, and workspace teardown.
  */
 
-const { createWorkspace } = require("./local-sandbox");
+const { createWorkspace, unpackWorkspaceFiles } = require("./local-sandbox");
 const { getAdapter } = require("./adapters");
 const { RunnerResult, SUPPORTED_LANGUAGES, DEFAULT_TIMEOUT_MS } = require("./runner-contract");
 
@@ -12,6 +12,7 @@ async function executeSubmission({
   languageId,
   sourceCode,
   harnessCode = "",
+  files = {},
   stdin = "",
   timeoutMs = DEFAULT_TIMEOUT_MS,
 }) {
@@ -28,10 +29,16 @@ async function executeSubmission({
 
   const workspace = createWorkspace();
   try {
+    // Unpack multi-node workspace files safely into workspace directory
+    if (files && typeof files === "object" && Object.keys(files).length > 0) {
+      unpackWorkspaceFiles(workspace.workspaceDir, files);
+    }
+
     const result = await adapter.execute({
       workspaceDir: workspace.workspaceDir,
       sourceCode,
       harnessCode,
+      files,
       stdin,
       timeoutMs,
     });

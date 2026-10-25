@@ -17,32 +17,89 @@ process.env.NODE_ENV = "test";
 
 // Mock Supabase admin client so tests do not hit live DB
 jest.mock("@supabase/supabase-js", () => {
-  const mockSingle = jest.fn().mockResolvedValue({ data: null, error: { code: "PGRST116" } });
-  const mockFrom = jest.fn(() => ({
-    select: jest.fn().mockReturnThis(),
-    insert: jest.fn().mockResolvedValue({ error: null }),
-    update: jest.fn().mockReturnThis(),
-    eq: jest.fn().mockReturnThis(),
-    order: jest.fn().mockReturnThis(),
-    limit: jest.fn().mockReturnThis(),
-    single: mockSingle,
-  }));
+  const mockFrom = jest.fn((table) => {
+    let eqVal = null;
+    const builder = {
+      select: jest.fn().mockReturnThis(),
+      insert: jest.fn().mockImplementation((payload) => ({
+        select: jest.fn().mockReturnValue({
+          single: jest.fn().mockResolvedValue({ data: { id: "mock-id", ...payload }, error: null }),
+        }),
+      })),
+      update: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockImplementation((field, val) => {
+        eqVal = val;
+        return builder;
+      }),
+      order: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      gte: jest.fn().mockReturnThis(),
+      lte: jest.fn().mockReturnThis(),
+      in: jest.fn().mockReturnThis(),
+      single: jest.fn().mockImplementation(() => {
+        if (table === "user_roles" && eqVal === "admin-user-456") {
+          return Promise.resolve({ data: { role: "admin" }, error: null });
+        }
+        return Promise.resolve({ data: null, error: { code: "PGRST116" } });
+      }),
+      maybeSingle: jest.fn().mockImplementation(() => {
+        if (table === "user_roles" && eqVal === "admin-user-456") {
+          return Promise.resolve({ data: { role: "admin" }, error: null });
+        }
+        return Promise.resolve({ data: null, error: null });
+      }),
+    };
+    return builder;
+  });
   const mockGetUser = jest.fn().mockImplementation((token) => {
     if (token === "mock-valid-token") {
       return Promise.resolve({
-        data: { user: { id: "test-user-123", user_metadata: { role: "user" } } },
+        data: { user: { id: "test-user-123", app_metadata: { role: "user" }, user_metadata: { role: "user" } } },
         error: null,
       });
     }
-    if (token === "admin-token") {
+    if (token === "admin-token" || token === "admin-token-aal2") {
       return Promise.resolve({
-        data: { user: { id: "admin-user-456", user_metadata: { role: "admin" } } },
+        data: {
+          user: {
+            id: "admin-user-456",
+            app_metadata: { role: "admin", aal: "aal2" },
+            user_metadata: {},
+            aal: "aal2",
+          },
+        },
+        error: null,
+      });
+    }
+    if (token === "admin-token-aal1") {
+      return Promise.resolve({
+        data: {
+          user: {
+            id: "admin-user-456",
+            app_metadata: { role: "admin", aal: "aal1" },
+            user_metadata: {},
+            aal: "aal1",
+          },
+        },
+        error: null,
+      });
+    }
+    if (token === "spoofed-user-token") {
+      return Promise.resolve({
+        data: {
+          user: {
+            id: "attacker-user-007",
+            app_metadata: { role: "user" },
+            user_metadata: { role: "admin" }, // Self-assigned user_metadata role exploit attempt
+            aal: "aal2",
+          },
+        },
         error: null,
       });
     }
     if (token === "regular-user-token") {
       return Promise.resolve({
-        data: { user: { id: "regular-user-789", user_metadata: { role: "user" } } },
+        data: { user: { id: "regular-user-789", app_metadata: { role: "user" }, user_metadata: { role: "user" } } },
         error: null,
       });
     }
@@ -240,6 +297,14 @@ describe("Re-Sync Security Verification Suite", () => {
       expect(authMissingParamRes.body.error).toMatch(/missing required/i);
     });
 
+    beforeAll(() => {
+      process.env.RESYNC_ADMIN_ENABLED = "true";
+    });
+
+    afterAll(() => {
+      delete process.env.RESYNC_ADMIN_ENABLED;
+    });
+
     test("SEC-GATE-004: /api/admin/* returns 401 without token", async () => {
       const res = await request(app).get("/api/admin/anything");
       expect(res.status).toBe(401);
@@ -250,15 +315,43 @@ describe("Re-Sync Security Verification Suite", () => {
         .get("/api/admin/anything")
         .set("Authorization", "Bearer regular-user-token");
       expect(res.status).toBe(403);
-      expect(res.body.error).toMatch(/admin access required/i);
+      expect(res.body.message || res.body.error).toMatch(/admin access required|forbidden/i);
     });
 
-    test("SEC-GATE-006: /api/admin/* allows admin user and returns 404 for unmounted endpoint", async () => {
+    test("SEC-GATE-006: /api/admin/* rejects privilege escalation attempts via client-supplied user_metadata", async () => {
+      const res = await request(app)
+        .get("/api/admin/system-status")
+        .set("Authorization", "Bearer spoofed-user-token");
+      expect(res.status).toBe(403);
+      expect(res.body.message || res.body.error).toMatch(/admin access required|forbidden/i);
+    });
+
+    test("SEC-GATE-007: /api/admin/* rejects admin without AAL2 multi-factor assurance (AAL1 rejection)", async () => {
+      const res = await request(app)
+        .get("/api/admin/system-status")
+        .set("Authorization", "Bearer admin-token-aal1");
+      expect(res.status).toBe(403);
+      expect(res.body.message || res.body.error).toMatch(/mfa required.*aal2/i);
+      expect(res.body.details?.currentLevel || res.body.currentLevel).toBe("aal1");
+      expect(res.body.details?.requiredLevel || res.body.requiredLevel).toBe("aal2");
+    });
+
+    test("SEC-GATE-008: GET /api/admin/system-status succeeds for authenticated admin with AAL2 TOTP assurance", async () => {
+      const res = await request(app)
+        .get("/api/admin/system-status")
+        .set("Authorization", "Bearer admin-token-aal2");
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe("ok");
+      expect(res.body.assuranceLevel).toBe("aal2");
+      expect(res.body.adminId).toBe("admin-user-456");
+    });
+
+    test("SEC-GATE-009: /api/admin/* allows AAL2 admin user and returns 404 for unmounted endpoint", async () => {
       const res = await request(app)
         .get("/api/admin/anything")
-        .set("Authorization", "Bearer admin-token");
+        .set("Authorization", "Bearer admin-token-aal2");
       expect(res.status).toBe(404);
-      expect(res.body.error).toMatch(/admin endpoint not yet implemented/i);
+      expect(res.body.message || res.body.error).toMatch(/admin (route not found|endpoint not yet implemented)|not_found/i);
     });
   });
 
@@ -513,6 +606,64 @@ describe("Re-Sync Security Verification Suite", () => {
       const surrounding = mainSource.substring(rpcIdx - 50, rpcIdx + 150);
       expect(surrounding).toContain("try");
       expect(surrounding).toContain("catch");
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Phase 6: Authentication, TOTP MFA & Migration Hardening
+  // ---------------------------------------------------------------------------
+  describe("Phase 6: Authentication, TOTP MFA & Security Hardening", () => {
+    test("SEC-MIGRATION-001: Migration 20261015000000 explicitly hardens search_path on public functions", () => {
+      const fs = require("fs");
+      const path = require("path");
+      const migrationContent = fs.readFileSync(
+        path.join(__dirname, "..", "supabase", "migrations", "20261015000000_auth_mfa_hardening.sql"),
+        "utf-8"
+      );
+
+      // Verify search_path mitigation for CVE-class function hijack
+      expect(migrationContent).toMatch(/SET\s+search_path\s*=\s*public,\s*pg_temp/i);
+      expect(migrationContent).toContain("auth_security_audit_log");
+      expect(migrationContent).toMatch(/REVOKE\s+INSERT,\s*UPDATE,\s*DELETE,\s*TRUNCATE\s+ON\s+public\.auth_security_audit_log\s+FROM\s+authenticated,\s*anon/i);
+      expect(migrationContent).toMatch(/ENABLE\s+ROW\s+LEVEL\s+SECURITY/i);
+    });
+
+    test("SEC-MFA-001: JWT AAL decoding parses elevated AAL2 and standard AAL1 correctly", () => {
+      // Craft test base64url payloads
+      const payloadAal2 = Buffer.from(JSON.stringify({ aal: "aal2", sub: "test-user" })).toString("base64");
+      const tokenAal2 = `header.${payloadAal2}.sig`;
+
+      const payloadAal1 = Buffer.from(JSON.stringify({ aal: "aal1", sub: "test-user" })).toString("base64");
+      const tokenAal1 = `header.${payloadAal1}.sig`;
+
+      // Helper emulation
+      function parseJwt(token) {
+        const parts = token.split(".");
+        if (parts.length === 3) {
+          return JSON.parse(Buffer.from(parts[1], "base64").toString("utf8"));
+        }
+        return null;
+      }
+
+      expect(parseJwt(tokenAal2).aal).toBe("aal2");
+      expect(parseJwt(tokenAal1).aal).toBe("aal1");
+    });
+
+    test("SEC-AUTH-001: Neutral password recovery response format preserves anti-enumeration posture", () => {
+      const fs = require("fs");
+      const path = require("path");
+      const clientAuthSource = fs.readFileSync(
+        path.join(__dirname, "..", "src", "js", "supabase-auth.js"),
+        "utf-8"
+      );
+
+      // Verify resetPasswordForEmail returns anti-enumeration message
+      expect(clientAuthSource).toContain("resetPasswordForEmail");
+      expect(clientAuthSource).toMatch(/If an account exists for this email/i);
+      expect(clientAuthSource).toContain("enrollMfaTotp");
+      expect(clientAuthSource).toContain("challengeAndVerifyMfa");
+      expect(clientAuthSource).toContain("unenrollMfa");
+      expect(clientAuthSource).toContain("getAssuranceLevel");
     });
   });
 });

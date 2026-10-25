@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "exp-query-interpreter",
+  "contentVersion": "1.0.0",
+  "title": "Safe AST Query Interpreter",
+  "subtitle": "Recursive boolean query AST interpretation without dynamic code injection",
+  "difficulty": "expert",
+  "difficultyRating": 8.8,
+  "estimatedEffort": "~80m",
+  "summary": "Execute structured filter queries over JSON documents without eval() injection risks.",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Query Engine Main",
+      "role": "entry",
+      "file": "starter.py",
+      "entryPoint": "evaluate_safe_query",
+      "description": "Applies AST query evaluation to dataset collections and filters matching records.",
+      "dependencies": ["ast"]
+    },
+    {
+      "id": "ast",
+      "name": "AST Tree Matcher",
+      "role": "helper",
+      "file": "query_ast.py",
+      "description": "Traverses nested boolean trees ($and, $or) and dispatches field conditions.",
+      "dependencies": ["safe_eval"]
+    },
+    {
+      "id": "safe_eval",
+      "name": "Safe Operator Evaluator",
+      "role": "helper",
+      "file": "safe_evaluator.py",
+      "description": "Executes relational, membership, and regex operators without code execution risks.",
+      "dependencies": []
+    }
+  ],
+  "domainTags": [
+    "ast",
+    "interpreter",
+    "query-engine",
+    "security"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "evaluate_safe_query",
+  "starterFile": "starter.py",
+  "taskStatement": "Implement `evaluate_safe_query(ast_query, dataset)` where `ast_query` is a nested query dict supporting operators: `$and` (list of subqueries), `$or` (list of subqueries), `$eq` (exact match), `$gt` (greater than), `$in` (membership in list), and `$regex` (safe regex pattern match). `dataset` is a list of record dicts. Evaluate query against each record without using `eval()`, `exec()`, or arbitrary code execution. Return list of matching records.",
+  "learningObjectives": [
+    "Parse and evaluate recursive query trees (AST)",
+    "Enforce zero-eval safety boundaries against injection",
+    "Implement boolean logic and relational operators over semi-structured data"
+  ],
+  "requirements": [
+    "Support recursive $and: all conditions must evaluate to True",
+    "Support recursive $or: at least one condition must evaluate to True",
+    "Support field operators: $eq, $gt, $in, $regex",
+    "Never invoke eval() or exec() under any circumstance",
+    "Return list of matching records preserving dataset order"
+  ],
+  "hints": [
+    "Write a helper `match_record(record, subquery)` that recurses on $and and $or.",
+    "Check keys starting with '$' as logical/comparison operators.",
+    "Use re.search(pattern, str(val)) for $regex."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 15,
+  "tests": [
+    {
+      "name": "Compound $and with Comparison Operators",
+      "inputs": [
+        {
+          "$and": [
+            {
+              "status": {
+                "$eq": "active"
+              }
+            },
+            {
+              "score": {
+                "$gt": 80
+              }
+            }
+          ]
+        },
+        [
+          {
+            "id": 1,
+            "status": "active",
+            "score": 85
+          },
+          {
+            "id": 2,
+            "status": "active",
+            "score": 75
+          },
+          {
+            "id": 3,
+            "status": "disabled",
+            "score": 90
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "id": 1,
+          "status": "active",
+          "score": 85
+        }
+      ],
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Safe $regex Pattern Matching",
+      "inputs": [
+        {
+          "email": {
+            "$regex": "@corp\\.com$"
+          }
+        },
+        [
+          {
+            "user": "alice",
+            "email": "alice@corp.com"
+          },
+          {
+            "user": "bob",
+            "email": "bob@gmail.com"
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "user": "alice",
+          "email": "alice@corp.com"
+        }
+      ],
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Complex Nested $or with $in Operator",
+      "inputs": [
+        {
+          "$or": [
+            {
+              "role": {
+                "$in": [
+                  "admin",
+                  "superadmin"
+                ]
+              }
+            },
+            {
+              "tier": {
+                "$eq": "vip"
+              }
+            }
+          ]
+        },
+        [
+          {
+            "name": "Dave",
+            "role": "admin",
+            "tier": "standard"
+          },
+          {
+            "name": "Eve",
+            "role": "guest",
+            "tier": "vip"
+          },
+          {
+            "name": "Mallory",
+            "role": "guest",
+            "tier": "standard"
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "name": "Dave",
+          "role": "admin",
+          "tier": "standard"
+        },
+        {
+          "name": "Eve",
+          "role": "guest",
+          "tier": "vip"
+        }
+      ],
+      "isHidden": true,
+      "category": "functional",
+      "securityCritical": false
+    }
+  ]
+}

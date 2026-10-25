@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "exp-threat-correlator",
+  "contentVersion": "1.0.0",
+  "title": "Multi-Stage Cyber Kill-Chain Threat Correlator",
+  "subtitle": "Chronological multi-stage attack pattern detection within sliding temporal windows",
+  "difficulty": "expert",
+  "difficultyRating": 9,
+  "estimatedEffort": "~80m",
+  "summary": "Correlate disparate security events across heterogeneous sources to identify multi-stage attack chains.",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Threat Correlator Entry",
+      "role": "entry",
+      "file": "starter.py",
+      "entryPoint": "correlate_threat_signals",
+      "description": "Dispatches security event stream and correlation rules to chain evaluators.",
+      "dependencies": ["correlator"]
+    },
+    {
+      "id": "correlator",
+      "name": "Actor Stream Correlator",
+      "role": "helper",
+      "file": "chain_correlator.py",
+      "description": "Partitions telemetry per actor IP and orders security events chronologically.",
+      "dependencies": ["detector"]
+    },
+    {
+      "id": "detector",
+      "name": "Kill-Chain Stage Matcher",
+      "role": "helper",
+      "file": "stage_detector.py",
+      "description": "Identifies strictly ascending stage sequences and validates temporal window bounds.",
+      "dependencies": []
+    }
+  ],
+  "domainTags": [
+    "security",
+    "siem",
+    "threat-detection",
+    "kill-chain"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "correlate_threat_signals",
+  "starterFile": "starter.py",
+  "taskStatement": "Implement `correlate_threat_signals(events, correlation_rules)` where `events` is a list of `{event_id: str, timestamp: int, actor_ip: str, stage: 'RECON'|'EXPLOIT'|'PERSISTENCE'|'EXFIL'}` and `correlation_rules` specifies required sequence of stages and `max_window_seconds`. For each unique actor_ip, detect when their event sequence contains the required progression in strictly ascending time order within `max_window_seconds` from first to last stage. Return a list of alert dicts: `[{\"actor_ip\": str, \"stages_matched\": [stages...], \"time_span_seconds\": int}]`.",
+  "learningObjectives": [
+    "Model temporal cyber kill-chain progression across audit trails",
+    "Perform multi-event state correlation across heterogeneous log streams",
+    "Avoid false positives from unordered or expired telemetry sequences"
+  ],
+  "requirements": [
+    "Group events by actor_ip and sort by timestamp",
+    "Find sub-sequences matching the sequence of stages in correlation_rules",
+    "Enforce strictly ascending timestamps between matched stages",
+    "Enforce total time span (last_ts - first_ts) <= max_window_seconds",
+    "Return deduplicated alerts per actor_ip"
+  ],
+  "hints": [
+    "For each actor, sort events chronologically.",
+    "Use dynamic programming or greedy sequence matching to find the earliest valid completion.",
+    "Check that delta_t = end_time - start_time <= max_window_seconds."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 15,
+  "tests": [
+    {
+      "name": "Full 3-Stage Attack Chain Detected",
+      "inputs": [
+        [
+          {
+            "event_id": "e1",
+            "timestamp": 100,
+            "actor_ip": "192.168.1.50",
+            "stage": "RECON"
+          },
+          {
+            "event_id": "e2",
+            "timestamp": 150,
+            "actor_ip": "192.168.1.50",
+            "stage": "EXPLOIT"
+          },
+          {
+            "event_id": "e3",
+            "timestamp": 200,
+            "actor_ip": "192.168.1.50",
+            "stage": "EXFIL"
+          }
+        ],
+        {
+          "stages": [
+            "RECON",
+            "EXPLOIT",
+            "EXFIL"
+          ],
+          "max_window_seconds": 300
+        }
+      ],
+      "expected": [
+        {
+          "actor_ip": "192.168.1.50",
+          "stages_matched": [
+            "RECON",
+            "EXPLOIT",
+            "EXFIL"
+          ],
+          "time_span_seconds": 100
+        }
+      ],
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Expired Sequence Outside Window Not Alerted",
+      "inputs": [
+        [
+          {
+            "event_id": "e1",
+            "timestamp": 100,
+            "actor_ip": "10.0.0.99",
+            "stage": "RECON"
+          },
+          {
+            "event_id": "e2",
+            "timestamp": 800,
+            "actor_ip": "10.0.0.99",
+            "stage": "EXPLOIT"
+          }
+        ],
+        {
+          "stages": [
+            "RECON",
+            "EXPLOIT"
+          ],
+          "max_window_seconds": 300
+        }
+      ],
+      "expected": [],
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Unordered Stages Invariant Rejected",
+      "inputs": [
+        [
+          {
+            "event_id": "e1",
+            "timestamp": 100,
+            "actor_ip": "10.0.0.1",
+            "stage": "EXFIL"
+          },
+          {
+            "event_id": "e2",
+            "timestamp": 150,
+            "actor_ip": "10.0.0.1",
+            "stage": "RECON"
+          }
+        ],
+        {
+          "stages": [
+            "RECON",
+            "EXFIL"
+          ],
+          "max_window_seconds": 300
+        }
+      ],
+      "expected": [],
+      "isHidden": true,
+      "category": "security",
+      "securityCritical": true
+    }
+  ]
+}

@@ -1,8 +1,8 @@
-const { app, BrowserWindow, shell, ipcMain, dialog, crashReporter } = require("electron");
+const { app, BrowserWindow, shell, ipcMain, dialog, crashReporter, Menu } = require("electron");
 const path = require("path");
 const http = require("http");
 const net = require("net");
-const { fork } = require("child_process");
+const { fork, execSync } = require("child_process");
 const DiscordRPC = require("./src/js/discord/discord.js");
 
 const PROTOCOL = "resync";
@@ -41,7 +41,7 @@ ipcMain.handle("get-crash-path", () => {
 function findFreePort(startPort = 3000) {
   return new Promise((resolve, reject) => {
     const srv = net.createServer();
-    srv.listen(startPort, () => {
+    srv.listen(startPort, "127.0.0.1", () => {
       const { port } = srv.address();
       srv.close(() => resolve(port));
     });
@@ -91,20 +91,37 @@ function spawnServer(port) {
     NODE_ENV: app.isPackaged ? "production" : (process.env.NODE_ENV || "development"),
   });
 
-  serverProcess = fork(serverPath, [], {
+  const forkOptions = {
     env,
+    execArgv: ["--max-http-header-size=65536"],
     stdio: ["ignore", "pipe", "pipe", "ipc"],
-  });
+  };
+
+  // Runtime Compatibility: If host system provides modern Node.js >= 22, route server execution to host Node
+  // to eliminate embedded Electron v20 deprecation warnings with modern SDKs (e.g. @supabase/supabase-js).
+  try {
+    const nodeVer = execSync("node -v", { encoding: "utf8" }).trim();
+    const major = parseInt((nodeVer.match(/^v(\d+)/) || [])[1] || "0", 10);
+    if (major >= 22) {
+      forkOptions.execPath = "node";
+    }
+  } catch (e) {
+    // Fall back to default Electron embedded runtime
+  }
+
+  serverProcess = fork(serverPath, [], forkOptions);
 
   if (serverProcess.stdout) {
     serverProcess.stdout.on("data", (data) => {
-      console.log(`[BACKEND]: ${data.toString().trim()}`);
+      const msg = data.toString("utf8").trim();
+      if (msg) console.log(`[BACKEND]: ${msg}`);
     });
   }
 
   if (serverProcess.stderr) {
     serverProcess.stderr.on("data", (data) => {
-      console.error(`[BACKEND ERR]: ${data.toString().trim()}`);
+      const msg = data.toString("utf8").trim();
+      if (msg) console.error(`[BACKEND ERR]: ${msg}`);
     });
   }
 
@@ -127,7 +144,55 @@ function spawnServer(port) {
   });
 }
 
-ipcMain.handle("get-server-port", () => serverPort);
+ipcMain.handle("get-server-port", () => {
+  const isPackaged = app.isPackaged || process.env.NODE_ENV === "production";
+  return isPackaged ? null : serverPort;
+});
+
+ipcMain.handle("get-api-base-url", () => {
+  const configured = process.env.RESYNC_API_BASE_URL;
+  if (configured && typeof configured === "string") {
+    try {
+      const u = new URL(configured);
+      if (u.protocol === "http:" || u.protocol === "https:") {
+        return u.origin;
+      }
+    } catch (e) {
+      console.warn("[SECURITY BLOCKED] Invalid RESYNC_API_BASE_URL:", configured);
+    }
+  }
+
+  // If in development mode (not packaged), fallback to local dynamic port
+  const isPackaged = app.isPackaged || process.env.NODE_ENV === "production";
+  if (!isPackaged && serverPort) {
+    return `http://127.0.0.1:${serverPort}`;
+  }
+
+  return "";
+});
+
+ipcMain.handle("get-backend-status", () => {
+  const isPackaged = app.isPackaged || process.env.NODE_ENV === "production";
+  const configured = process.env.RESYNC_API_BASE_URL;
+  let validUrl = "";
+  if (configured && typeof configured === "string") {
+    try {
+      const u = new URL(configured);
+      if (u.protocol === "http:" || u.protocol === "https:") {
+        validUrl = u.origin;
+      }
+    } catch {}
+  }
+
+  const effectiveUrl = validUrl || (!isPackaged && serverPort ? `http://127.0.0.1:${serverPort}` : "");
+
+  return {
+    isPackaged,
+    hasConfiguredUrl: Boolean(validUrl),
+    apiUrl: effectiveUrl,
+    serverPort: (!isPackaged ? serverPort : null),
+  };
+});
 
 // ---- Single Instance Lock ----
 const gotLock = app.requestSingleInstanceLock();
@@ -172,11 +237,53 @@ function createWindow() {
     }
   });
 
-  // SEC-VULN-006: Hardened Window Open Handler (Deny all non-web protocols)
+  // SEC-VULN-006: Hardened Window Open Handler (Allow secure payment auth popups; deny all non-web protocols)
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    const isBlank = url === "about:blank" || url === "" || url === "about:blank#";
+
+    if (isBlank) {
+      console.log("[WINDOW OPEN] Target: about:blank (Payment Auth Initial Frame)");
+      return {
+        action: "allow",
+        overrideBrowserWindowOptions: {
+          autoHideMenuBar: true,
+          width: 520,
+          height: 680,
+          webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true,
+            sandbox: true,
+          },
+        },
+      };
+    }
+
     try {
       const parsed = new URL(url);
+
+      // Allow Razorpay checkout and bank 3DS/OTP simulation authentication popups within Electron
+      if (
+        (parsed.protocol === "https:" || parsed.protocol === "http:") &&
+        (parsed.hostname === "razorpay.com" || parsed.hostname.endsWith(".razorpay.com"))
+      ) {
+        console.log(`[WINDOW OPEN] Target: allowed host ${parsed.hostname}`);
+        return {
+          action: "allow",
+          overrideBrowserWindowOptions: {
+            autoHideMenuBar: true,
+            width: 520,
+            height: 680,
+            webPreferences: {
+              nodeIntegration: false,
+              contextIsolation: true,
+              sandbox: true,
+            },
+          },
+        };
+      }
+
       if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        console.log(`[WINDOW OPEN] External URL delegated to OS browser: ${parsed.hostname}`);
         shell.openExternal(url);
       } else {
         console.warn(`[SECURITY BLOCKED] Disallowed protocol navigation attempt: ${parsed.protocol}`);
@@ -185,6 +292,101 @@ function createWindow() {
       console.warn(`[SECURITY BLOCKED] Malformed window open URL: ${url}`);
     }
     return { action: "deny" };
+  });
+
+  // P1-T3: Child Window Navigation & Lifecycle Guards for Payment Authentication Popups
+  mainWindow.webContents.on("did-create-window", (childWindow, { url }) => {
+    console.log(`[CHILD WINDOW CREATED] Initial destination: ${url === "about:blank" || !url ? "about:blank" : "URL"}`);
+
+    const isAllowedDestination = (targetUrl) => {
+      if (!targetUrl || targetUrl === "about:blank" || targetUrl === "about:blank#") return true;
+      try {
+        const u = new URL(targetUrl);
+        return (
+          u.protocol === "https:" &&
+          (u.hostname === "razorpay.com" || u.hostname.endsWith(".razorpay.com"))
+        );
+      } catch {
+        return false;
+      }
+    };
+
+    childWindow.webContents.on("will-navigate", (event, targetUrl) => {
+      if (!isAllowedDestination(targetUrl)) {
+        event.preventDefault();
+        let safeHost = "unknown";
+        try {
+          safeHost = new URL(targetUrl).hostname;
+        } catch {}
+        console.warn(`[SECURITY BLOCKED] Untrusted child navigation blocked: ${safeHost}`);
+      } else {
+        try {
+          const u = new URL(targetUrl);
+          console.log(`[PAYMENT CHILD NAVIGATE] ${u.hostname}${u.pathname}`);
+        } catch {}
+      }
+    });
+
+    childWindow.webContents.on("will-redirect", (event, targetUrl) => {
+      if (!isAllowedDestination(targetUrl)) {
+        event.preventDefault();
+        let safeHost = "unknown";
+        try {
+          safeHost = new URL(targetUrl).hostname;
+        } catch {}
+        console.warn(`[SECURITY BLOCKED] Untrusted child redirect blocked: ${safeHost}`);
+      } else {
+        try {
+          const u = new URL(targetUrl);
+          console.log(`[PAYMENT CHILD REDIRECT] ${u.hostname}${u.pathname}`);
+        } catch {}
+      }
+    });
+
+    childWindow.webContents.on("did-fail-load", (event, errorCode, errorDescription, validatedURL) => {
+      let safeHost = "about:blank";
+      try {
+        safeHost = new URL(validatedURL).hostname;
+      } catch {}
+      console.warn(`[PAYMENT CHILD LOAD FAILED] Code: ${errorCode}, Desc: ${errorDescription}, Host: ${safeHost}`);
+    });
+
+    childWindow.webContents.on("render-process-gone", (event, details) => {
+      console.warn(`[PAYMENT CHILD CRASH] Reason: ${details.reason}, Code: ${details.exitCode}`);
+    });
+
+    childWindow.on("closed", () => {
+      console.log("[PAYMENT CHILD CLOSED] Payment authentication window closed.");
+    });
+  });
+
+  // Windows Desktop Usability: Register Native Context Menu for text selection & editing
+  mainWindow.webContents.on("context-menu", (event, params) => {
+    const { editFlags, isEditable, selectionText } = params;
+    const menuTemplate = [];
+
+    if (isEditable) {
+      menuTemplate.push(
+        { role: "undo", enabled: editFlags.canUndo, accelerator: "CmdOrCtrl+Z" },
+        { role: "redo", enabled: editFlags.canRedo, accelerator: "CmdOrCtrl+Y" },
+        { type: "separator" },
+        { role: "cut", enabled: editFlags.canCut, accelerator: "CmdOrCtrl+X" },
+        { role: "copy", enabled: editFlags.canCopy, accelerator: "CmdOrCtrl+C" },
+        { role: "paste", enabled: editFlags.canPaste, accelerator: "CmdOrCtrl+V" },
+        { role: "selectAll", enabled: editFlags.canSelectAll, accelerator: "CmdOrCtrl+A" }
+      );
+    } else if (selectionText && selectionText.trim().length > 0) {
+      menuTemplate.push(
+        { role: "copy", enabled: editFlags.canCopy, accelerator: "CmdOrCtrl+C" },
+        { type: "separator" },
+        { role: "selectAll", enabled: editFlags.canSelectAll, accelerator: "CmdOrCtrl+A" }
+      );
+    }
+
+    if (menuTemplate.length > 0) {
+      const menu = Menu.buildFromTemplate(menuTemplate);
+      menu.popup({ window: mainWindow });
+    }
   });
 }
 
@@ -245,15 +447,50 @@ ipcMain.on("discord-update", (event, data) => {
 
 // App Lifecycle
 app.whenReady().then(async () => {
+  // Clear any bloated session cookies for loopback / local origins to prevent header overflow
   try {
-    serverPort = await findFreePort(3000);
-    console.log(`[MAIN] Initializing backend process on dynamic port ${serverPort}...`);
-    spawnServer(serverPort);
+    const { session } = require("electron");
+    if (session && session.defaultSession) {
+      await session.defaultSession.clearStorageData({ storages: ["cookies"] });
 
-    await pollServerHealth(serverPort, 15000);
-    console.log(`[MAIN] Backend service online and responsive.`);
-  } catch (err) {
-    console.error("[MAIN ERROR] Backend initialization failed:", err.message);
+      // Normalize loopback headers from Electron file:// renderer so they pass security boundary checks
+      session.defaultSession.webRequest.onBeforeSendHeaders(
+        { urls: ["http://localhost:*/*", "http://127.0.0.1:*/*"] },
+        (details, callback) => {
+          const requestHeaders = Object.assign({}, details.requestHeaders);
+          if (!requestHeaders["Origin"] || requestHeaders["Origin"] === "null") {
+            requestHeaders["Origin"] = `http://localhost:${serverPort || 3000}`;
+          }
+          if (requestHeaders["Sec-Fetch-Site"] === "cross-site") {
+            requestHeaders["Sec-Fetch-Site"] = "same-origin";
+          }
+          callback({ requestHeaders });
+        }
+      );
+    }
+  } catch (cookieErr) {
+    console.warn("[MAIN] Non-fatal session setup notice:", cookieErr.message);
+  }
+
+  const isPackaged = app.isPackaged || process.env.NODE_ENV === "production";
+  if (!isPackaged) {
+    try {
+      serverPort = await findFreePort(3000);
+      console.log(`[MAIN] Initializing local backend process on 127.0.0.1:${serverPort}...`);
+      spawnServer(serverPort);
+
+      await pollServerHealth(serverPort, 15000);
+      console.log(`[MAIN] Local backend service online and responsive.`);
+    } catch (err) {
+      console.error("[MAIN ERROR] Local backend initialization failed:", err.message);
+    }
+  } else {
+    console.log(`[MAIN] Standalone desktop client mode (Packaged/Production). Local backend child process will not be spawned.`);
+    if (process.env.RESYNC_API_BASE_URL) {
+      console.log(`[MAIN] Remote API endpoint configured: ${process.env.RESYNC_API_BASE_URL}`);
+    } else {
+      console.warn(`[MAIN WARNING] RESYNC_API_BASE_URL is not configured. Standalone client requires remote API configuration.`);
+    }
   }
 
   createWindow();

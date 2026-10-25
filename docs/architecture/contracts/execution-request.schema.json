@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ReSyncExecutionRequest",
+  "description": "Payload schema sent to the unified execution runner",
+  "type": "object",
+  "required": ["languageId", "sourceCode"],
+  "properties": {
+    "languageId": {
+      "type": "string",
+      "enum": ["python", "javascript", "node", "c", "cpp", "java", "csharp"]
+    },
+    "sourceCode": {
+      "type": "string"
+    },
+    "harnessCode": {
+      "type": "string"
+    },
+    "timeoutMs": {
+      "type": "integer",
+      "minimum": 500,
+      "maximum": 30000,
+      "default": 4000
+    },
+    "stdin": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "additionalProperties": false
+}

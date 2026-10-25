@@ -19,7 +19,10 @@
     "test:runner": "jest test/runner.test.js",
     "test:ai": "jest test/ai-advisor.test.js",
     "test:api": "jest test/api-evaluate.test.js",
-    "verify:docs": "node scripts/verify-architecture-consistency.js"
+    "test:catalog": "jest test/catalog.test.js",
+    "verify:catalog": "node scripts/validate-catalog.js",
+    "verify:docs": "node scripts/verify-architecture-consistency.js",
+    "verify:release": "node scripts/verify-release-artifact.js"
   },
   "devDependencies": {
     "cross-env": "^10.1.0",
@@ -38,8 +41,34 @@
     "files": [
       "main.js",
       "preload.js",
-      "src/**/*",
-      "build/**/*"
+      "src/*.html",
+      "src/js/**/*",
+      "src/css/**/*",
+      "src/assets/**/*",
+      "src/vendor/**/*",
+      "src/config/**/*",
+      "src/challenges/catalog-index.json",
+      "build/**/*",
+      "!src/server.js",
+      "!src/admin/**/*",
+      "!src/services/**/*",
+      "!src/evaluator/**/*",
+      "!src/runner/**/*",
+      "!src/challenges/**/manifest.json",
+      "!src/challenges/**/*.py",
+      "!src/challenges/**/*.js",
+      "!src/challenges/**/*.java",
+      "!src/challenges/**/*.c",
+      "!src/challenges/**/*.cpp",
+      "!src/challenges/**/*.cs",
+      "!test/**/*",
+      "!docs/**/*",
+      "!scripts/**/*",
+      "!supabase/**/*",
+      "!**/.env*",
+      "!**/*.map",
+      "!**/*.test.js",
+      "!*.md"
     ],
     "win": {
       "target": [

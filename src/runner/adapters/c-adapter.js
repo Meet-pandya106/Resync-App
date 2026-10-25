@@ -53,12 +53,15 @@ class CAdapter {
       const srcPath = path.join(workspaceDir, "main.c");
       fs.writeFileSync(srcPath, codeToRun, "utf8");
 
+      const cFiles = fs.readdirSync(workspaceDir).filter((f) => f.endsWith(".c"));
+      const srcFiles = Array.from(new Set(["main.c", ...cFiles]));
+
       if (native) {
         // Native Windows GCC
         const outBin = path.join(workspaceDir, "main.exe");
         const compile = await runCommand({
           command: "gcc",
-          args: ["-O2", "-std=c17", "-Wall", "main.c", "-o", "main.exe"],
+          args: ["-O2", "-std=c17", "-Wall", "-I.", ...srcFiles, "-o", "main.exe"],
           cwd: workspaceDir,
           timeoutMs: 4000,
         });
@@ -86,7 +89,7 @@ class CAdapter {
           .replace(/^([A-Za-z]):/, (_, drive) => `/mnt/${drive.toLowerCase()}`)
           .replace(/\\/g, "/");
 
-        const compileCmd = `cd "${wslPath}" && gcc -O2 -std=c17 -Wall main.c -o main`;
+        const compileCmd = `cd "${wslPath}" && gcc -O2 -std=c17 -Wall -I. ${srcFiles.join(" ")} -o main`;
         const compile = await runCommand({
           command: "wsl",
           args: ["bash", "-c", compileCmd],

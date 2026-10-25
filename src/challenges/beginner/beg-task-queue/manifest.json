@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "beg-task-queue",
+  "contentVersion": "1.0.0",
+  "title": "Priority Task Queue Processor",
+  "difficulty": "beginner",
+  "difficultyRating": 2.2,
+  "estimatedEffort": "~30m",
+  "summary": "Simulate a multi-priority task queue with retry limits and dead-letter queue routing.",
+  "domainTags": [
+    "queue",
+    "priorities",
+    "fault-tolerance"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "process_task_queue",
+  "starterFile": "starter.py",
+  "subtitle": "Fault-Tolerant Priority Task Scheduler",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Queue Processor Main",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "process_task_queue",
+      "description": "Orchestrates priority queue polling and dead-letter routing.",
+      "dependencies": [
+        "priority_sorter",
+        "retry_router"
+      ]
+    },
+    {
+      "id": "priority_sorter",
+      "name": "Priority Sorter",
+      "role": "module",
+      "file": "priority_sorter.py",
+      "entryPoint": "sort_by_priority",
+      "description": "Sorts tasks by HIGH/MED/LOW priority with stable FIFO tie-breaking.",
+      "dependencies": []
+    },
+    {
+      "id": "retry_router",
+      "name": "Retry Router",
+      "role": "module",
+      "file": "retry_router.py",
+      "entryPoint": "route_task",
+      "description": "Enforces retry threshold limits and routes dead-letter payloads.",
+      "dependencies": []
+    }
+  ],
+  "taskStatement": "Implement `process_task_queue(tasks, max_retries)` where `tasks` is a list of dicts `[{\"id\": str, \"priority\": \"HIGH\"|\"MED\"|\"LOW\", \"fails\": int}]`. Tasks must be evaluated in priority order (HIGH first, then MED, then LOW; stable insertion order for ties). If `fails <= max_retries`, task succeeds and is appended to `completed`. If `fails > max_retries`, it routes to `dead_letter`. Return `{\"completed\": [ids...], \"dead_letter\": [ids...]}`.",
+  "learningObjectives": [
+    "Implement priority-based scheduling",
+    "Route failed tasks based on retry threshold invariants",
+    "Maintain stable ordering for identical priority items"
+  ],
+  "requirements": [
+    "Order execution: HIGH (1), MED (2), LOW (3)",
+    "Preserve FIFO order within the same priority level",
+    "Route task to 'completed' if fails <= max_retries",
+    "Route task to 'dead_letter' if fails > max_retries",
+    "Return exact dictionary with list of string IDs"
+  ],
+  "hints": [
+    "Map priorities to numeric keys (e.g., {'HIGH': 0, 'MED': 1, 'LOW': 2}).",
+    "Python's sorted() is stable by default.",
+    "Iterate through sorted tasks and check task['fails'] <= max_retries."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 50,
+  "tests": [
+    {
+      "name": "Priority Scheduling and Completion",
+      "inputs": [
+        [
+          {
+            "id": "t1",
+            "priority": "LOW",
+            "fails": 0
+          },
+          {
+            "id": "t2",
+            "priority": "HIGH",
+            "fails": 1
+          },
+          {
+            "id": "t3",
+            "priority": "MED",
+            "fails": 0
+          }
+        ],
+        2
+      ],
+      "expected": {
+        "completed": [
+          "t2",
+          "t3",
+          "t1"
+        ],
+        "dead_letter": []
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Dead Letter Queue Routing on Exceeded Retries",
+      "inputs": [
+        [
+          {
+            "id": "t1",
+            "priority": "HIGH",
+            "fails": 4
+          },
+          {
+            "id": "t2",
+            "priority": "HIGH",
+            "fails": 1
+          }
+        ],
+        2
+      ],
+      "expected": {
+        "completed": [
+          "t2"
+        ],
+        "dead_letter": [
+          "t1"
+        ]
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Empty Tasks and Malformed Priority Handling",
+      "inputs": [
+        [],
+        3
+      ],
+      "expected": {
+        "completed": [],
+        "dead_letter": []
+      },
+      "isHidden": true,
+      "category": "robustness",
+      "securityCritical": false
+    }
+  ]
+}

@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "adv-policy-engine",
+  "contentVersion": "2.0.0",
+  "title": "ABAC Policy Evaluation Engine",
+  "subtitle": "Attribute-based access control with Deny-Overrides resolution",
+  "difficulty": "advanced",
+  "difficultyRating": 6,
+  "estimatedEffort": "~55m",
+  "summary": "Evaluate Attribute-Based Access Control (ABAC) policies enforcing Deny-Overrides and resource boundaries.",
+  "domainTags": [
+    "security",
+    "abac",
+    "access-control",
+    "authorization"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "evaluate_access_policy",
+  "starterFile": "starter.py",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Policy Engine Dispatcher",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "evaluate_access_policy",
+      "description": "Orchestrates request parsing, policy validation, rule evaluation, and Deny-Overrides decision resolution.",
+      "dependencies": ["sanitizer", "validator", "evaluator", "engine", "audit"]
+    },
+    {
+      "id": "sanitizer",
+      "name": "Request Sanitizer",
+      "role": "module",
+      "file": "request_sanitizer.py",
+      "description": "Validates and extracts normalized request context attributes.",
+      "dependencies": []
+    },
+    {
+      "id": "validator",
+      "name": "Policy Validator",
+      "role": "module",
+      "file": "policy_validator.py",
+      "description": "Validates structure and schema of policy definitions.",
+      "dependencies": []
+    },
+    {
+      "id": "evaluator",
+      "name": "Rule Evaluator",
+      "role": "module",
+      "file": "rule_evaluator.py",
+      "description": "Evaluates a single policy against request context using subject, pattern, and condition engines.",
+      "dependencies": ["subject", "matcher", "conditions"]
+    },
+    {
+      "id": "subject",
+      "name": "Subject Resolver",
+      "role": "module",
+      "file": "subject_resolver.py",
+      "description": "Matches and resolves principal identity against policy specifications.",
+      "dependencies": []
+    },
+    {
+      "id": "matcher",
+      "name": "Pattern Matcher",
+      "role": "module",
+      "file": "pattern_matcher.py",
+      "description": "Wildcard pattern matcher for action and resource URIs.",
+      "dependencies": []
+    },
+    {
+      "id": "conditions",
+      "name": "Condition Evaluator",
+      "role": "module",
+      "file": "condition_evaluator.py",
+      "description": "Evaluates context predicates against request attributes.",
+      "dependencies": []
+    },
+    {
+      "id": "engine",
+      "name": "Decision Engine",
+      "role": "module",
+      "file": "decision_engine.py",
+      "description": "Computes final authorization verdict enforcing Deny-Overrides logic.",
+      "dependencies": []
+    },
+    {
+      "id": "audit",
+      "name": "Audit Logger",
+      "role": "module",
+      "file": "audit_logger.py",
+      "description": "Maintains telemetry and event trail of evaluated policies and decisions.",
+      "dependencies": []
+    }
+  ],
+  "taskStatement": "Implement `evaluate_access_policy(policies, request_context)` where policies is a list of `{effect: 'ALLOW'|'DENY', principal: str, action: str, resource: str, condition: dict}`. An action matches if exact or wildcard (e.g. 'read:*' matches 'read:profile'). Conditions check request context attributes (e.g. {'ip_subnet': '10.0.0.0/8', 'mfa_verified': True}). Enforce 'Deny-Overrides': if ANY matching policy has effect 'DENY', access is DENIED. If at least one matching policy is 'ALLOW' and no 'DENY' matches, access is GRANTED. Otherwise DENIED. Return `{\"decision\": \"ALLOW\"|\"DENY\", \"matched_rule_count\": int}`.",
+  "learningObjectives": [
+    "Implement multi-attribute authorization logic (ABAC)",
+    "Enforce Deny-Overrides security invariants",
+    "Handle action and resource wildcards without over-permissioning",
+    "Coordinate modular policy validation, rule evaluation, and decision aggregation"
+  ],
+  "requirements": [
+    "Match principal, action (with wildcard '*' support), and resource (with '*' support)",
+    "Evaluate optional condition dict against request_context",
+    "Deny-Overrides: Any matching DENY rule causes immediate DENY",
+    "Default Deny: If no rule matches, decision is DENY",
+    "Decision is ALLOW only if >= 1 ALLOW matches and 0 DENY match",
+    "Return dict with 'decision' and 'matched_rule_count'"
+  ],
+  "hints": [
+    "Use fnmatch or regex for wildcard matching on actions and resources.",
+    "Check condition keys against request_context; all conditions must match for rule to apply.",
+    "Track has_allow and has_deny booleans."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 35,
+  "tests": [
+    {
+      "name": "Standard Allow Policy Match",
+      "inputs": [
+        [
+          {
+            "effect": "ALLOW",
+            "principal": "admin",
+            "action": "users:*",
+            "resource": "core/*",
+            "condition": {}
+          }
+        ],
+        {
+          "principal": "admin",
+          "action": "users:create",
+          "resource": "core/accounts"
+        }
+      ],
+      "expected": {
+        "decision": "ALLOW",
+        "matched_rule_count": 1
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Deny Overrides Explicit Allow Invariant",
+      "inputs": [
+        [
+          {
+            "effect": "ALLOW",
+            "principal": "dev",
+            "action": "deploy:*",
+            "resource": "*",
+            "condition": {}
+          },
+          {
+            "effect": "DENY",
+            "principal": "dev",
+            "action": "deploy:prod",
+            "resource": "*",
+            "condition": {}
+          }
+        ],
+        {
+          "principal": "dev",
+          "action": "deploy:prod",
+          "resource": "prod-cluster"
+        }
+      ],
+      "expected": {
+        "decision": "DENY",
+        "matched_rule_count": 2
+      },
+      "isHidden": false,
+      "category": "security",
+      "securityCritical": true
+    },
+    {
+      "name": "Condition Failure Invariant Blocks Allow",
+      "inputs": [
+        [
+          {
+            "effect": "ALLOW",
+            "principal": "finance",
+            "action": "transfer",
+            "resource": "vault",
+            "condition": {
+              "mfa": true
+            }
+          }
+        ],
+        {
+          "principal": "finance",
+          "action": "transfer",
+          "resource": "vault",
+          "mfa": false
+        }
+      ],
+      "expected": {
+        "decision": "DENY",
+        "matched_rule_count": 0
+      },
+      "isHidden": true,
+      "category": "security",
+      "securityCritical": true
+    }
+  ]
+}

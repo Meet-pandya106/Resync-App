@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "exp-workflow-orchestrator",
+  "contentVersion": "1.0.0",
+  "title": "Distributed Saga Workflow Orchestrator",
+  "subtitle": "Distributed saga transaction orchestration with LIFO compensation rollback",
+  "difficulty": "expert",
+  "difficultyRating": 8.2,
+  "estimatedEffort": "~75m",
+  "summary": "Coordinate multi-service saga transactions, executing compensating rollback steps upon intermediate failure.",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Saga Orchestrator Main",
+      "role": "entry",
+      "file": "starter.py",
+      "entryPoint": "execute_saga_orchestrator",
+      "description": "Drives sequential step execution and orchestrates compensation on failure.",
+      "dependencies": ["step", "comp"]
+    },
+    {
+      "id": "step",
+      "name": "Saga Step Executor",
+      "role": "helper",
+      "file": "saga_step.py",
+      "description": "Applies domain mutations and evaluates step success or failure.",
+      "dependencies": []
+    },
+    {
+      "id": "comp",
+      "name": "Compensation Manager",
+      "role": "helper",
+      "file": "compensation_manager.py",
+      "description": "Maintains LIFO history stack and executes reverse undo actions.",
+      "dependencies": []
+    }
+  ],
+  "domainTags": [
+    "saga",
+    "distributed-transactions",
+    "compensations",
+    "resilience"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "execute_saga_orchestrator",
+  "starterFile": "starter.py",
+  "taskStatement": "Implement `execute_saga_orchestrator(saga_definition, initial_state)` where `saga_definition` is a list of steps `[{name: str, forward: fn_name, compensate: fn_name}]`. Step functions are provided in the environment. Execute steps sequentially, passing accumulator state. If any forward step raises an exception or returns `{\"ok\": False}`, orchestrator must execute compensation functions of all previously completed steps in reverse order (LIFO). Return `{\"status\": \"COMMITTED\"|\"COMPENSATED\", \"completed_steps\": [names...], \"compensated_steps\": [names...], \"state\": dict}`.",
+  "learningObjectives": [
+    "Implement the Saga design pattern for distributed transactions",
+    "Guarantee eventual consistency via reverse compensating actions",
+    "Isolate state mutations during transaction rollback"
+  ],
+  "requirements": [
+    "Execute steps in declared order passing accumulator state",
+    "If a forward step fails, halt forward execution immediately",
+    "Execute compensating handlers for completed steps in exact reverse order (LIFO)",
+    "Record completed_steps and compensated_steps lists",
+    "Return status 'COMMITTED' if all steps succeed; 'COMPENSATED' if rollbacks succeed"
+  ],
+  "hints": [
+    "Keep a history stack of successfully completed steps with their compensation handlers.",
+    "On failure, pop from the history stack and call compensate(state).",
+    "Ensure exceptions in forward steps are caught safely."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 20,
+  "tests": [
+    {
+      "name": "Happy Path 3-Step Saga Commits",
+      "inputs": [
+        [
+          {
+            "name": "reserve_stock",
+            "action": "ADD_ITEM",
+            "undo": "REMOVE_ITEM"
+          },
+          {
+            "name": "process_payment",
+            "action": "CHARGE",
+            "undo": "REFUND"
+          }
+        ],
+        {
+          "order_id": "ord_100",
+          "stock": 10,
+          "balance": 100
+        }
+      ],
+      "expected": {
+        "status": "COMMITTED",
+        "completed_steps": [
+          "reserve_stock",
+          "process_payment"
+        ],
+        "compensated_steps": [],
+        "state": {
+          "order_id": "ord_100",
+          "stock": 9,
+          "balance": 75
+        }
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Failure on Payment Triggers Inventory Compensation",
+      "inputs": [
+        [
+          {
+            "name": "reserve_stock",
+            "action": "ADD_ITEM",
+            "undo": "REMOVE_ITEM"
+          },
+          {
+            "name": "process_payment",
+            "action": "FAIL_PAYMENT",
+            "undo": "REFUND"
+          }
+        ],
+        {
+          "order_id": "ord_101",
+          "stock": 10,
+          "balance": 10
+        }
+      ],
+      "expected": {
+        "status": "COMPENSATED",
+        "completed_steps": [
+          "reserve_stock"
+        ],
+        "compensated_steps": [
+          "reserve_stock"
+        ],
+        "state": {
+          "order_id": "ord_101",
+          "stock": 10,
+          "balance": 10
+        }
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Immediate Failure on First Step Requires Zero Compensations",
+      "inputs": [
+        [
+          {
+            "name": "auth_check",
+            "action": "FAIL_AUTH",
+            "undo": "NOOP"
+          }
+        ],
+        {
+          "order_id": "ord_102"
+        }
+      ],
+      "expected": {
+        "status": "COMPENSATED",
+        "completed_steps": [],
+        "compensated_steps": [],
+        "state": {
+          "order_id": "ord_102"
+        }
+      },
+      "isHidden": true,
+      "category": "robustness",
+      "securityCritical": false
+    }
+  ]
+}

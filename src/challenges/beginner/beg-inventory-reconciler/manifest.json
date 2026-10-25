@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "beg-inventory-reconciler",
+  "contentVersion": "1.0.0",
+  "title": "Inventory Delta Reconciler",
+  "difficulty": "beginner",
+  "difficultyRating": 1.6,
+  "estimatedEffort": "~20m",
+  "summary": "Process a sequence of inventory delta operations, enforcing non-negative stock invariants.",
+  "domainTags": [
+    "data-structures",
+    "invariants",
+    "validation"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "reconcile_inventory",
+  "starterFile": "starter.py",
+  "subtitle": "Transactional Inventory Invariant Engine",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Inventory Reconciler Orchestrator",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "reconcile_inventory",
+      "description": "Orchestrates delta reconciliation, tracking applied and rejected operations.",
+      "dependencies": [
+        "invariant_checker",
+        "delta_applier"
+      ]
+    },
+    {
+      "id": "invariant_checker",
+      "name": "Stock Invariant Checker",
+      "role": "module",
+      "file": "invariant_checker.py",
+      "entryPoint": "validate_operation",
+      "description": "Enforces non-negative stock invariants, quantity positive checks, and op validation.",
+      "dependencies": []
+    },
+    {
+      "id": "delta_applier",
+      "name": "Delta Applier",
+      "role": "module",
+      "file": "delta_applier.py",
+      "entryPoint": "apply_delta",
+      "description": "Applies ADD and REMOVE mutations to inventory stock mapping.",
+      "dependencies": []
+    }
+  ],
+  "taskStatement": "Implement `reconcile_inventory(initial_stock, operations)` where `initial_stock` is a dict of `{item_id: quantity}` and `operations` is a list of dicts `[{\"op\": \"ADD\"|\"REMOVE\", \"item\": item_id, \"qty\": int}]`. Apply all valid operations in sequence. An operation MUST be rejected if `qty <= 0` or if `REMOVE` would reduce an item's stock below 0. Return a dict `{\"final_stock\": {...}, \"applied\": int, \"rejected\": int}`.",
+  "learningObjectives": [
+    "Enforce domain invariants (stock >= 0)",
+    "Process ordered delta transactions deterministically",
+    "Track and report operational success and rejection statistics"
+  ],
+  "requirements": [
+    "Verify quantity is a positive integer > 0",
+    "ADD increases item stock (creating item if it did not exist)",
+    "REMOVE decreases item stock only if current stock >= requested qty; otherwise reject",
+    "Reject operations with unknown op types or negative/zero qty",
+    "Return exact structure: {\"final_stock\": dict, \"applied\": int, \"rejected\": int}"
+  ],
+  "hints": [
+    "Initialize final_stock as a copy of initial_stock.",
+    "Check current stock with dict.get(item, 0) before executing a REMOVE.",
+    "Count each rejected transaction without modifying state."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 55,
+  "tests": [
+    {
+      "name": "Basic Add and Remove Sequence",
+      "inputs": [
+        {
+          "SKU-A": 10,
+          "SKU-B": 5
+        },
+        [
+          {
+            "op": "ADD",
+            "item": "SKU-A",
+            "qty": 5
+          },
+          {
+            "op": "REMOVE",
+            "item": "SKU-B",
+            "qty": 2
+          }
+        ]
+      ],
+      "expected": {
+        "final_stock": {
+          "SKU-A": 15,
+          "SKU-B": 3
+        },
+        "applied": 2,
+        "rejected": 0
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Reject Overdraw Invariant",
+      "inputs": [
+        {
+          "SKU-A": 4
+        },
+        [
+          {
+            "op": "REMOVE",
+            "item": "SKU-A",
+            "qty": 10
+          },
+          {
+            "op": "REMOVE",
+            "item": "SKU-A",
+            "qty": 4
+          }
+        ]
+      ],
+      "expected": {
+        "final_stock": {
+          "SKU-A": 0
+        },
+        "applied": 1,
+        "rejected": 1
+      },
+      "isHidden": false,
+      "category": "security",
+      "securityCritical": true
+    },
+    {
+      "name": "Reject Negative Quantity Invariant",
+      "inputs": [
+        {
+          "SKU-A": 10
+        },
+        [
+          {
+            "op": "ADD",
+            "item": "SKU-A",
+            "qty": -5
+          },
+          {
+            "op": "REMOVE",
+            "item": "SKU-A",
+            "qty": 0
+          }
+        ]
+      ],
+      "expected": {
+        "final_stock": {
+          "SKU-A": 10
+        },
+        "applied": 0,
+        "rejected": 2
+      },
+      "isHidden": false,
+      "category": "security",
+      "securityCritical": true
+    },
+    {
+      "name": "Unknown Operation and Missing Item Handling",
+      "inputs": [
+        {},
+        [
+          {
+            "op": "HACK",
+            "item": "SKU-X",
+            "qty": 5
+          },
+          {
+            "op": "REMOVE",
+            "item": "SKU-NONEXISTENT",
+            "qty": 1
+          }
+        ]
+      ],
+      "expected": {
+        "final_stock": {},
+        "applied": 0,
+        "rejected": 2
+      },
+      "isHidden": true,
+      "category": "robustness",
+      "securityCritical": false
+    }
+  ]
+}

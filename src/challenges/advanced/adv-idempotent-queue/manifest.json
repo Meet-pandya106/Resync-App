@@ -1,0 +1,249 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "adv-idempotent-queue",
+  "contentVersion": "2.0.0",
+  "title": "Distributed Idempotent Message Ledger",
+  "subtitle": "Sliding window deduplication with replay protection and ledger tracking",
+  "difficulty": "advanced",
+  "difficultyRating": 5.5,
+  "estimatedEffort": "~50m",
+  "summary": "Deduplicate high-volume streaming message events within a sliding window, preventing duplicate mutations.",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Stream Ingestion Engine",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "process_idempotent_stream",
+      "description": "Consumes streaming messages and builds ordered event audit logs.",
+      "dependencies": ["schema", "ledger", "journal"]
+    },
+    {
+      "id": "schema",
+      "name": "Message Schema Validator",
+      "role": "module",
+      "file": "message_schema.py",
+      "description": "Validates message formatting, string idempotency keys, and numeric timestamps.",
+      "dependencies": []
+    },
+    {
+      "id": "hasher",
+      "name": "Payload Cryptographic Hasher",
+      "role": "module",
+      "file": "payload_hasher.py",
+      "description": "Computes canonical SHA-256 digests over message payload structures.",
+      "dependencies": []
+    },
+    {
+      "id": "dedup",
+      "name": "Window Deduplicator",
+      "role": "module",
+      "file": "hash_dedup.py",
+      "description": "Evaluates sliding window expiration and flags replay duplicates.",
+      "dependencies": []
+    },
+    {
+      "id": "replay",
+      "name": "Replay Conflict Guard",
+      "role": "module",
+      "file": "replay_guard.py",
+      "description": "Compares incoming payload hashes with historical key hashes to detect payload tampering.",
+      "dependencies": ["hasher"]
+    },
+    {
+      "id": "state_machine",
+      "name": "Message State Machine",
+      "role": "module",
+      "file": "state_machine.py",
+      "description": "Enforces legal monotonic state lifecycle transitions.",
+      "dependencies": []
+    },
+    {
+      "id": "ledger",
+      "name": "Idempotency Ledger",
+      "role": "module",
+      "file": "ledger_store.py",
+      "description": "Maintains persistent key timestamps and controls state mutations.",
+      "dependencies": ["dedup", "replay", "state_machine"]
+    },
+    {
+      "id": "journal",
+      "name": "Audit Journal",
+      "role": "module",
+      "file": "audit_journal.py",
+      "description": "Maintains append-only sequence logs and operational telemetry.",
+      "dependencies": []
+    }
+  ],
+  "domainTags": [
+    "idempotency",
+    "distributed-systems",
+    "concurrency",
+    "event-streaming"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "process_idempotent_stream",
+  "starterFile": "starter.py",
+  "taskStatement": "Implement `process_idempotent_stream(messages, deduplication_window_seconds)` where `messages` is a list of `{\"idempotency_key\": str, \"timestamp\": float, \"payload\": dict}`. For each message, if `idempotency_key` was already seen within `deduplication_window_seconds` of its previous processed timestamp, mark as `\"DUPLICATE\"` and return cached result. If first seen or previous occurrence is older than the window, mark `\"PROCESSED\"`. Return a list of records: `[{\"idempotency_key\": key, \"status\": \"PROCESSED\"|\"DUPLICATE\", \"timestamp\": ts}]`.",
+  "learningObjectives": [
+    "Guarantee exactly-once execution semantics across distributed message streams",
+    "Manage sliding time-window state garbage collection",
+    "Prevent replay attacks and race condition vulnerabilities",
+    "Deconstruct pipeline into schema validation, hashing, deduplication, state machine, and ledger"
+  ],
+  "requirements": [
+    "Track last processed timestamp per idempotency_key",
+    "Reject as 'DUPLICATE' if timestamp - last_processed_time <= deduplication_window_seconds",
+    "Treat as 'PROCESSED' if key is new or elapsed time > deduplication_window_seconds",
+    "Update last processed timestamp when a message is successfully PROCESSED",
+    "Return ordered list of status records"
+  ],
+  "hints": [
+    "Maintain a dict: seen_keys[key] = last_processed_timestamp.",
+    "Check delta = current_ts - seen_keys[key].",
+    "Only update seen_keys[key] when status is 'PROCESSED'."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 30,
+  "tests": [
+    {
+      "name": "Deduplicate Replayed Event Within Window",
+      "inputs": [
+        [
+          {
+            "idempotency_key": "tx_999",
+            "timestamp": 100,
+            "payload": { "amt": 50 }
+          },
+          {
+            "idempotency_key": "tx_999",
+            "timestamp": 115,
+            "payload": { "amt": 50 }
+          }
+        ],
+        60
+      ],
+      "expected": [
+        {
+          "idempotency_key": "tx_999",
+          "status": "PROCESSED",
+          "timestamp": 100
+        },
+        {
+          "idempotency_key": "tx_999",
+          "status": "DUPLICATE",
+          "timestamp": 115
+        }
+      ],
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Window Expiration Allows Subsequent Re-Execution",
+      "inputs": [
+        [
+          {
+            "idempotency_key": "tx_100",
+            "timestamp": 0,
+            "payload": { "action": "sync" }
+          },
+          {
+            "idempotency_key": "tx_100",
+            "timestamp": 61,
+            "payload": { "action": "sync" }
+          }
+        ],
+        60
+      ],
+      "expected": [
+        {
+          "idempotency_key": "tx_100",
+          "status": "PROCESSED",
+          "timestamp": 0
+        },
+        {
+          "idempotency_key": "tx_100",
+          "status": "PROCESSED",
+          "timestamp": 61
+        }
+      ],
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Multiple Keys Processed Independently Invariant",
+      "inputs": [
+        [
+          {
+            "idempotency_key": "tx_A",
+            "timestamp": 10,
+            "payload": {}
+          },
+          {
+            "idempotency_key": "tx_B",
+            "timestamp": 12,
+            "payload": {}
+          },
+          {
+            "idempotency_key": "tx_A",
+            "timestamp": 15,
+            "payload": {}
+          }
+        ],
+        30
+      ],
+      "expected": [
+        {
+          "idempotency_key": "tx_A",
+          "status": "PROCESSED",
+          "timestamp": 10
+        },
+        {
+          "idempotency_key": "tx_B",
+          "status": "PROCESSED",
+          "timestamp": 12
+        },
+        {
+          "idempotency_key": "tx_A",
+          "status": "DUPLICATE",
+          "timestamp": 15
+        }
+      ],
+      "isHidden": true,
+      "category": "security",
+      "securityCritical": true
+    },
+    {
+      "name": "Malformed Corrupted Stream Resilience",
+      "inputs": [
+        [
+          "corrupted_non_dict_message",
+          { "idempotency_key": "", "timestamp": 10 },
+          { "idempotency_key": "valid_key", "timestamp": 10 }
+        ],
+        60
+      ],
+      "expected": [
+        {
+          "idempotency_key": "valid_key",
+          "status": "PROCESSED",
+          "timestamp": 10
+        }
+      ],
+      "isHidden": true,
+      "category": "robustness",
+      "securityCritical": false
+    }
+  ]
+}

@@ -7,7 +7,7 @@
       script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://cdn.jsdelivr.net;
       style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
       font-src 'self' https://fonts.gstatic.com data:;
-      connect-src 'self' http://localhost:* https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
+      connect-src 'self' http://localhost:* http://127.0.0.1:* https: https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
       frame-src https://api.razorpay.com https://checkout.razorpay.com;
       img-src 'self' data: https:;
       media-src 'self';
@@ -18,6 +18,7 @@
     <title>Re-Sync // SCENARIO SELECT</title>
     <script src="js/notify.js"></script>
     <script src="js/api-client.js"></script>
+    <script src="js/theme-manager.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -403,6 +404,104 @@ header {
         line-height: 1.6;
       }
 
+      /* ===== CATALOG FILTERS ===== */
+      .catalog-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-bottom: 24px;
+        padding: 12px 18px;
+        background: var(--black-2);
+        border: 1px solid var(--line);
+      }
+      .filter-group {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .filter-label {
+        font-size: 0.76rem;
+        color: var(--yellow-dim);
+        text-transform: uppercase;
+        margin-right: 4px;
+      }
+      .filter-btn {
+        background: rgba(18, 18, 16, 0.6);
+        border: 1px solid var(--line);
+        color: var(--yellow-soft);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.74rem;
+        padding: 5px 12px;
+        border-radius: 2px;
+        cursor: pointer;
+        transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .filter-btn:hover {
+        border-color: var(--yellow);
+        color: var(--yellow);
+        transform: translateY(-1px);
+        box-shadow: 0 0 10px rgba(244, 217, 0, 0.25);
+      }
+      .filter-btn.active {
+        background: var(--yellow);
+        border-color: var(--yellow);
+        color: var(--black);
+        font-weight: 700;
+        box-shadow: 0 0 14px rgba(244, 217, 0, 0.45);
+      }
+      .catalog-search-input {
+        background: var(--black);
+        border: 1px solid var(--line);
+        color: var(--yellow-soft);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.76rem;
+        padding: 5px 12px;
+        border-radius: 2px;
+        outline: none;
+        width: 250px;
+        transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .catalog-search-input:focus {
+        border-color: var(--yellow);
+        box-shadow: 0 0 14px rgba(244, 217, 0, 0.35);
+      }
+      .domain-tag-pill {
+        display: inline-block;
+        background: rgba(244, 217, 0, 0.06);
+        border: 1px solid rgba(244, 217, 0, 0.2);
+        color: var(--yellow);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.68rem;
+        padding: 2px 7px;
+        margin-right: 5px;
+        margin-top: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .tier-badge {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.68rem;
+        padding: 2px 6px;
+        border: 1px solid;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .tier-beginner { border-color: var(--cyan); color: var(--cyan); }
+      .tier-intermediate { border-color: var(--yellow); color: var(--yellow); }
+      .tier-advanced { border-color: var(--orange); color: var(--orange); }
+      .tier-expert { border-color: var(--magenta); color: var(--magenta); }
+      .access-pill {
+        display: inline-block;
+        background: rgba(40, 240, 216, 0.08);
+        border: 1px solid rgba(40, 240, 216, 0.3);
+        color: var(--cyan);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.68rem;
+        padding: 2px 6px;
+        letter-spacing: 0.05em;
+      }
+
       .layout {
         display: grid;
         grid-template-columns: 1.1fr 1fr;
@@ -425,22 +524,28 @@ header {
         position: relative;
         border: 1px solid var(--line);
         background: var(--black-2);
-        padding: 26px 26px 22px;
+        padding: 20px 22px 18px;
         cursor: pointer;
-        transition: all 0.25s ease;
-        animation: fadeUp 0.7s ease forwards;
+        border-radius: 3px;
+        transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+                    border-color 0.25s ease,
+                    box-shadow 0.28s ease,
+                    background 0.25s ease;
+        animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         opacity: 0;
+        will-change: transform, box-shadow;
       }
       .scenario-card:nth-child(1) { animation-delay: 0.05s; }
-      .scenario-card:nth-child(2) { animation-delay: 0.15s; }
+      .scenario-card:nth-child(2) { animation-delay: 0.12s; }
       .scenario-card:hover {
-        border-color: var(--yellow-dim);
-        transform: translateX(4px);
+        border-color: var(--yellow);
+        transform: translateY(-3px) scale(1.006);
+        box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.75), 0 0 16px rgba(244, 217, 0, 0.14);
       }
       .scenario-card.active {
         border-color: var(--yellow);
-        box-shadow: 0 0 30px rgba(244, 217, 0, 0.08);
-        background: rgba(244, 217, 0, 0.03);
+        box-shadow: 0 0 32px rgba(244, 217, 0, 0.12), inset 0 0 18px rgba(244, 217, 0, 0.03);
+        background: rgba(244, 217, 0, 0.035);
       }
       .scenario-card.active::before {
         content: "";
@@ -513,6 +618,9 @@ header {
         box-shadow: 0 0 40px rgba(244, 217, 0, 0.06);
         position: sticky;
         top: 24px;
+        max-height: calc(100vh - 48px);
+        display: flex;
+        flex-direction: column;
         animation: fadeUp 0.7s ease 0.2s forwards;
         opacity: 0;
       }
@@ -522,9 +630,11 @@ header {
         gap: 8px;
         padding: 10px 16px;
         border-bottom: 1px solid var(--line);
+        background: var(--black);
         font-family: "Share Tech Mono", monospace;
         font-size: 0.75rem;
         color: var(--yellow-dim);
+        flex-shrink: 0;
       }
       .panel-bar .tdot {
         width: 8px; height: 8px;
@@ -532,7 +642,17 @@ header {
         background: var(--yellow-dim);
       }
       .info-body {
-        padding: 30px 28px 28px;
+        padding: 24px 28px 20px;
+        overflow-y: auto;
+        flex: 1;
+        min-height: 0;
+      }
+      .panel-actions {
+        padding: 14px 24px 18px;
+        background: var(--black);
+        border-top: 1px solid var(--line);
+        flex-shrink: 0;
+        box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.6);
       }
       .info-tag {
         font-family: "Share Tech Mono", monospace;
@@ -597,17 +717,22 @@ header {
 
       .start-btn {
         width: 100%;
-        margin-top: 8px;
+        margin-top: 0;
         font-family: "Orbitron", sans-serif;
         font-size: 0.85rem;
         letter-spacing: 0.1em;
         text-transform: uppercase;
-        padding: 16px 20px;
+        padding: 15px 20px;
         cursor: pointer;
         border: 1px solid var(--yellow);
         background: var(--yellow);
         color: var(--black);
+        font-weight: 700;
         transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
       }
       .start-btn:hover {
         transform: translate(-2px, -2px);
@@ -621,10 +746,24 @@ header {
       .cursor-blink {
         display: inline-block;
         width: 8px; height: 14px;
-        background: var(--yellow);
+        background: var(--black);
         animation: blink 1s steps(2) infinite;
         vertical-align: -2px;
         margin-left: 4px;
+      }
+
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .info-panel {
+          position: static;
+          max-height: none;
+        }
+        .info-body {
+          overflow-y: visible;
+          padding: 24px 20px 22px;
+        }
       }
 
       @media (max-width: 480px) {
@@ -632,6 +771,56 @@ header {
         .info-body { padding: 24px 20px 22px; }
       }
     
+      .node-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .node-card {
+        background: var(--black);
+        border: 1px solid var(--line);
+        padding: 10px 14px;
+        border-radius: 2px;
+      }
+      .node-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 4px;
+      }
+      .node-card-name {
+        color: var(--yellow-soft);
+        font-weight: 600;
+        font-size: 0.88rem;
+      }
+      .node-card-role {
+        font-size: 0.7rem;
+        padding: 2px 6px;
+        border-radius: 2px;
+        text-transform: uppercase;
+      }
+      .node-role-entrypoint {
+        background: rgba(40, 240, 216, 0.15);
+        color: var(--cyan);
+        border: 1px solid rgba(40, 240, 216, 0.4);
+      }
+      .node-role-module {
+        background: rgba(244, 217, 0, 0.1);
+        color: var(--yellow);
+        border: 1px solid rgba(244, 217, 0, 0.3);
+      }
+      .node-card-desc {
+        font-size: 0.8rem;
+        color: #a89f78;
+        line-height: 1.4;
+      }
+      .node-card-dep {
+        font-size: 0.72rem;
+        color: var(--yellow-dim);
+        margin-top: 4px;
+      }
+
       ::-webkit-scrollbar { width: 8px; height: 8px; }
       ::-webkit-scrollbar-track { background: var(--black); }
       ::-webkit-scrollbar-thumb {
@@ -651,16 +840,19 @@ header {
         <button class="back-btn" onclick="if(history.length>1){history.back();}else{location.href='index.html';}">‹ BACK</button>
         <div class="logo">
             <span class="dot"></span>
-            <a href="menu.html">Re-Sync</a>
+            <a href="index.html">Re-Sync</a>
         </div>
     </div>
 
     <nav class="main-nav">
+        <a href="index.html">HOME</a>
+        <a href="menu.html" class="active">CODESPACE</a>
         <a href="leaderboard.html">LEADERBOARD</a>
         <a href="community.html">COMMUNITY</a>
         <a href="docs.html">DOCS</a>
         <a href="about.html">ABOUT</a>
-        <a href="payment.html" class="upgrade-link">
+        <a href="admin.html" id="admin-nav-link" style="display: none; color: var(--magenta, #ff2e6c); font-weight: bold;">ADMIN</a>
+        <a href="upgrade.html" class="upgrade-link">
             UPGRADE <span>★</span>
         </a>
     </nav>
@@ -688,6 +880,37 @@ header {
         </p>
       </div>
 
+      <!-- Catalog Filter Controls -->
+      <div class="catalog-filters" id="catalogFilters">
+        <div class="filter-group">
+          <span class="filter-label mono">Difficulty:</span>
+          <button class="filter-btn active" data-filter-type="diff" data-value="all">All</button>
+          <button class="filter-btn" data-filter-type="diff" data-value="beginner">Beginner</button>
+          <button class="filter-btn" data-filter-type="diff" data-value="intermediate">Intermediate</button>
+          <button class="filter-btn" data-filter-type="diff" data-value="advanced">Advanced</button>
+          <button class="filter-btn" data-filter-type="diff" data-value="expert">Expert</button>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label mono">Language:</span>
+          <button class="filter-btn active" data-filter-type="lang" data-value="all">All</button>
+          <button class="filter-btn" data-filter-type="lang" data-value="python">Python</button>
+          <button class="filter-btn" data-filter-type="lang" data-value="javascript">JavaScript</button>
+          <button class="filter-btn" data-filter-type="lang" data-value="c">C</button>
+          <button class="filter-btn" data-filter-type="lang" data-value="cpp">C++</button>
+          <button class="filter-btn" data-filter-type="lang" data-value="java">Java</button>
+        </div>
+        <div class="filter-group search-group" style="margin-left: auto;">
+          <input
+            type="text"
+            id="catalogSearch"
+            class="catalog-search-input mono"
+            placeholder="Search codebases, tags..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+      </div>
+
       <div class="layout">
         <div class="scenario-list" id="scenarioList"></div>
 
@@ -697,11 +920,13 @@ header {
             &nbsp;&nbsp;scenario_info.dat
           </div>
           <div class="info-body" id="infoBody"></div>
+          <div class="panel-actions" id="panelActions"></div>
         </div>
       </div>
     </main>
 
     <script src="js/supabase-auth.js"></script>
+    <script src="js/challenge-catalog.js"></script>
     <script src="js/scenario-data.js"></script>
     <script>
       // Route guard — redirect to login if no active session
@@ -730,6 +955,28 @@ header {
         } else {
           avatarImg.src = "assets/images/default-avatar.svg";
         }
+
+        // Dynamic Admin entry link check
+        (async function checkAdminStatus() {
+          const adminLink = document.getElementById("admin-nav-link");
+          if (!adminLink) return;
+          try {
+            let port = 3000;
+            if (window.resync && typeof window.resync.getServerPort === "function") {
+              try { port = await window.resync.getServerPort(); } catch {}
+            }
+            if (session && session.access_token) {
+              const adminMeUrl = (window.ResyncApi && typeof window.ResyncApi.getApiUrl === "function") ? await window.ResyncApi.getApiUrl("/api/admin/me") : ("http://localhost:" + port + "/api/admin/me");
+              const res = await fetch(adminMeUrl, {
+                headers: { Authorization: "Bearer " + session.access_token }
+              });
+              const data = await res.json().catch(() => ({}));
+              if (res.ok || (res.status === 403 && data && data.error === "MFA_REQUIRED")) {
+                adminLink.style.display = "inline-block";
+              }
+            }
+          } catch {}
+        })();
       });
 
       // Load scenario progress
@@ -748,7 +995,8 @@ header {
         }
       }
 
-      const scenarios = [
+      // Core multi-node pipeline tracks
+      const coreTracks = [
         {
           id: "SCN-001",
           key: "python",
@@ -756,6 +1004,12 @@ header {
           tag: "Distributed Data & Auth Pipeline",
           desc: "Repair an interconnected 6-node data pipeline: payload sanitization, token encryption, LRU session caching, rate-limited routing, latency aggregation, and cluster state consensus.",
           difficulty: 2,
+          difficultyTier: "intermediate",
+          difficultyRating: 4.5,
+          estimatedEffort: "~45m",
+          language: "python",
+          supportedLanguages: ["python"],
+          domainTags: ["data-pipeline", "security", "distributed-consensus"],
           modules: 6,
           objective:
             "Re-synchronize the distributed Python data & security architecture across all 6 dependent nodes, eliminate timing attacks, and harden the cluster against exploits.",
@@ -773,6 +1027,12 @@ header {
           tag: "High-Performance Embedded Packet Engine",
           desc: "Debug a 6-node low-level network processing kernel: packet header parsing, circular ring buffer queuing, fixed-block memory allocation, CIDR firewall filtering, QoS scheduling, and payload stream cipher encryption.",
           difficulty: 3,
+          difficultyTier: "advanced",
+          difficultyRating: 7.0,
+          estimatedEffort: "~60m",
+          language: "c",
+          supportedLanguages: ["c"],
+          domainTags: ["kernel", "low-level", "memory-safety"],
           modules: 6,
           objective:
             "Restore the multi-stage C packet processing pipeline to a stable, memory-safe, zero-leak state with deterministic QoS throughput and crypto integrity.",
@@ -790,6 +1050,12 @@ header {
           tag: "High-Throughput Node.js Microservice Engine",
           desc: "Harden high-concurrency Node.js event-driven telemetry handlers: object sanitization, payload type defense, prototype pollution guards, and non-blocking stream validation.",
           difficulty: 2,
+          difficultyTier: "intermediate",
+          difficultyRating: 4.0,
+          estimatedEffort: "~35m",
+          language: "javascript",
+          supportedLanguages: ["javascript"],
+          domainTags: ["microservices", "prototype-pollution", "streams"],
           modules: 3,
           objective:
             "Re-synchronize distributed Node.js cloud microservice handlers, sanitize untrusted telemetry inputs, and eliminate prototype pollution risks.",
@@ -807,6 +1073,12 @@ header {
           tag: "Low-Latency C++17 Buffer Safety Engine",
           desc: "Verify native buffer boundary invariants and embedded XSS mitigation in modern C++17 with strict compile-time type safety.",
           difficulty: 3,
+          difficultyTier: "advanced",
+          difficultyRating: 6.5,
+          estimatedEffort: "~45m",
+          language: "cpp",
+          supportedLanguages: ["cpp"],
+          domainTags: ["c++17", "buffer-safety", "stl"],
           modules: 3,
           objective:
             "Harden modern C++17 memory buffer operations, prevent out-of-bounds writes and script injection payloads.",
@@ -823,6 +1095,12 @@ header {
           tag: "Zero-Trust Java 17 Secure Packet Gateway",
           desc: "Audit distributed packet ingestion in Java 17: enforce strict packet identity validation, timestamp freshness, and MTU length constraints.",
           difficulty: 3,
+          difficultyTier: "advanced",
+          difficultyRating: 6.0,
+          estimatedEffort: "~40m",
+          language: "java",
+          supportedLanguages: ["java"],
+          domainTags: ["java17", "enterprise", "mtu-bounds"],
           modules: 3,
           objective:
             "Restore enterprise Java 17 packet ingestion gateway, enforcing strict MTU boundaries and positive timestamp bounds.",
@@ -834,29 +1112,195 @@ header {
         },
       ];
 
+      // Convert canonical catalog into unified scenario cards
+      const tierScoreMap = { beginner: 1, intermediate: 2, advanced: 3, expert: 4 };
+      const canonicalScenarios = (window.ResyncCatalog || []).map((c) => ({
+        id: c.challengeId.toUpperCase(),
+        key: c.challengeId,
+        name: c.title,
+        subtitle: c.subtitle || c.tagline || "",
+        tag: (c.domainTags || []).join(" · "),
+        desc: c.summary,
+        difficulty: tierScoreMap[c.difficulty] || 1,
+        difficultyTier: c.difficulty,
+        difficultyRating: c.difficultyRating,
+        estimatedEffort: c.estimatedEffort || "~30m",
+        domainTags: c.domainTags || [],
+        modules: (c.nodes && Array.isArray(c.nodes) && c.nodes.length > 0) ? c.nodes.length : 1,
+        nodes: c.nodes || [],
+        baseExploitRate: c.baseExploitRate || 0,
+        entryPoint: c.entryPoint,
+        language: (c.supportedLanguages && c.supportedLanguages[0]) || "python",
+        supportedLanguages: c.supportedLanguages || ["python"],
+        objective: c.taskStatement,
+        constraints: c.requirements || [],
+        learningObjectives: c.learningObjectives || [],
+        hints: c.hints || [],
+        publicTests: c.publicTests || [],
+      }));
+
+      const scenarios = [...canonicalScenarios, ...coreTracks];
+
       const listEl = document.getElementById("scenarioList");
       const infoEl = document.getElementById("infoBody");
-      let activeKey = scenarios[0].key;
+      const actionsEl = document.getElementById("panelActions");
+      const searchInput = document.getElementById("catalogSearch");
+
+      let activeKey = scenarios[0] ? scenarios[0].key : "python";
+      let selectedDiff = "all";
+      let selectedLang = "all";
+      let searchQuery = "";
+
+      // Wire search input
+      if (searchInput) {
+        searchInput.addEventListener("input", (e) => {
+          searchQuery = (e.target.value || "").trim().toLowerCase();
+          renderList();
+          renderInfo();
+        });
+      }
+
+      // Wire catalog filter buttons
+      document.querySelectorAll("#catalogFilters .filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const filterType = btn.dataset.filterType;
+          const val = btn.dataset.value;
+
+          // Update active state in button group
+          btn.parentElement.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+
+          if (filterType === "diff") {
+            selectedDiff = val;
+          } else if (filterType === "lang") {
+            selectedLang = val;
+          }
+
+          renderList();
+          renderInfo();
+        });
+      });
+
+      function getFilteredScenarios() {
+        return scenarios.filter((s) => {
+          // Difficulty filter
+          let matchDiff = selectedDiff === "all";
+          if (!matchDiff) {
+            matchDiff = s.difficultyTier === selectedDiff || String(s.difficulty) === selectedDiff;
+          }
+
+          // Language filter
+          let matchLang = selectedLang === "all";
+          if (!matchLang) {
+            matchLang =
+              s.language === selectedLang ||
+              (s.supportedLanguages && s.supportedLanguages.includes(selectedLang));
+          }
+
+          // Search query filter
+          let matchSearch = true;
+          if (searchQuery) {
+            const haystack = [
+              s.id,
+              s.name,
+              s.desc,
+              s.tag,
+              ...(s.domainTags || []),
+              s.language,
+              ...(s.supportedLanguages || []),
+            ]
+              .join(" ")
+              .toLowerCase();
+            matchSearch = haystack.includes(searchQuery);
+          }
+
+          return matchDiff && matchLang && matchSearch;
+        });
+      }
+
+            function getRequiredClearance(s) {
+        const diffTier = (s.difficultyTier || "").toLowerCase();
+        if (diffTier === "expert" || s.key === "cpp" || (s.difficulty && s.difficulty >= 4)) {
+          return "ARCHITECT";
+        }
+        if (diffTier === "advanced" || s.key === "c" || s.key === "java" || s.difficulty === 3) {
+          return "SPECIALIST";
+        }
+        return "GUEST";
+      }
+
+      function isScenarioUnlocked(s) {
+        if (
+          localStorage.getItem("__resync_dev_operator_enabled") === "true" ||
+          localStorage.getItem("resync_dev_operator") === "true"
+        ) {
+          return true;
+        }
+        const required = getRequiredClearance(s);
+        if (required === "GUEST") return true;
+
+        const userClearance = (
+          localStorage.getItem("resync_user_clearance") ||
+          localStorage.getItem("resync_test_clearance") ||
+          localStorage.getItem("resync_tier") ||
+          ""
+        ).toUpperCase();
+
+        if (required === "SPECIALIST") {
+          return userClearance === "SPECIALIST" || userClearance === "ARCHITECT" || userClearance === "PREMIUM";
+        }
+        if (required === "ARCHITECT") {
+          return userClearance === "ARCHITECT";
+        }
+        return true;
+      }
 
       function renderList() {
-        listEl.innerHTML = scenarios
+        const filtered = getFilteredScenarios();
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div style="padding: 40px; text-align: center; color: var(--yellow-dim); font-family: 'Share Tech Mono', monospace; border: 1px dashed var(--line);">
+              // NO CODEBASES MATCH ACTIVE FILTER CRITERIA
+              <div style="margin-top: 10px; font-size: 0.8rem; color: #888;">Try clearing search or adjusting difficulty / language filters.</div>
+            </div>
+          `;
+          return;
+        }
+
+        // If current activeKey is not in filtered list, select the first visible scenario
+        if (!filtered.some((s) => s.key === activeKey)) {
+          activeKey = filtered[0].key;
+        }
+
+        listEl.innerHTML = filtered
           .map((s) => {
             const syncedCount = getScenarioSyncCount(s.key, s.modules);
             const isComplete = syncedCount === s.modules;
+            const tierClass = `tier-${s.difficultyTier || 'beginner'}`;
+        const unlocked = isScenarioUnlocked(s);
+        const reqTier = getRequiredClearance(s);
             return `
           <div class="scenario-card${s.key === activeKey ? " active" : ""}" data-key="${s.key}">
             <div class="scenario-top">
-              <span class="scenario-id mono">${s.id} · ${s.tag}</span>
-              <span class="scenario-status mono" style="color: ${isComplete ? "var(--cyan)" : syncedCount > 0 ? "var(--yellow)" : "#8bff9a"}">
-                <span class="dot" style="background: ${isComplete ? "var(--cyan)" : syncedCount > 0 ? "var(--yellow)" : "#8bff9a"}"></span>
-                ${isComplete ? "100% RE-SYNCED" : syncedCount > 0 ? `${syncedCount}/${s.modules} SYNCED` : "ONLINE"}
-              </span>
+              <span class="scenario-id mono">${s.id}</span>
+              <div style="display:flex; align-items:center; gap: 8px;">
+                <span class="tier-badge ${tierClass}">${(s.difficultyTier || 'LEVEL').toUpperCase()} ${s.difficultyRating ? `[${s.difficultyRating}/10]` : ''}</span>
+                <span class="scenario-status mono" style="color: ${isComplete ? "var(--cyan)" : syncedCount > 0 ? "var(--yellow)" : "#8bff9a"}">
+                  <span class="dot" style="background: ${isComplete ? "var(--cyan)" : syncedCount > 0 ? "var(--yellow)" : "#8bff9a"}"></span>
+                  ${isComplete ? "100% RE-SYNCED" : syncedCount > 0 ? `${syncedCount}/${s.modules} SYNCED` : "ONLINE"}
+                </span>
+              </div>
             </div>
             <h2>${s.name}</h2>
             <p class="scenario-desc">${s.desc}</p>
+            <div class="domain-tags-row" style="margin-top: 8px;">
+              ${(s.domainTags || []).map(t => `<span class="domain-tag-pill mono">#${t}</span>`).join("")}
+            </div>
             <div class="scenario-meta">
-              <span>Difficulty :: <strong>${"★".repeat(s.difficulty)}${"☆".repeat(3 - s.difficulty)}</strong></span>
-              <span>Modules :: <strong>${s.modules} Interconnected Nodes</strong></span>
+              <span>EST. EFFORT :: <strong>${s.estimatedEffort || '~30m'}</strong></span>
+              <span>LANGUAGES :: <strong>${(s.supportedLanguages || [s.language]).join(', ').toUpperCase()}</strong></span>
+              <span class="access-pill mono" style="${unlocked ? '' : 'color:var(--magenta); border-color:rgba(255,46,108,0.4);'}">${unlocked ? (reqTier === 'GUEST' ? 'FREE ACCESS' : `${reqTier} UNLOCKED`) : `${reqTier} REQUIRED`}</span>
             </div>
           </div>
         `;
@@ -864,60 +1308,162 @@ header {
           .join("");
 
         listEl.querySelectorAll(".scenario-card").forEach((card) => {
-          card.addEventListener("click", () => {
+          card.addEventListener("click", (e) => {
             activeKey = card.dataset.key;
             renderList();
             renderInfo();
+          });
+          card.addEventListener("dblclick", () => {
+            launchScenario(card.dataset.key);
           });
         });
       }
 
       function renderInfo() {
-        const s = scenarios.find((x) => x.key === activeKey);
-        const syncedCount = getScenarioSyncCount(s.key, s.modules);
-        infoEl.innerHTML = `
-          <div class="info-tag mono">// ${s.id} :: ${s.tag}</div>
-          <h3>${s.name}</h3>
+        const filtered = getFilteredScenarios();
+        const s = filtered.find((x) => x.key === activeKey) || filtered[0];
+        if (!s) {
+          infoEl.innerHTML = `<p class="mono" style="color: var(--yellow-dim); padding: 20px;">Select a codebase to view briefing.</p>`;
+          if (actionsEl) actionsEl.innerHTML = "";
+          return;
+        }
 
-          <div class="info-block">
-            <div class="info-block-label mono">Objective</div>
-            <p>${s.objective}</p>
+        // Keep viewport focused on top of briefing when selecting a codebase
+        infoEl.scrollTop = 0;
+
+        const syncedCount = getScenarioSyncCount(s.key, s.modules);
+        const tierClass = `tier-${s.difficultyTier || 'beginner'}`;
+        const unlocked = isScenarioUnlocked(s);
+        const reqTier = getRequiredClearance(s);
+
+        infoEl.innerHTML = `
+          <div class="info-tag mono">// ${s.id} :: ${(s.difficultyTier || 'STANDARD').toUpperCase()}</div>
+          <h3>${s.name}</h3>
+          ${s.subtitle ? `<div class="mono" style="color:var(--cyan); font-size:0.85rem; margin-top:-10px; margin-bottom:12px;">// ${s.subtitle}</div>` : ''}
+
+          <div style="display: flex; gap: 10px; margin: 12px 0 14px; flex-wrap: wrap; align-items: center;">
+            <span class="tier-badge ${tierClass}">${(s.difficultyTier || 'LEVEL').toUpperCase()} ${s.difficultyRating ? `[${s.difficultyRating} / 10]` : ''}</span>
+            <span class="mono" style="font-size:0.75rem; color:var(--cyan); border:1px solid rgba(40,240,216,0.3); padding:2px 8px;">EFFORT: ${s.estimatedEffort || '~30m'}</span>
+            <span class="mono" style="font-size:0.75rem; color:var(--yellow); border:1px solid rgba(244,217,0,0.3); padding:2px 8px;">LANG: ${(s.supportedLanguages || [s.language]).join(', ').toUpperCase()}</span>
+            <span class="mono" style="font-size:0.75rem; color:${unlocked ? "#8bff9a" : "var(--magenta)"}; border:1px solid ${unlocked ? "rgba(139,255,154,0.3)" : "rgba(255,46,108,0.3)"}; padding:2px 8px;">ENTITLEMENT: ${unlocked ? (reqTier === "GUEST" ? "OPEN TO ALL TIERS" : `${reqTier} CLEARANCE UNLOCKED`) : `${reqTier} CLEARANCE REQUIRED`}</span>
           </div>
 
           <div class="info-block">
-            <div class="info-block-label mono">Difficulty</div>
-            <div class="diff-row">
-              ${[1, 2, 3].map((n) => `<div class="diff-pip${n <= s.difficulty ? " on" : ""}"></div>`).join("")}
+            <div class="info-block-label mono">Overview &amp; Summary</div>
+            <p style="line-height: 1.6; margin-bottom: 12px;">${s.desc}</p>
+            <div class="info-block-label mono">Objective &amp; Contract</div>
+            <p style="line-height: 1.6;">${s.objective}</p>
+          </div>
+
+          ${
+            s.learningObjectives && s.learningObjectives.length > 0
+              ? `
+          <div class="info-block">
+            <div class="info-block-label mono">Learning Objectives</div>
+            <ul class="constraint-list">
+              ${s.learningObjectives.map((o) => `<li>${o}</li>`).join("")}
+            </ul>
+          </div>
+          `
+              : ""
+          }
+
+          ${
+            s.domainTags && s.domainTags.length > 0
+              ? `
+          <div class="info-block">
+            <div class="info-block-label mono">Skills &amp; Concepts Practiced</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;">
+              ${s.domainTags.map(t => `<span class="domain-tag-pill mono">#${t}</span>`).join('')}
             </div>
           </div>
+          `
+              : ""
+          }
+
+          ${
+            s.nodes && s.nodes.length > 0
+              ? `
+          <div class="info-block">
+            <div class="info-block-label mono">Multi-Node Architecture &amp; Dependencies (${s.nodes.length} Modules)</div>
+            <div class="node-grid">
+              ${s.nodes.map(n => `
+                <div class="node-card">
+                  <div class="node-card-top">
+                    <span class="node-card-name mono">${n.file || n.id}</span>
+                    <span class="node-card-role mono ${n.role === 'entrypoint' ? 'node-role-entrypoint' : 'node-role-module'}">${n.role || 'module'}</span>
+                  </div>
+                  <div class="node-card-desc">${n.description || n.name}</div>
+                  ${n.dependencies && n.dependencies.length > 0 ? `<div class="node-card-dep mono">Depends on: ${n.dependencies.join(', ')}</div>` : '<div class="node-card-dep mono" style="color:#666;">Root / independent module</div>'}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          `
+              : ""
+          }
 
           <div class="info-block">
-            <div class="info-block-label mono">Constraints &amp; Hardening</div>
+            <div class="info-block-label mono">Constraints &amp; Invariants</div>
             <ul class="constraint-list">
               ${s.constraints.map((c) => `<li>${c}</li>`).join("")}
             </ul>
           </div>
 
-          <button class="start-btn" id="startBtn">
-            ${syncedCount > 0 ? "Resume Simulation" : "Enter Network Matrix"}
-            <span class="cursor-blink"></span>
-          </button>
+          ${
+            s.publicTests && s.publicTests.length > 0
+              ? `
+          <div class="info-block">
+            <div class="info-block-label mono">Public Acceptance Vectors (${s.publicTests.length})</div>
+            <div class="mono" style="font-size: 0.72rem; color: #a89f78; background: var(--black); padding: 8px 12px; border: 1px solid var(--line); max-height: 120px; overflow-y: auto;">
+              ${s.publicTests
+                .map(
+                  (t) =>
+                    `<div style="margin-bottom: 4px;">▸ <strong>${t.name}</strong></div>`
+                )
+                .join("")}
+            </div>
+          </div>
+          `
+              : ""
+          }
         `;
 
-        document.getElementById("startBtn").addEventListener("click", () => {
-          // SCN-002 (C), SCN-004 (C++), SCN-005 (Java) require paid SPECIALIST clearance; Python & JavaScript are GUEST accessible
-          const reqClearance = (s.key === "c" || s.key === "cpp" || s.key === "java") ? "SPECIALIST" : "GUEST";
-          launchScenario(s.key, reqClearance);
-        });
+        if (actionsEl) {
+          if (unlocked) {
+            actionsEl.innerHTML = `
+              <button class="start-btn" id="startBtn">
+                ${syncedCount > 0 ? "Resume Simulation" : "Enter Network Matrix"}
+                <span class="cursor-blink"></span>
+              </button>
+            `;
+            document.getElementById("startBtn").addEventListener("click", () => {
+              launchScenario(s.key);
+            });
+          } else {
+            actionsEl.innerHTML = `
+              <a href="upgrade.html" class="start-btn" style="background:var(--magenta); border-color:var(--magenta); color:#fff; text-decoration:none;">
+                UPGRADE TO ${reqTier} CLEARANCE TO ACCESS
+                <span class="cursor-blink" style="background:#fff;"></span>
+              </a>
+            `;
+          }
+        }
       }
 
-      // Section 5.2 & 6.3: Gate scenario access by server-verified entitlement
-      async function launchScenario(scenarioId, requiredClearance = "GUEST") {
-        // Dev Operator & Testing bypass — allow instant access if testing flag is set
+      async function launchScenario(scenarioId) {
+        const targetScenario = scenarios.find((x) => x.key === scenarioId);
+        if (targetScenario && !isScenarioUnlocked(targetScenario)) {
+          const reqClearance = getRequiredClearance(targetScenario);
+          if (typeof showNotification === 'function') {
+            showNotification('warning', `${reqClearance} clearance is required for this codebase.`);
+          }
+          window.location.href = 'upgrade.html';
+          return;
+        }
         if (
           localStorage.getItem("__resync_dev_operator_enabled") === "true" ||
-          localStorage.getItem("resync_dev_operator") === "true" ||
-          localStorage.getItem("resync_test_clearance") === "SPECIALIST"
+          localStorage.getItem("resync_dev_operator") === "true"
         ) {
           window.location.href = `scenario.html?id=${encodeURIComponent(scenarioId)}`;
           return;
@@ -930,42 +1476,32 @@ header {
             return;
           }
 
-          // Query the backend server via dynamic API client
-          const entitlementUrl = await window.ResyncApi.getApiUrl("/api/client/entitlement");
-          const res = await fetch(entitlementUrl, {
-            headers: {
-              "Authorization": "Bearer " + session.access_token
-            }
-          });
-
-          if (!res.ok) {
-            window.location.href = "login.html?redirect=" + encodeURIComponent("menu.html");
-            return;
-          }
-
-          const { clearance } = await res.json();
-
-          // Define clearance tier hierarchy
-          const CLEARANCE_LEVELS = { "GUEST": 0, "OPERATOR": 0, "SPECIALIST": 1 };
-          const userLevel = CLEARANCE_LEVELS[clearance] ?? 0;
-          const requiredLevel = CLEARANCE_LEVELS[requiredClearance] ?? 0;
-
-          if (userLevel < requiredLevel) {
-            // P2-T2: Redirect directly to payment.html with context
-            window.location.href = "payment.html?reason=upgrade_required&scenario=" + encodeURIComponent(scenarioId);
-            return;
-          }
-
-          // Entitlement verified — proceed to scenario workspace
+          // Open to all tiers (Free & Premium)
           window.location.href = `scenario.html?id=${encodeURIComponent(scenarioId)}`;
         } catch (err) {
-          console.error("Scenario launch check failed:", err);
-          if (typeof showNotification === "function") {
-            showNotification("error", "Could not verify scenario access clearance. Please check your connection.");
-          } else {
-            console.error("Could not verify scenario access clearance.");
-          }
+          console.error("Scenario launch error:", err);
+          window.location.href = `scenario.html?id=${encodeURIComponent(scenarioId)}`;
         }
+      }
+
+      // Query entitlement to refresh and persist user clearance
+      if (window.ResyncApi && window.ResyncAuth) {
+        ResyncAuth.getValidSession().then((session) => {
+          if (session && session.access_token) {
+            ResyncApi.getApiUrl("/api/client/entitlement").then((url) => {
+              fetch(url, { headers: { Authorization: "Bearer " + session.access_token } })
+                .then((r) => r.json())
+                .then((data) => {
+                  if (data) {
+                    const clr = data.is_architect || data.clearance === "ARCHITECT" ? "ARCHITECT" : data.clearance === "SPECIALIST" || data.is_specialist ? "SPECIALIST" : data.clearance || "GUEST";
+                    localStorage.setItem("resync_user_clearance", clr);
+                    if (window.ThemeManager) window.ThemeManager.applyTheme(window.ThemeManager.getActiveThemeId());
+                  }
+                })
+                .catch(() => {});
+            }).catch(() => {});
+          }
+        }).catch(() => {});
       }
 
       renderList();

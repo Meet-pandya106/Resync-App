@@ -53,11 +53,14 @@ class CppAdapter {
       const srcPath = path.join(workspaceDir, "main.cpp");
       fs.writeFileSync(srcPath, codeToRun, "utf8");
 
+      const cppFiles = fs.readdirSync(workspaceDir).filter((f) => f.endsWith(".cpp"));
+      const srcFiles = Array.from(new Set(["main.cpp", ...cppFiles]));
+
       if (native) {
         const outBin = path.join(workspaceDir, "main.exe");
         const compile = await runCommand({
           command: "g++",
-          args: ["-O2", "-std=c++17", "-Wall", "main.cpp", "-o", "main.exe"],
+          args: ["-O2", "-std=c++17", "-Wall", "-I.", ...srcFiles, "-o", "main.exe"],
           cwd: workspaceDir,
           timeoutMs: 4000,
         });
@@ -83,7 +86,7 @@ class CppAdapter {
           .replace(/^([A-Za-z]):/, (_, drive) => `/mnt/${drive.toLowerCase()}`)
           .replace(/\\/g, "/");
 
-        const compileCmd = `cd "${wslPath}" && g++ -O2 -std=c++17 -Wall main.cpp -o main`;
+        const compileCmd = `cd "${wslPath}" && g++ -O2 -std=c++17 -Wall -I. ${srcFiles.join(" ")} -o main`;
         const compile = await runCommand({
           command: "wsl",
           args: ["bash", "-c", compileCmd],

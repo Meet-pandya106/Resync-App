@@ -7,7 +7,7 @@
       script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://cdn.jsdelivr.net;
       style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
       font-src 'self' https://fonts.gstatic.com data:;
-      connect-src 'self' http://localhost:* https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
+      connect-src 'self' http://localhost:* http://127.0.0.1:* https: https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
       frame-src https://api.razorpay.com https://checkout.razorpay.com;
       img-src 'self' data: https:;
       media-src 'self';
@@ -18,6 +18,7 @@
     <title>Re-Sync // PROFILE</title>
     <script src="js/notify.js"></script>
     <script src="js/api-client.js"></script>
+    <script src="js/theme-manager.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -151,7 +152,7 @@
         background: var(--yellow);
         box-shadow: 0 0 10px var(--yellow);
       }
-      .main-nav { display: flex; gap: 36px; }
+      .main-nav { display: flex; gap: 24px; align-items: center; }
       .main-nav a { text-decoration: none; color: #bbb; font-size: .82rem; letter-spacing: .18em; text-transform: uppercase; transition: .25s; }
       .main-nav a:hover, .main-nav a.active { color: var(--yellow); }
       .upgrade { color: var(--yellow) !important; }
@@ -400,6 +401,7 @@
       /* select-style pills */
       .pill-group {
         display: flex;
+        flex-wrap: wrap;
         gap: 8px;
       }
       .pill {
@@ -414,21 +416,25 @@
         cursor: pointer;
         transition: all 0.2s ease;
       }
-      .pill:hover { color: var(--yellow-soft); }
+      .pill:hover { color: var(--yellow-soft); border-color: var(--yellow-dim); }
       .pill.active {
         color: var(--black);
         background: var(--yellow);
         border-color: var(--yellow);
+        font-weight: 700;
       }
 
       /* usage stats */
       .stats-grid {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(4, 1fr);
         gap: 16px;
         margin-bottom: 30px;
       }
-      @media (max-width: 600px) {
+      @media (max-width: 900px) {
+        .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      }
+      @media (max-width: 520px) {
         .stats-grid { grid-template-columns: 1fr; }
       }
       .stat-card {
@@ -482,14 +488,27 @@
         color: var(--yellow-dim);
       }
 
-      /* account / logout */
-      .account-field {
-        margin-bottom: 18px;
+      /* account / layout */
+      .account-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+        margin-bottom: 20px;
       }
-      .account-field label {
+      @media (max-width: 680px) {
+        .account-grid { grid-template-columns: 1fr; }
+      }
+      .account-field {
+        margin-bottom: 0;
+      }
+      .account-field.full-span {
+        grid-column: 1 / -1;
+      }
+      .account-field label,
+      .form-label {
         display: block;
         font-family: "Share Tech Mono", monospace;
-        font-size: 0.7rem;
+        font-size: 0.72rem;
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--yellow-dim);
@@ -502,6 +521,50 @@
         border: 1px solid var(--line);
         padding: 10px 14px;
         background: var(--black);
+        word-break: break-all;
+      }
+      .form-control {
+        width: 100%;
+        background: var(--black);
+        border: 1px solid var(--line);
+        color: var(--yellow-soft);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.88rem;
+        padding: 10px 14px;
+        outline: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+      .form-control:focus {
+        border-color: var(--yellow);
+        box-shadow: 0 0 10px rgba(244, 217, 0, 0.2);
+      }
+      .form-control::placeholder {
+        color: rgba(244, 217, 0, 0.3);
+      }
+      .btn-submit {
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.78rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 10px 18px;
+        background: var(--yellow);
+        color: var(--black);
+        border: 1px solid var(--yellow);
+        cursor: pointer;
+        font-weight: 700;
+        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+      .btn-submit:hover:not(:disabled) {
+        background: var(--yellow-soft);
+        box-shadow: 0 0 15px rgba(244, 217, 0, 0.4);
+      }
+      .btn-submit:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
       }
       .logout-section {
         margin-top: 28px;
@@ -525,6 +588,94 @@
         border-color: var(--magenta);
         color: var(--magenta);
       }
+
+      /* API Gateway Cards */
+      .gateway-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+        margin-top: 18px;
+      }
+      @media (max-width: 720px) {
+        .gateway-grid { grid-template-columns: 1fr; }
+      }
+      .gateway-card {
+        border: 1px solid var(--line);
+        background: var(--black);
+        padding: 18px 20px;
+        position: relative;
+      }
+      .gateway-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 8px;
+      }
+      .gateway-card-title {
+        font-family: "Orbitron", sans-serif;
+        font-size: 0.85rem;
+        color: var(--yellow);
+        letter-spacing: 0.06em;
+      }
+      .gateway-status-pill {
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.7rem;
+        padding: 2px 8px;
+        border-radius: 2px;
+        text-transform: uppercase;
+      }
+      .gateway-status-pill.active {
+        color: #8bff9a;
+        background: rgba(139, 255, 154, 0.1);
+        border: 1px solid #8bff9a;
+      }
+      .gateway-status-pill.cyan {
+        color: var(--cyan);
+        background: rgba(40, 240, 216, 0.1);
+        border: 1px solid var(--cyan);
+      }
+      .gateway-card p {
+        font-size: 0.82rem;
+        color: #a89f78;
+        line-height: 1.5;
+        margin-bottom: 10px;
+      }
+      .gateway-meta-row {
+        display: flex;
+        justify-content: space-between;
+        font-family: "Share Tech Mono", monospace;
+        font-size: 0.78rem;
+        padding: 6px 0;
+        border-bottom: 1px dashed rgba(244, 217, 0, 0.1);
+      }
+      .gateway-meta-row:last-child {
+        border-bottom: none;
+      }
+      .gateway-meta-label {
+        color: #888;
+      }
+      .gateway-meta-val {
+        color: var(--yellow-soft);
+      }
+
+      /* Appearance Feature Support */
+      body.no-scanlines::before,
+      body.no-scanlines .scanline {
+        display: none !important;
+      }
+      [data-reduced-motion="true"] *,
+      [data-reduced-motion="true"] *::before,
+      [data-reduced-motion="true"] *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+      [data-editor-size="S"] { --editor-font-size: 12px; }
+      [data-editor-size="M"] { --editor-font-size: 14px; }
+      [data-editor-size="L"] { --editor-font-size: 16px; }
 
       /* danger zone */
       .danger-box {
@@ -695,40 +846,51 @@
         <button class="back-btn" id="backBtn" onclick="if(history.length>1){history.back();}else{location.href='menu.html';}">‹ BACK</button>
         <div class="logo">
           <span class="dot"></span>
-          <a href="menu.html">Re-Sync</a>
+          <a href="index.html">Re-Sync</a>
         </div>
       </div>
       <nav class="main-nav">
+        <a href="index.html">Home</a>
         <a href="leaderboard.html">Leaderboard</a>
         <a href="community.html">Community</a>
         <a href="docs.html">Docs</a>
         <a href="about.html">About</a>
-        <a href="payment.html" class="upgrade">Upgrade ★</a>
+        <a href="upgrade.html" class="upgrade">Upgrade ★</a>
       </nav>
     </header>
 
     <main>
-      <div class="identity-card">
-        <img class="avatar" id="avatarImg" style="display: none;" alt="avatar" />
-        <div class="avatar-fallback" id="avatarFallback">?</div>
-        <div class="identity-info">
-          <div class="identity-name" id="identityName">—</div>
-          <div class="identity-meta">
-            <span class="provider-badge" id="providerBadge">— </span>
-            <span id="identityEmail">—</span>
+      <div class="identity-card" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+        <div style="display: flex; align-items: center; gap: 16px;">
+          <img class="avatar" id="avatarImg" style="display: none;" alt="avatar" />
+          <div class="avatar-fallback" id="avatarFallback">?</div>
+          <div class="identity-info">
+            <div class="identity-name" id="identityName">—</div>
+            <div class="identity-meta">
+              <span class="provider-badge" id="providerBadge">— </span>
+              <span class="provider-badge" id="tierBadge" style="margin-left: 6px; text-transform: uppercase;">STANDARD OPERATOR</span>
+              <span id="identityEmail">—</span>
+            </div>
           </div>
         </div>
+        <a href="admin.html" id="top-admin-btn" style="display: none; background: var(--magenta, #ff2e6c); color: #fff; text-decoration: none; font-family: 'Share Tech Mono', monospace; font-size: 0.82rem; font-weight: bold; padding: 10px 22px; border-radius: 3px; border: 1px solid #ff5285; box-shadow: 0 0 20px rgba(255,46,108,0.5); text-transform: uppercase; align-items: center; gap: 8px;">
+          <span>&#9888;</span> ENTER ADMIN PANEL &#8250;
+        </a>
       </div>
 
       <div class="settings-layout">
         <div class="tab-nav">
           <button class="tab-btn active" data-tab="account">Account</button>
+          <button class="tab-btn" data-tab="security">Security &amp; MFA</button>
           <button class="tab-btn" data-tab="gateways">API Gateways</button>
           <button class="tab-btn" data-tab="general">General</button>
           <button class="tab-btn" data-tab="privacy">Privacy</button>
           <button class="tab-btn" data-tab="appearance">Appearance</button>
           <button class="tab-btn" data-tab="usage">Usage Statistics</button>
           <button class="tab-btn danger-tab" data-tab="danger">Danger Zone</button>
+          <a href="admin.html" id="tab-admin-link" style="display: none; text-decoration: none; padding: 12px 14px; margin-top: 14px; font-family: 'Share Tech Mono', monospace; font-size: 0.82rem; font-weight: bold; background: rgba(255,46,108,0.18); border: 1px solid var(--magenta, #ff2e6c); color: #fff; border-radius: 4px; text-align: center; box-shadow: 0 0 15px rgba(255,46,108,0.35);">
+            ⚡ ADMIN PANEL &#8250;
+          </a>
         </div>
 
         <div class="panel">
@@ -742,25 +904,219 @@
             <div class="section-title mono">// Account</div>
             <h2>Identity &amp; Session</h2>
 
-            <div class="account-field">
-              <label>Display Name</label>
-              <div class="account-value" id="acctName">—</div>
+            <!-- ADMINISTRATIVE OPERATIONS CONSOLE BANNER (Visible immediately for verified operators) -->
+            <div id="admin-account-card" style="display: none; margin: 18px 0 22px 0; padding: 18px 22px; border: 1px solid var(--magenta, #ff2e6c); background: rgba(255, 46, 108, 0.12); border-radius: 6px; box-shadow: 0 0 25px rgba(255, 46, 108, 0.25);">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                <div>
+                  <div style="color: var(--magenta, #ff2e6c); font-weight: 700; letter-spacing: 0.1em; font-family: 'Share Tech Mono', monospace; font-size: 0.9rem; display: flex; align-items: center; gap: 8px;">
+                    <span>&#9888;</span> OPERATOR PRIVILEGES VERIFIED // ADMIN CONSOLE
+                  </div>
+                  <div style="font-size: 0.82rem; color: #e6dfb8; margin-top: 4px;">
+                    Access system telemetry, user management, challenge evaluation, and audit logs.
+                  </div>
+                </div>
+                <a href="admin.html" id="btn-enter-admin-console" style="display: inline-flex; align-items: center; gap: 8px; background: var(--magenta, #ff2e6c); color: #fff; text-decoration: none; font-family: 'Share Tech Mono', monospace; font-size: 0.85rem; font-weight: 700; padding: 10px 22px; letter-spacing: 0.08em; border-radius: 3px; border: 1px solid #ff5285; box-shadow: 0 0 15px rgba(255, 46, 108, 0.45); white-space: nowrap;">
+                  ENTER ADMIN PANEL &#8250;
+                </a>
+              </div>
             </div>
-            <div class="account-field">
-              <label>Email</label>
-              <div class="account-value" id="acctEmail">—</div>
+
+            <div class="account-grid">
+              <div class="account-field">
+                <label>Display Name</label>
+                <div class="account-value" id="acctName">—</div>
+              </div>
+              <div class="account-field">
+                <label>Email Address</label>
+                <div class="account-value" id="acctEmail">—</div>
+              </div>
+              <div class="account-field">
+                <label>Connected Provider</label>
+                <div class="account-value" id="acctProvider">—</div>
+              </div>
+              <div class="account-field">
+                <label>User Identifier (UUID)</label>
+                <div class="account-value" id="acctId">—</div>
+              </div>
+              <div class="account-field full-span">
+                <label>Subscription Clearance</label>
+                <div class="account-value" id="acctClearance" style="color: var(--yellow); font-weight: 600;">STANDARD OPERATOR (FREE)</div>
+              </div>
             </div>
-            <div class="account-field">
-              <label>Connected Provider</label>
-              <div class="account-value" id="acctProvider">—</div>
+
+            <!-- Subscription & Recurring Billing Management Card -->
+            <div class="account-field" id="subManagementCard" style="margin-top: 18px; padding: 20px; background: rgba(0, 0, 0, 0.4); border: 1px solid var(--line); border-radius: 4px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 14px;">
+                <label style="color: var(--yellow); font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; font-family: 'Share Tech Mono', monospace; font-weight: bold;">
+                  // SUBSCRIPTION &amp; RECURRING BILLING LIFECYCLE
+                </label>
+                <span id="subStatusBadge" class="mono" style="font-size: 0.72rem; padding: 3px 8px; border-radius: 2px; border: 1px solid var(--line); background: rgba(255,255,255,0.05); color: var(--yellow-dim);">
+                  CHECKING STATUS...
+                </span>
+              </div>
+
+              <div id="subInfoView" style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+                  <span style="color: #888;">Active Plan &amp; Cadence:</span>
+                  <span id="subPlanCadenceVal" class="mono" style="color: #fff; font-weight: bold;">Standard Operator (Free)</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+                  <span style="color: #888;">Billing Frequency &amp; Amount:</span>
+                  <span id="subAmountVal" class="mono" style="color: #fff;">₹0 / Forever</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+                  <span style="color: #888;">Paid-Through / Next Renewal:</span>
+                  <span id="subExpiryVal" class="mono" style="color: #fff;">—</span>
+                </div>
+
+                <!-- Pending Plan Change Notice & Undo Button -->
+                <div id="pendingPlanChangeBox" style="display: none; margin-top: 10px; padding: 12px; background: rgba(40, 240, 216, 0.08); border: 1px dashed var(--cyan); border-radius: 3px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <div>
+                      <div class="mono" style="font-size: 0.75rem; color: var(--cyan); font-weight: bold;">⚡ PENDING SCHEDULED PLAN CHANGE</div>
+                      <div id="pendingPlanChangeText" style="font-size: 0.8rem; color: #ddd; margin-top: 3px;">
+                        Scheduled to change at next billing cycle.
+                      </div>
+                    </div>
+                    <button type="button" id="undoPlanChangeBtn" style="padding: 6px 14px; font-family: monospace; font-size: 0.75rem; background: rgba(255, 46, 108, 0.2); border: 1px solid var(--magenta); color: #fff; cursor: pointer; border-radius: 2px;">
+                      UNDO CHANGE
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Renewal Actions -->
+                <div id="subActionsRow" style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
+                  <a href="upgrade.html" id="subUpgradeBtn" style="padding: 9px 18px; font-family: 'Orbitron', sans-serif; font-size: 0.76rem; letter-spacing: 0.06em; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; background: var(--yellow); color: #000; font-weight: bold; border-radius: 2px;">
+                    EXPLORE TIERS / UPGRADE
+                  </a>
+                  <button type="button" id="subCancelRenewalBtn" style="display: none; padding: 9px 16px; font-family: 'Share Tech Mono', monospace; font-size: 0.78rem; background: transparent; border: 1px solid var(--magenta); color: var(--magenta); cursor: pointer; border-radius: 2px;">
+                    CANCEL AUTO-RENEWAL
+                  </button>
+                  <button type="button" id="subResumeRenewalBtn" style="display: none; padding: 9px 16px; font-family: 'Share Tech Mono', monospace; font-size: 0.78rem; background: rgba(40, 240, 216, 0.15); border: 1px solid var(--cyan); color: var(--cyan); cursor: pointer; border-radius: 2px;">
+                    RESUME AUTO-RENEWAL
+                  </button>
+                </div>
+              </div>
             </div>
-            <div class="account-field">
-              <label>User ID</label>
-              <div class="account-value" id="acctId">—</div>
+
+            <!-- Profile Details Editor -->
+            <div class="account-field" style="margin-top: 20px; padding: 20px; background: rgba(244, 217, 0, 0.03); border: 1px solid var(--line); border-radius: 4px;">
+              <label style="color: var(--yellow); font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; font-family: 'Share Tech Mono', monospace; font-weight: bold; margin-bottom: 12px;">
+                // UPDATE OPERATOR PROFILE
+              </label>
+              <div style="display: flex; flex-direction: column; gap: 14px;">
+                <div>
+                  <label class="form-label">DISPLAY NAME / CALL-SIGN</label>
+                  <input type="text" id="editDisplayNameInput" class="form-control mono" placeholder="Operator Call-sign" />
+                </div>
+                <div>
+                  <label class="form-label">AVATAR URL (DIRECT IMAGE LINK)</label>
+                  <input type="url" id="editAvatarUrlInput" class="form-control mono" placeholder="https://example.com/avatar.png" />
+                </div>
+                <button type="button" class="btn-submit" id="saveProfileBtn" style="margin-top: 4px; align-self: flex-start;">
+                  Save Profile Details
+                </button>
+              </div>
             </div>
 
             <div class="logout-section">
               <button class="logout-btn-full" id="logoutBtn">Log Out</button>
+            </div>
+          </div>
+
+          <!-- SECURITY & MFA -->
+          <div class="panel-body hidden" id="tab-security">
+            <div class="section-title mono">// Security Architecture</div>
+            <h2>Multi-Factor Authentication &amp; Credentials</h2>
+
+            <!-- ASSURANCE LEVEL CARD -->
+            <div class="account-field" style="margin-bottom: 24px; padding: 18px; background: rgba(40,240,216,0.04); border-left: 3px solid var(--cyan);">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="color: var(--cyan); font-family: 'Share Tech Mono', monospace; font-size: 0.85rem; text-transform: uppercase;">
+                  AUTHENTICATOR ASSURANCE LEVEL (AAL)
+                </span>
+                <span class="mono" id="mfaAalBadge" style="padding: 2px 8px; font-size: 0.75rem; background: rgba(244,217,0,0.15); color: var(--yellow); border: 1px solid var(--yellow); border-radius: 2px;">
+                  CHECKING...
+                </span>
+              </div>
+              <p style="color: #bfb58a; font-size: 0.88rem; line-height: 1.6;">
+                Re-Sync utilizes Supabase Native Multi-Factor Authentication. Administrative operations and elevated clearance levels require Authenticator Assurance Level 2 (AAL2) via standard TOTP algorithms (RFC 6238).
+              </p>
+            </div>
+
+            <!-- TOTP FACTOR ENROLLMENT CARD -->
+            <div class="account-field" style="margin-bottom: 24px;">
+              <label>Authenticator App (TOTP / RFC 6238)</label>
+              <div id="mfaStatusCard" style="margin-top: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px; background: var(--black-2); border: 1px solid var(--line);">
+                  <div>
+                    <div style="font-weight: 600; color: #fff;" id="mfaFactorTitle">TOTP Authenticator</div>
+                    <div class="mono" style="font-size: 0.75rem; color: #888; margin-top: 2px;" id="mfaFactorSubtitle">Status: Not Configured</div>
+                  </div>
+                  <div>
+                    <button class="btn-submit" id="enrollMfaBtn" style="padding: 6px 14px; font-size: 0.8rem; margin: 0; width: auto;">
+                      Setup Authenticator
+                    </button>
+                    <button class="btn-submit" id="unenrollMfaBtn" style="display: none; padding: 6px 14px; font-size: 0.8rem; margin: 0; width: auto; background: var(--magenta); color: #fff; border-color: var(--magenta);">
+                      Remove MFA
+                    </button>
+                  </div>
+                </div>
+
+                <!-- ENROLLMENT MODAL/DRAWER -->
+                <div id="mfaEnrollmentDrawer" style="display: none; margin-top: 14px; padding: 16px; background: rgba(0,0,0,0.5); border: 1px dashed var(--yellow-dim);">
+                  <div style="color: var(--yellow); font-family: 'Share Tech Mono', monospace; font-size: 0.85rem; margin-bottom: 8px;">
+                    1. SCAN QR CODE OR ENTER SECRET KEY
+                  </div>
+                  <p style="color: #bfb58a; font-size: 0.82rem; margin-bottom: 12px;">
+                    Scan using Google Authenticator, 1Password, Bitwarden, or Microsoft Authenticator:
+                  </p>
+                  <div id="mfaQrContainer" style="display: flex; justify-content: center; margin: 16px 0;"></div>
+                  <div style="margin-bottom: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                      <label style="font-size: 0.75rem; color: #aaa; font-family: 'Share Tech Mono', monospace;">MANUAL SECRET KEY (BASE-32):</label>
+                      <button type="button" id="copyMfaSecretBtn" style="padding: 4px 10px; background: transparent; border: 1px solid var(--cyan); color: var(--cyan); font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; cursor: pointer; text-transform: uppercase;">
+                        Copy Key
+                      </button>
+                    </div>
+                    <div id="mfaSecretDisplay" style="padding: 10px 14px; background: #000; border: 1px solid var(--line); color: var(--cyan); word-break: break-all; font-size: 1rem; font-family: 'Consolas', 'Courier New', monospace; letter-spacing: 0.12em; user-select: all; font-weight: bold;">—</div>
+                    <div style="margin-top: 6px; font-size: 0.73rem; color: #d8c267; font-family: 'Share Tech Mono', monospace; line-height: 1.4;">
+                      ℹ Scan QR code with Google Authenticator, or click &quot;Copy Key&quot; above to paste without manual typing errors.
+                    </div>
+                  </div>
+
+                  <div style="color: var(--yellow); font-family: 'Share Tech Mono', monospace; font-size: 0.85rem; margin-bottom: 8px;">
+                    2. CONFIRM 6-DIGIT CODE
+                  </div>
+                  <div style="display: flex; gap: 8px; align-items: center;">
+                    <input type="text" id="verifyMfaInput" class="form-control mono" placeholder="123 456" maxlength="10" style="text-align: center; font-size: 1.1rem; letter-spacing: 0.2em; width: 150px;" />
+                    <button class="btn-submit" id="confirmMfaBtn" style="margin: 0; width: auto; padding: 8px 16px;">
+                      Verify &amp; Activate
+                    </button>
+                    <button type="button" id="cancelEnrollBtn" style="background: transparent; color: #888; border: 1px solid #444; padding: 8px 12px; cursor: pointer; font-family: 'Share Tech Mono', monospace; font-size: 0.8rem;">
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- UPDATE PASSWORD -->
+            <div class="account-field" style="margin-bottom: 24px;">
+              <label>Update Password</label>
+              <div style="padding: 16px; background: var(--black-2); border: 1px solid var(--line); margin-top: 8px;">
+                <div style="margin-bottom: 12px;">
+                  <label style="font-size: 0.75rem; color: #aaa;">NEW PASSWORD (MINIMUM 8 CHARACTERS)</label>
+                  <input type="password" id="newPasswordInput" class="form-control" placeholder="••••••••••••" style="margin-top: 4px;" />
+                </div>
+                <div style="margin-bottom: 14px;">
+                  <label style="font-size: 0.75rem; color: #aaa;">CONFIRM PASSWORD</label>
+                  <input type="password" id="confirmPasswordInput" class="form-control" placeholder="••••••••••••" style="margin-top: 4px;" />
+                </div>
+                <button class="btn-submit" id="updatePasswordBtn" style="margin: 0; width: auto; padding: 8px 18px;">
+                  Save New Password
+                </button>
+              </div>
             </div>
           </div>
 
@@ -778,8 +1134,82 @@
               </p>
             </div>
 
-            <div style="font-family: 'Share Tech Mono', monospace; font-size: 0.85rem; color: var(--yellow-dim);">
-              Status: <span style="color: #8bff9a;">● ACTIVE</span> &nbsp;|&nbsp; Backend Verify Endpoint: <span style="color: var(--yellow);">/api/client/verify-payment</span>
+            <div class="gateway-grid">
+              <!-- Gateway 1: Razorpay Microservice -->
+              <div class="gateway-card">
+                <div class="gateway-card-header">
+                  <div class="gateway-card-title">Razorpay Microservice</div>
+                  <span class="gateway-status-pill active">● ACTIVE</span>
+                </div>
+                <p>Primary payment processor for subscription clearances, recurring billing cycles, and automated entitlements.</p>
+                <div class="gateway-meta-row">
+                  <span class="gateway-meta-label">Environment:</span>
+                  <span class="gateway-meta-val">TEST SANDBOX</span>
+                </div>
+                <div class="gateway-meta-row">
+                  <span class="gateway-meta-label">Verify Endpoint:</span>
+                  <span class="gateway-meta-val">/api/client/verify-payment</span>
+                </div>
+                <div class="gateway-meta-row">
+                  <span class="gateway-meta-label">Order Creation:</span>
+                  <span class="gateway-meta-val">/api/client/create-order</span>
+                </div>
+                <div class="gateway-meta-row">
+                  <span class="gateway-meta-label">Currencies Supported:</span>
+                  <span class="gateway-meta-val">INR (₹)</span>
+                </div>
+              </div>
+
+              <!-- Gateway 2: Security & Integrity -->
+              <div class="gateway-card">
+                <div class="gateway-card-header">
+                  <div class="gateway-card-title">Cryptographic Pipeline</div>
+                  <span class="gateway-status-pill cyan">ENFORCED</span>
+                </div>
+                <p>Server-side cryptographic integrity verification protects transactions against replay attacks and signature spoofing.</p>
+                <div class="gateway-meta-row">
+                  <span class="gateway-meta-label">Algorithm:</span>
+                  <span class="gateway-meta-val">HMAC-SHA256</span>
+                </div>
+                <div class="gateway-meta-row">
+                  <span class="gateway-meta-label">Key Storage:</span>
+                  <span class="gateway-meta-val">Vault (.env) Isolated</span>
+                </div>
+                <div class="gateway-meta-row">
+                  <span class="gateway-meta-label">Replay Defense:</span>
+                  <span class="gateway-meta-val">Atomic Transaction Ledger</span>
+                </div>
+                <div class="gateway-meta-row">
+                  <span class="gateway-meta-label">Audit Telemetry:</span>
+                  <span class="gateway-meta-val">System Audit Logs</span>
+                </div>
+              </div>
+
+              <!-- Gateway 3: Test Sandbox Simulator Instruments -->
+              <div class="gateway-card" style="grid-column: 1 / -1;">
+                <div class="gateway-card-header">
+                  <div class="gateway-card-title">Test Simulator Instructions</div>
+                  <span class="gateway-status-pill active">SAFE SANDBOX</span>
+                </div>
+                <p>When upgrading or testing checkout flows in the desktop environment, use official Razorpay Test Instruments:</p>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 10px;">
+                  <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--line); padding: 10px;">
+                    <div class="mono" style="font-size: 0.74rem; color: var(--yellow);">TEST CARDS</div>
+                    <div class="mono" style="font-size: 0.8rem; color: #fff; margin-top: 4px;">Any valid test card (e.g., 4111...)</div>
+                    <div class="mono" style="font-size: 0.72rem; color: #888;">Any future MM/YY &amp; 3-digit CVV</div>
+                  </div>
+                  <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--line); padding: 10px;">
+                    <div class="mono" style="font-size: 0.74rem; color: var(--cyan);">UPI SIMULATION</div>
+                    <div class="mono" style="font-size: 0.8rem; color: #fff; margin-top: 4px;">success@razorpay</div>
+                    <div class="mono" style="font-size: 0.72rem; color: #888;">Instant authorization response</div>
+                  </div>
+                  <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--line); padding: 10px;">
+                    <div class="mono" style="font-size: 0.74rem; color: #8bff9a;">MOCK OTP</div>
+                    <div class="mono" style="font-size: 0.8rem; color: #fff; margin-top: 4px;">Any 6 digits (or bank simulator)</div>
+                    <div class="mono" style="font-size: 0.72rem; color: #888;">Select Success on simulator page</div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -794,7 +1224,7 @@
                 <div class="setting-desc">Launch Re-Sync automatically when your system starts.</div>
               </div>
               <label class="toggle">
-                <input type="checkbox" />
+                <input type="checkbox" id="prefStartupToggle" />
                 <span class="toggle-track"><span class="toggle-thumb"></span></span>
               </label>
             </div>
@@ -804,7 +1234,7 @@
                 <div class="setting-desc">Save node progress automatically while editing code.</div>
               </div>
               <label class="toggle">
-                <input type="checkbox" checked />
+                <input type="checkbox" id="prefAutosaveToggle" checked />
                 <span class="toggle-track"><span class="toggle-thumb"></span></span>
               </label>
             </div>
@@ -813,10 +1243,10 @@
                 <div class="setting-label">Language</div>
                 <div class="setting-desc">Interface display language.</div>
               </div>
-              <div class="pill-group">
-                <button class="pill active">EN</button>
-                <button class="pill">ES</button>
-                <button class="pill">FR</button>
+              <div class="pill-group" id="languagePillGroup">
+                <button class="pill active" data-lang="EN">EN</button>
+                <button class="pill" data-lang="ES">ES</button>
+                <button class="pill" data-lang="FR">FR</button>
               </div>
             </div>
             <div class="setting-row">
@@ -825,7 +1255,7 @@
                 <div class="setting-desc">Notify when a scenario node unlocks or completes.</div>
               </div>
               <label class="toggle">
-                <input type="checkbox" checked />
+                <input type="checkbox" id="prefNotificationsToggle" checked />
                 <span class="toggle-track"><span class="toggle-thumb"></span></span>
               </label>
             </div>
@@ -842,7 +1272,7 @@
                 <div class="setting-desc">Allow other operators to see your scenario progress.</div>
               </div>
               <label class="toggle">
-                <input type="checkbox" />
+                <input type="checkbox" id="prefPublicProfileToggle" />
                 <span class="toggle-track"><span class="toggle-thumb"></span></span>
               </label>
             </div>
@@ -852,7 +1282,7 @@
                 <div class="setting-desc">Share anonymized usage data to help improve Re-Sync.</div>
               </div>
               <label class="toggle">
-                <input type="checkbox" checked />
+                <input type="checkbox" id="prefAnalyticsToggle" checked />
                 <span class="toggle-track"><span class="toggle-thumb"></span></span>
               </label>
             </div>
@@ -862,7 +1292,7 @@
                 <div class="setting-desc">Show your current activity on your Discord profile.</div>
               </div>
               <label class="toggle">
-                <input type="checkbox" checked />
+                <input type="checkbox" id="prefDiscordRpcToggle" checked />
                 <span class="toggle-track"><span class="toggle-thumb"></span></span>
               </label>
             </div>
@@ -872,7 +1302,7 @@
                 <div class="setting-desc">Stay signed in between app restarts.</div>
               </div>
               <label class="toggle">
-                <input type="checkbox" checked />
+                <input type="checkbox" id="prefPersistenceToggle" checked />
                 <span class="toggle-track"><span class="toggle-thumb"></span></span>
               </label>
             </div>
@@ -881,46 +1311,50 @@
           <!-- APPEARANCE -->
           <div class="panel-body hidden" id="tab-appearance">
             <div class="section-title mono">// Appearance</div>
-            <h2>Interface</h2>
+            <h2>Interface &amp; Customization</h2>
 
             <div class="setting-row">
               <div>
-                <div class="setting-label">Theme</div>
-                <div class="setting-desc">Visual theme for the entire application.</div>
+                <div class="setting-label">Visual Theme</div>
+                <div class="setting-desc">Active visual design tokens across all views.</div>
               </div>
-              <div class="pill-group">
-                <button class="pill active">Terminal Amber</button>
-                <button class="pill">Cyan Drift</button>
+              <div class="pill-group" id="themePillGroup">
+                <button class="pill" data-theme="amber">Terminal Amber</button>
+                <button class="pill" data-theme="cyan">Cyan Drift (SPECIALIST)</button>
+                <button class="pill" data-theme="matrix">Matrix Neon (SPECIALIST)</button>
+                <button class="pill" data-theme="crimson">Crimson Breach (SPECIALIST)</button>
+                <button class="pill" data-theme="obsidian">Architect Obsidian (ARCHITECT)</button>
+                <button class="pill" data-theme="solaris">Solaris Flare (ARCHITECT)</button>
               </div>
             </div>
             <div class="setting-row">
               <div>
-                <div class="setting-label">Scanline Effect</div>
-                <div class="setting-desc">CRT-style scanline overlay across the app.</div>
+                <div class="setting-label">Scanline CRT Effect</div>
+                <div class="setting-desc">Retro CRT overlay across the app views.</div>
               </div>
               <label class="toggle">
-                <input type="checkbox" checked />
+                <input type="checkbox" id="prefScanlineToggle" checked />
                 <span class="toggle-track"><span class="toggle-thumb"></span></span>
               </label>
             </div>
             <div class="setting-row">
               <div>
                 <div class="setting-label">Editor Font Size</div>
-                <div class="setting-desc">Code editor text size.</div>
+                <div class="setting-desc">Code editor typography sizing.</div>
               </div>
-              <div class="pill-group">
-                <button class="pill">S</button>
-                <button class="pill active">M</button>
-                <button class="pill">L</button>
+              <div class="pill-group" id="fontSizePillGroup">
+                <button class="pill" data-size="S">S</button>
+                <button class="pill active" data-size="M">M</button>
+                <button class="pill" data-size="L">L</button>
               </div>
             </div>
             <div class="setting-row">
               <div>
                 <div class="setting-label">Reduced Motion</div>
-                <div class="setting-desc">Minimize animations and glow effects.</div>
+                <div class="setting-desc">Minimize terminal animations, glow pulses, and screen effects.</div>
               </div>
               <label class="toggle">
-                <input type="checkbox" />
+                <input type="checkbox" id="prefReducedMotionToggle" />
                 <span class="toggle-track"><span class="toggle-thumb"></span></span>
               </label>
             </div>
@@ -929,37 +1363,43 @@
           <!-- USAGE STATISTICS -->
           <div class="panel-body hidden" id="tab-usage">
             <div class="section-title mono">// Usage Statistics</div>
-            <h2>Activity Overview</h2>
+            <h2>Operational Telemetry &amp; Activity</h2>
 
             <div class="stats-grid">
               <div class="stat-card">
-                <div class="stat-value">14</div>
-                <div class="stat-label mono">Nodes Completed</div>
+                <div class="stat-value" id="statNodesCompleted">0</div>
+                <div class="stat-label mono">Nodes Synced</div>
               </div>
               <div class="stat-card">
-                <div class="stat-value">6h 42m</div>
-                <div class="stat-label mono">Time in Editor</div>
+                <div class="stat-value" id="statTotalSubmissions">0</div>
+                <div class="stat-label mono">Total Submissions</div>
               </div>
               <div class="stat-card">
-                <div class="stat-value">3</div>
-                <div class="stat-label mono">Scenarios Started</div>
+                <div class="stat-value" id="statAvgSecurity">0%</div>
+                <div class="stat-label mono">Avg Security Score</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="statLeaderboardScore">0</div>
+                <div class="stat-label mono">Leaderboard Score</div>
               </div>
             </div>
 
-            <div class="bar-row">
-              <div class="bar-label mono">C Language</div>
-              <div class="bar-track"><div class="bar-fill" style="width: 100%;"></div></div>
-              <div class="bar-pct mono">100%</div>
+            <div style="margin-top: 24px;">
+              <div class="setting-label mono" style="margin-bottom: 8px; color: var(--yellow);">// Language Telemetry</div>
+              <div id="languageBreakdownContainer">
+                <div class="mono" style="padding: 16px; color: #888; border: 1px dashed var(--line); font-size: 0.8rem; text-align: center;">
+                  Loading language telemetry...
+                </div>
+              </div>
             </div>
-            <div class="bar-row">
-              <div class="bar-label mono">Python</div>
-              <div class="bar-track"><div class="bar-fill" style="width: 50%;"></div></div>
-              <div class="bar-pct mono">50%</div>
-            </div>
-            <div class="bar-row">
-              <div class="bar-label mono">Validation Rate</div>
-              <div class="bar-track"><div class="bar-fill" style="width: 78%;"></div></div>
-              <div class="bar-pct mono">78%</div>
+
+            <div style="margin-top: 28px;">
+              <div class="setting-label mono" style="margin-bottom: 8px; color: var(--yellow);">// Recent Evaluation History</div>
+              <div id="recentSubmissionsContainer" style="overflow-x: auto;">
+                <div class="mono" style="padding: 16px; color: #888; border: 1px dashed var(--line); font-size: 0.8rem; text-align: center;">
+                  Loading recent telemetry...
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1019,6 +1459,7 @@
     <div class="toast" id="toast"></div>
 
     <script src="js/api-client.js"></script>
+    <script src="js/theme-manager.js"></script>
     <script src="js/supabase-auth.js"></script>
     <script>
       (function () {
@@ -1062,6 +1503,53 @@
           document.getElementById("identityEmail").textContent = email;
           document.getElementById("acctName").textContent = displayName;
           document.getElementById("acctEmail").textContent = email;
+
+          // Show admin panel controls immediately for allowlisted / admin users
+          const userEmail = (user.email || user.user_metadata?.email || "").trim().toLowerCase();
+          const isAdminRole = user.role === "admin" || user.app_metadata?.role === "admin" || user.user_metadata?.role === "admin";
+          const knownAdminEmails = [
+            "meet.pandya106@gmail.com",
+            "mpandya791@rku.ac.in",
+            "operator@resync.dev",
+            "pragnesh.pandya1979@gmail.com",
+            "kradadiya395@rku.ac.in",
+            "mananthaker2505@gmail.com"
+          ];
+
+          function revealAdminControls() {
+            const topBtn = document.getElementById("top-admin-btn");
+            const tabLink = document.getElementById("tab-admin-link");
+            const adminCard = document.getElementById("admin-account-card");
+            if (topBtn) topBtn.style.display = "inline-flex";
+            if (tabLink) tabLink.style.display = "block";
+            if (adminCard) adminCard.style.display = "block";
+          }
+
+          if (isAdminRole || (userEmail && knownAdminEmails.includes(userEmail))) {
+            revealAdminControls();
+          }
+
+          // Authoritative asynchronous server check
+          (async function checkAdminStatus() {
+            try {
+              let port = 3000;
+              if (window.resync && typeof window.resync.getServerPort === "function") {
+                try { port = await window.resync.getServerPort(); } catch {}
+              }
+              if (session && session.access_token) {
+                const adminMeUrl = (window.ResyncApi && typeof window.ResyncApi.getApiUrl === "function")
+                  ? await window.ResyncApi.getApiUrl("/api/admin/me")
+                  : ("http://localhost:" + port + "/api/admin/me");
+                const res = await fetch(adminMeUrl, {
+                  headers: { Authorization: "Bearer " + session.access_token }
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok || (res.status === 403 && data && data.error === "MFA_REQUIRED")) {
+                  revealAdminControls();
+                }
+              }
+            } catch {}
+          })();
           document.getElementById("acctProvider").textContent =
             provider.charAt(0).toUpperCase() + provider.slice(1);
           document.getElementById("acctId").textContent = user.id;
@@ -1106,12 +1594,15 @@
               p.classList.add("hidden");
             });
             document.getElementById("tab-" + btn.dataset.tab).classList.remove("hidden");
+            if (btn.dataset.tab === "security") {
+              initSecurityTab();
+            }
           });
         });
 
         // ---------------- pill groups (visual only, static) ----------------
-
-        document.querySelectorAll(".pill-group").forEach(function (group) {
+        // Skip pill groups that are managed by specialized controllers (theme, language, font size)
+        document.querySelectorAll(".pill-group:not(#themePillGroup):not(#languagePillGroup):not(#fontSizePillGroup)").forEach(function (group) {
           const pills = group.querySelectorAll(".pill");
           pills.forEach(function (pill) {
             pill.addEventListener("click", function () {
@@ -1134,6 +1625,36 @@
 
         let pendingAction = null;
 
+        function openTotpStepUpModal(title, text, factorId, onSuccess) {
+          confirmTitle.textContent = title || "Security Step-Up (AAL2)";
+          confirmText.textContent = text || "Enter the 6-digit TOTP code from your authenticator app to authorize this action:";
+          confirmInput.value = "";
+          confirmInput.setAttribute("maxlength", "6");
+          confirmInput.placeholder = "123456";
+          confirmSubmit.disabled = true;
+          confirmSubmit.textContent = "VERIFY";
+          pendingAction = {
+            isTotp: true,
+            factorId: factorId,
+            action: async function (code) {
+              const vRes = await ResyncAuth.challengeAndVerifyMfa(factorId, code);
+              if (vRes.ok) {
+                window.showNotification("success", "Session elevated to AAL2.");
+                await initSecurityTab();
+                if (typeof onSuccess === "function") {
+                  onSuccess();
+                }
+              } else {
+                window.showNotification("error", vRes.error || "Invalid verification code.");
+              }
+            }
+          };
+          confirmOverlay.className = "confirm-overlay show";
+          setTimeout(function () {
+            confirmInput.focus();
+          }, 100);
+        }
+
         function openConfirm(title, text, keyword, action) {
           confirmTitle.textContent = title;
           confirmText.textContent = text;
@@ -1148,21 +1669,49 @@
         }
 
         function closeConfirm() {
+          confirmSubmit.textContent = "Confirm";
+          confirmInput.removeAttribute("maxlength");
           confirmOverlay.className = "confirm-overlay";
           pendingAction = null;
         }
 
         confirmInput.addEventListener("input", function () {
           if (!pendingAction) return;
-          confirmSubmit.disabled = confirmInput.value.trim() !== pendingAction.keyword;
+          if (pendingAction.isTotp) {
+            const clean = confirmInput.value.replace(/\D/g, "");
+            confirmInput.value = clean;
+            confirmSubmit.disabled = clean.length !== 6;
+          } else {
+            confirmSubmit.disabled = confirmInput.value.trim() !== pendingAction.keyword;
+          }
         });
 
         confirmCancel.addEventListener("click", closeConfirm);
 
         confirmSubmit.addEventListener("click", function () {
           if (!pendingAction || confirmSubmit.disabled) return;
-          pendingAction.action();
-          closeConfirm();
+          if (pendingAction.isTotp) {
+            const code = confirmInput.value.trim();
+            const actionFn = pendingAction.action;
+            closeConfirm();
+            actionFn(code);
+          } else {
+            pendingAction.action();
+            closeConfirm();
+          }
+        });
+
+        confirmInput.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" && !confirmSubmit.disabled) {
+            e.preventDefault();
+            confirmSubmit.click();
+          }
+        });
+
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && confirmOverlay && confirmOverlay.classList.contains("show")) {
+            closeConfirm();
+          }
         });
 
         document.getElementById("resetProgressBtn").addEventListener("click", function () {
@@ -1234,6 +1783,917 @@
             },
           );
         });
+
+        // ---------------- Security & MFA Controller ----------------
+        let activeMfaFactorId = null;
+        let currentEnrollingFactorId = null;
+
+        const mfaAalBadge = document.getElementById("mfaAalBadge");
+        const mfaFactorSubtitle = document.getElementById("mfaFactorSubtitle");
+        const enrollMfaBtn = document.getElementById("enrollMfaBtn");
+        const unenrollMfaBtn = document.getElementById("unenrollMfaBtn");
+        const mfaEnrollmentDrawer = document.getElementById("mfaEnrollmentDrawer");
+        const mfaQrContainer = document.getElementById("mfaQrContainer");
+        const mfaSecretDisplay = document.getElementById("mfaSecretDisplay");
+        const verifyMfaInput = document.getElementById("verifyMfaInput");
+        const confirmMfaBtn = document.getElementById("confirmMfaBtn");
+        const cancelEnrollBtn = document.getElementById("cancelEnrollBtn");
+        const updatePasswordBtn = document.getElementById("updatePasswordBtn");
+
+        if (verifyMfaInput && confirmMfaBtn) {
+          verifyMfaInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              confirmMfaBtn.click();
+            }
+          });
+        }
+
+        const newPasswordInput = document.getElementById("newPasswordInput");
+        const confirmPasswordInput = document.getElementById("confirmPasswordInput");
+        if (confirmPasswordInput && updatePasswordBtn) {
+          confirmPasswordInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              updatePasswordBtn.click();
+            }
+          });
+        }
+        if (newPasswordInput && updatePasswordBtn) {
+          newPasswordInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+              if (confirmPasswordInput) confirmPasswordInput.focus();
+            }
+          });
+        }
+
+        async function initSecurityTab() {
+          try {
+            let factorRes = null;
+            let verified = null;
+
+            if (ResyncAuth.getMfaFactors) {
+              factorRes = await ResyncAuth.getMfaFactors();
+              verified =
+                factorRes && factorRes.totpFactors
+                  ? factorRes.totpFactors.find(function (f) {
+                      return f.status === "verified";
+                    })
+                  : null;
+            }
+
+            const aal = ResyncAuth.getAssuranceLevel ? ResyncAuth.getAssuranceLevel() : "aal1";
+            if (mfaAalBadge) {
+              if (verified && aal === "aal2") {
+                mfaAalBadge.textContent = "AAL2 [ELEVATED TOTP]";
+                mfaAalBadge.style.color = "var(--cyan)";
+                mfaAalBadge.style.borderColor = "var(--cyan)";
+                mfaAalBadge.style.background = "rgba(40,240,216,0.15)";
+              } else {
+                mfaAalBadge.textContent = "AAL1 [STANDARD]";
+                mfaAalBadge.style.color = "var(--yellow)";
+                mfaAalBadge.style.borderColor = "var(--yellow)";
+                mfaAalBadge.style.background = "rgba(244,217,0,0.15)";
+              }
+            }
+
+            if (verified) {
+              activeMfaFactorId = verified.id;
+              if (mfaFactorSubtitle) {
+                mfaFactorSubtitle.textContent = "Status: Active (RFC 6238 TOTP)";
+                mfaFactorSubtitle.style.color = "#8bff9a";
+              }
+              if (enrollMfaBtn) enrollMfaBtn.style.display = "none";
+              if (unenrollMfaBtn) unenrollMfaBtn.style.display = "inline-block";
+              return;
+            }
+
+            // No active verified factor exists
+            activeMfaFactorId = null;
+            if (mfaFactorSubtitle) {
+              mfaFactorSubtitle.textContent = "Status: Not Configured";
+              mfaFactorSubtitle.style.color = "#888";
+            }
+            if (enrollMfaBtn) enrollMfaBtn.style.display = "inline-block";
+            if (unenrollMfaBtn) unenrollMfaBtn.style.display = "none";
+          } catch (e) {
+            console.warn("Security tab initialization warning:", e.message);
+          }
+        }
+
+        if (enrollMfaBtn) {
+          enrollMfaBtn.addEventListener("click", async function () {
+            enrollMfaBtn.disabled = true;
+            try {
+              const res = await ResyncAuth.enrollMfaTotp("Re-Sync Authenticator");
+              enrollMfaBtn.disabled = false;
+              if (res.ok) {
+                currentEnrollingFactorId = res.factorId;
+                if (mfaSecretDisplay) {
+                  mfaSecretDisplay.textContent = res.totp.secret;
+                }
+                if (mfaQrContainer) {
+                  if (res.totp.qr_code) {
+                    let svgMarkup = "";
+                    if (res.totp.qr_code.indexOf("<svg") !== -1) {
+                      svgMarkup = res.totp.qr_code.substring(res.totp.qr_code.indexOf("<svg"));
+                    } else if (res.totp.qr_code.startsWith("data:image/")) {
+                      svgMarkup = '<img src="' + res.totp.qr_code + '" style="display:block; width:190px; height:190px; margin:0 auto;" alt="TOTP QR Code" />';
+                    }
+                    if (svgMarkup) {
+                      mfaQrContainer.innerHTML =
+                        '<div style="background:#ffffff; padding:18px; border-radius:10px; display:inline-block; line-height:0; box-shadow:0 0 25px rgba(0,0,0,0.8);">' +
+                        svgMarkup +
+                        '</div>';
+                      const svgEl = mfaQrContainer.querySelector("svg");
+                      if (svgEl) {
+                        svgEl.setAttribute("width", "190");
+                        svgEl.setAttribute("height", "190");
+                        svgEl.style.display = "block";
+                        svgEl.style.margin = "0 auto";
+                      }
+                    } else {
+                      mfaQrContainer.innerHTML =
+                        '<div class="mono" style="font-size:0.8rem; color:#aaa;">QR Code image not returned by gateway. Please enter the base-32 key below manually.</div>';
+                    }
+                  } else {
+                    mfaQrContainer.innerHTML =
+                      '<div class="mono" style="font-size:0.8rem; color:#aaa;">QR Code not available. Use the manual key below.</div>';
+                  }
+                }
+                if (mfaEnrollmentDrawer) mfaEnrollmentDrawer.style.display = "block";
+                if (verifyMfaInput) {
+                  verifyMfaInput.value = "";
+                  verifyMfaInput.focus();
+                }
+              } else {
+                window.showNotification("error", res.error || "Failed to initiate MFA enrollment.");
+              }
+            } catch (err) {
+              enrollMfaBtn.disabled = false;
+              window.showNotification("error", err.message || "Failed to initiate MFA enrollment.");
+            }
+          });
+        }
+
+        const copyMfaSecretBtn = document.getElementById("copyMfaSecretBtn");
+        if (copyMfaSecretBtn) {
+          copyMfaSecretBtn.addEventListener("click", function () {
+            const secret = (mfaSecretDisplay ? mfaSecretDisplay.textContent : "").trim();
+            if (secret && secret !== "—") {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(secret).then(function () {
+                  window.showNotification("success", "Secret key copied to clipboard!");
+                }).catch(function () {
+                  window.showNotification("info", "Key: " + secret);
+                });
+              } else {
+                window.showNotification("info", "Key: " + secret);
+              }
+            }
+          });
+        }
+
+        if (cancelEnrollBtn) {
+          cancelEnrollBtn.addEventListener("click", function () {
+            if (mfaEnrollmentDrawer) mfaEnrollmentDrawer.style.display = "none";
+            currentEnrollingFactorId = null;
+          });
+        }
+
+        if (confirmMfaBtn) {
+          confirmMfaBtn.addEventListener("click", async function () {
+            const code = (verifyMfaInput.value || "").replace(/\D/g, "");
+            if (code.length !== 6) {
+              window.showNotification("warning", "Verification code must be exactly 6 digits.");
+              return;
+            }
+            confirmMfaBtn.disabled = true;
+            try {
+              const res = await ResyncAuth.challengeAndVerifyMfa(currentEnrollingFactorId, code);
+              confirmMfaBtn.disabled = false;
+              if (res.ok) {
+                if (mfaEnrollmentDrawer) mfaEnrollmentDrawer.style.display = "none";
+                window.showNotification("success", "Multi-Factor Authentication enabled successfully! Elevated assurance level (AAL2) confirmed.");
+                initSecurityTab();
+              } else {
+                window.showNotification("error", res.error || "Verification code invalid.");
+              }
+            } catch (err) {
+              confirmMfaBtn.disabled = false;
+              window.showNotification("error", err.message || "Verification failed.");
+            }
+          });
+        }
+
+        if (unenrollMfaBtn) {
+          unenrollMfaBtn.addEventListener("click", function () {
+            openConfirm(
+              "Remove Authenticator",
+              "Removing TOTP multi-factor authentication reduces your assurance level to AAL1 and disables privileged administrative functions.",
+              "REMOVE",
+              async function () {
+                let factorId = activeMfaFactorId;
+                if (!factorId && ResyncAuth.getMfaFactors) {
+                  try {
+                    const factorRes = await ResyncAuth.getMfaFactors();
+                    const verified =
+                      factorRes && factorRes.totpFactors
+                        ? factorRes.totpFactors.find(function (f) {
+                            return f.status === "verified";
+                          })
+                        : null;
+                    if (verified) {
+                      factorId = verified.id;
+                    }
+                  } catch (e) {
+                    // ignore
+                  }
+                }
+
+                if (!factorId) {
+                  // Factor is already gone or not configured
+                  activeMfaFactorId = null;
+                  window.showNotification("info", "MFA factor is already inactive.");
+                  await initSecurityTab();
+                  return;
+                }
+
+                try {
+                  const res = await ResyncAuth.unenrollMfa(factorId);
+                  if (res.ok || (res.error && /factor not found/i.test(res.error))) {
+                    activeMfaFactorId = null;
+                    window.showNotification("success", "MFA factor removed.");
+                    await initSecurityTab();
+                  } else if (res.error && /AAL2/i.test(res.error)) {
+                    openTotpStepUpModal(
+                      "Elevation Required (AAL2)",
+                      "Removing MFA requires elevated assurance. Enter your 6-digit authenticator code:",
+                      factorId,
+                      async function () {
+                        const retryRes = await ResyncAuth.unenrollMfa(factorId);
+                        if (retryRes.ok || (retryRes.error && /factor not found/i.test(retryRes.error))) {
+                          activeMfaFactorId = null;
+                          window.showNotification("success", "MFA factor removed.");
+                          await initSecurityTab();
+                        } else {
+                          window.showNotification("error", retryRes.error || "Failed to remove MFA factor.");
+                        }
+                      }
+                    );
+                  } else {
+                    window.showNotification("error", res.error || "Failed to remove MFA factor.");
+                  }
+                } catch (e) {
+                  if (/factor not found/i.test(e.message)) {
+                    activeMfaFactorId = null;
+                    window.showNotification("success", "MFA factor removed.");
+                    await initSecurityTab();
+                  } else {
+                    window.showNotification("error", e.message || "Failed to remove MFA factor.");
+                  }
+                }
+              }
+            );
+          });
+        }
+
+        if (updatePasswordBtn) {
+          updatePasswordBtn.addEventListener("click", async function () {
+            const p1 = document.getElementById("newPasswordInput").value;
+            const p2 = document.getElementById("confirmPasswordInput").value;
+            if (!p1 || p1.length < 8) {
+              window.showNotification("warning", "Password must be at least 8 characters.");
+              return;
+            }
+            if (p1 !== p2) {
+              window.showNotification("warning", "Passwords do not match.");
+              return;
+            }
+            updatePasswordBtn.disabled = true;
+            try {
+              const res = await ResyncAuth.updateUserPassword(p1);
+              updatePasswordBtn.disabled = false;
+              if (res.ok) {
+                document.getElementById("newPasswordInput").value = "";
+                document.getElementById("confirmPasswordInput").value = "";
+                window.showNotification("success", res.message || "Password updated successfully.");
+              } else if (res.error && /AAL2/i.test(res.error) && activeMfaFactorId) {
+                openTotpStepUpModal(
+                  "Elevation Required (AAL2)",
+                  "Password updates require elevated assurance. Enter your 6-digit authenticator code:",
+                  activeMfaFactorId,
+                  function () {
+                    updatePasswordBtn.click();
+                  }
+                );
+              } else {
+                window.showNotification("error", res.error || "Password update failed.");
+              }
+            } catch (e) {
+              updatePasswordBtn.disabled = false;
+              window.showNotification("error", e.message || "Password update failed.");
+            }
+          });
+        }
+
+        // ---------------- Profile Update Form Controller ----------------
+        const saveProfileBtn = document.getElementById("saveProfileBtn");
+        const editDisplayNameInput = document.getElementById("editDisplayNameInput");
+        const editAvatarUrlInput = document.getElementById("editAvatarUrlInput");
+
+        if (editDisplayNameInput && saveProfileBtn) {
+          editDisplayNameInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              saveProfileBtn.click();
+            }
+          });
+        }
+        if (editAvatarUrlInput && saveProfileBtn) {
+          editAvatarUrlInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              saveProfileBtn.click();
+            }
+          });
+        }
+
+        if (saveProfileBtn) {
+          saveProfileBtn.addEventListener("click", async function () {
+            const newName = (editDisplayNameInput.value || "").trim();
+            const newAvatar = (editAvatarUrlInput.value || "").trim();
+
+            if (!newName) {
+              showToast("Display name cannot be empty.");
+              return;
+            }
+
+            saveProfileBtn.disabled = true;
+            saveProfileBtn.textContent = "Saving...";
+
+            try {
+              const session = await ResyncAuth.getValidSession();
+              if (!session || !session.access_token) {
+                showToast("Authentication session expired.");
+                saveProfileBtn.disabled = false;
+                saveProfileBtn.textContent = "Save Profile Details";
+                return;
+              }
+
+              const apiUrl = window.ResyncApi
+                ? await window.ResyncApi.getApiUrl("/api/client/profile")
+                : "/api/client/profile";
+
+              const res = await fetch(apiUrl, {
+                method: "PUT",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: "Bearer " + session.access_token,
+                },
+                body: JSON.stringify({
+                  display_name: newName,
+                  avatar_url: newAvatar || null,
+                }),
+              });
+
+              const data = await res.json().catch(() => ({}));
+              saveProfileBtn.disabled = false;
+              saveProfileBtn.textContent = "Save Profile Details";
+
+              if (res.ok && data.success) {
+                document.getElementById("identityName").textContent = newName;
+                document.getElementById("acctName").textContent = newName;
+
+                const avatarImg = document.getElementById("avatarImg");
+                const avatarFallback = document.getElementById("avatarFallback");
+                if (newAvatar) {
+                  avatarImg.src = newAvatar;
+                  avatarImg.style.display = "block";
+                  avatarFallback.style.display = "none";
+                }
+
+                showToast("Profile updated successfully!");
+              } else {
+                showToast(data.error || "Failed to update profile.");
+              }
+            } catch (err) {
+              saveProfileBtn.disabled = false;
+              saveProfileBtn.textContent = "Save Profile Details";
+              showToast("Error updating profile: " + err.message);
+            }
+          });
+        }
+
+        // ---------------- Real Operational Telemetry (Usage Statistics) ----------------
+        async function loadProfileStats() {
+          try {
+            const session = await ResyncAuth.getValidSession();
+            if (!session || !session.access_token) return;
+
+            const apiUrl = window.ResyncApi
+              ? await window.ResyncApi.getApiUrl("/api/client/profile-stats")
+              : "/api/client/profile-stats";
+
+            const res = await fetch(apiUrl, {
+              headers: { Authorization: "Bearer " + session.access_token },
+            });
+
+            if (!res.ok) return;
+            const data = await res.json();
+            if (!data.success || !data.stats) return;
+
+            // Apply stats values
+            const statNodesCompleted = document.getElementById("statNodesCompleted");
+            const statTotalSubmissions = document.getElementById("statTotalSubmissions");
+            const statAvgSecurity = document.getElementById("statAvgSecurity");
+            const statLeaderboardScore = document.getElementById("statLeaderboardScore");
+
+            if (statNodesCompleted) statNodesCompleted.textContent = data.stats.nodesCompleted || 0;
+            if (statTotalSubmissions) statTotalSubmissions.textContent = data.stats.totalSubmissions || 0;
+            if (statAvgSecurity) statAvgSecurity.textContent = (data.stats.averageSecurityRating || 0) + "%";
+            if (statLeaderboardScore) statLeaderboardScore.textContent = data.stats.leaderboardScore || 0;
+
+            // Update Clearance & Badges
+            const tierBadge = document.getElementById("tierBadge");
+            const acctClearance = document.getElementById("acctClearance");
+            const clearance = data.stats.clearance || "GUEST";
+            try { localStorage.setItem("resync_user_clearance", clearance); if (window.ThemeManager) window.ThemeManager.applyTheme(window.ThemeManager.getActiveThemeId()); } catch (e) {}
+
+            if (clearance === "ARCHITECT") {
+              if (tierBadge) {
+                tierBadge.textContent = "ARCHITECT CLEARANCE";
+                tierBadge.style.background = "rgba(179, 136, 255, 0.15)";
+                tierBadge.style.color = "#b388ff";
+                tierBadge.style.borderColor = "#b388ff";
+              }
+              if (acctClearance) {
+                acctClearance.textContent = "ARCHITECT MASTER CLEARANCE (ACTIVE)";
+                acctClearance.style.color = "#b388ff";
+              }
+            } else if (clearance === "SPECIALIST") {
+              if (tierBadge) {
+                tierBadge.textContent = "SPECIALIST CLEARANCE";
+                tierBadge.style.background = "rgba(40, 240, 216, 0.15)";
+                tierBadge.style.color = "var(--cyan)";
+                tierBadge.style.borderColor = "var(--cyan)";
+              }
+              if (acctClearance) {
+                acctClearance.textContent = "SPECIALIST CLEARANCE (ACTIVE)";
+                acctClearance.style.color = "var(--cyan)";
+              }
+            } else {
+              if (tierBadge) {
+                tierBadge.textContent = "STANDARD OPERATOR";
+                tierBadge.style.background = "rgba(244, 217, 0, 0.15)";
+                tierBadge.style.color = "var(--yellow)";
+                tierBadge.style.borderColor = "var(--yellow)";
+              }
+              if (acctClearance) {
+                acctClearance.textContent = "STANDARD OPERATOR (FREE TIER)";
+                acctClearance.style.color = "var(--yellow)";
+              }
+            }
+
+            // Language breakdown
+            const langContainer = document.getElementById("languageBreakdownContainer");
+            if (langContainer) {
+              const langs = data.stats.languageBreakdown || {};
+              const langKeys = Object.keys(langs);
+              const totalLangEntries = Object.values(langs).reduce((a, b) => a + b, 0);
+
+              if (langKeys.length === 0 || totalLangEntries === 0) {
+                langContainer.innerHTML = `
+                  <div class="mono" style="padding: 16px; color: #888; border: 1px dashed var(--line); font-size: 0.8rem; text-align: center;">
+                    No language telemetry recorded yet. Complete challenges in the workspace to generate statistics.
+                  </div>
+                `;
+              } else {
+                langContainer.innerHTML = "";
+                langKeys.forEach((lang) => {
+                  const count = langs[lang];
+                  const pct = Math.round((count / totalLangEntries) * 100);
+                  const row = document.createElement("div");
+                  row.className = "bar-row";
+                  row.innerHTML = `
+                    <div class="bar-label mono">${lang.toUpperCase()}</div>
+                    <div class="bar-track"><div class="bar-fill" style="width: ${pct}%;"></div></div>
+                    <div class="bar-pct mono">${pct}% (${count})</div>
+                  `;
+                  langContainer.appendChild(row);
+                });
+              }
+            }
+
+            // Recent Submissions table
+            const recentContainer = document.getElementById("recentSubmissionsContainer");
+            if (recentContainer) {
+              const recents = data.stats.recentSubmissions || [];
+              if (recents.length === 0) {
+                recentContainer.innerHTML = `
+                  <div class="mono" style="padding: 16px; color: #888; border: 1px dashed var(--line); font-size: 0.8rem; text-align: center;">
+                    No challenge evaluation history on record yet.
+                  </div>
+                `;
+              } else {
+                let tableHtml = `
+                  <table style="width: 100%; border-collapse: collapse; font-family: 'Share Tech Mono', monospace; font-size: 0.78rem;">
+                    <thead>
+                      <tr style="border-bottom: 1px solid var(--line); color: var(--yellow-dim); text-align: left;">
+                        <th style="padding: 8px;">CHALLENGE / NODE</th>
+                        <th style="padding: 8px;">TRACK</th>
+                        <th style="padding: 8px;">RESULT</th>
+                        <th style="padding: 8px;">TIMESTAMP</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                `;
+                recents.slice(0, 10).forEach((sub) => {
+                  const isPass = sub.status === "SYNCED";
+                  tableHtml += `
+                    <tr style="border-bottom: 1px solid rgba(244, 217, 0, 0.08);">
+                      <td style="padding: 8px; color: var(--yellow-soft);">${escapeText(sub.node_id || sub.scenario_id || "Node")}</td>
+                      <td style="padding: 8px; text-transform: uppercase;">${escapeText(sub.language || "code")}</td>
+                      <td style="padding: 8px; color: ${isPass ? "var(--green)" : "var(--magenta)"}; font-weight: bold;">
+                        ${isPass ? "✓ SYNCED" : "✖ FAILED"}
+                      </td>
+                      <td style="padding: 8px; color: #888;">${new Date(sub.created_at).toLocaleDateString()}</td>
+                    </tr>
+                  `;
+                });
+                tableHtml += `</tbody></table>`;
+                recentContainer.innerHTML = tableHtml;
+              }
+            }
+
+            // Populate profile inputs
+            if (editDisplayNameInput && !editDisplayNameInput.value) {
+              editDisplayNameInput.value = data.profile.displayName || "";
+            }
+            if (editAvatarUrlInput && !editAvatarUrlInput.value) {
+              editAvatarUrlInput.value = data.profile.avatarUrl || "";
+            }
+          } catch (e) {
+            console.warn("Error loading profile stats:", e);
+          }
+        }
+
+        async function loadSubscriptionDetails() {
+          try {
+            const subStatusBadge = document.getElementById("subStatusBadge");
+            const subPlanCadenceVal = document.getElementById("subPlanCadenceVal");
+            const subAmountVal = document.getElementById("subAmountVal");
+            const subExpiryVal = document.getElementById("subExpiryVal");
+            const pendingPlanChangeBox = document.getElementById("pendingPlanChangeBox");
+            const pendingPlanChangeText = document.getElementById("pendingPlanChangeText");
+            const undoPlanChangeBtn = document.getElementById("undoPlanChangeBtn");
+            const subCancelRenewalBtn = document.getElementById("subCancelRenewalBtn");
+            const subResumeRenewalBtn = document.getElementById("subResumeRenewalBtn");
+            const subUpgradeBtn = document.getElementById("subUpgradeBtn");
+
+            const session = window.ResyncAuth ? await window.ResyncAuth.getValidSession() : null;
+            if (!session || !session.access_token) return;
+
+            const url = window.ResyncApi
+              ? await window.ResyncApi.getApiUrl("/api/client/subscription-details")
+              : "/api/client/subscription-details";
+
+            const res = await fetch(url, {
+              headers: { Authorization: "Bearer " + session.access_token },
+            });
+
+            if (!res.ok) return;
+            const data = await res.json();
+
+            if (!data.has_subscription || !data.subscription) {
+              if (subStatusBadge) {
+                subStatusBadge.textContent = "FREE / INACTIVE";
+                subStatusBadge.style.color = "var(--yellow-dim)";
+              }
+              if (subPlanCadenceVal) subPlanCadenceVal.textContent = "Standard Operator (Free)";
+              if (subAmountVal) subAmountVal.textContent = "₹0 / Forever";
+              if (subExpiryVal) subExpiryVal.textContent = "No expiration date (Free Access)";
+              if (subCancelRenewalBtn) subCancelRenewalBtn.style.display = "none";
+              if (subResumeRenewalBtn) subResumeRenewalBtn.style.display = "none";
+              if (pendingPlanChangeBox) pendingPlanChangeBox.style.display = "none";
+              if (subUpgradeBtn) {
+                subUpgradeBtn.style.display = "inline-block";
+                subUpgradeBtn.textContent = "EXPLORE TIERS / UPGRADE";
+              }
+              return;
+            }
+
+            const sub = data.subscription;
+            const tierTitle = sub.tier === "ARCHITECT" ? "Architect Master Clearance" : (sub.tier === "SPECIALIST" ? "Specialist Clearance" : sub.tier);
+            const cadenceTitle = sub.cadence ? (sub.cadence.charAt(0).toUpperCase() + sub.cadence.slice(1)) : "Monthly";
+
+            if (subPlanCadenceVal) {
+              subPlanCadenceVal.textContent = `${tierTitle} — ${cadenceTitle}`;
+            }
+            if (subAmountVal) {
+              subAmountVal.textContent = `${sub.formattedAmount || ("₹" + (sub.amount / 100))} / ${sub.cadence || "monthly"}`;
+            }
+
+            // Expiry / Next Renewal
+            if (subExpiryVal) {
+              if (sub.current_end) {
+                const endDate = new Date(sub.current_end).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+                subExpiryVal.textContent = sub.status === "cancel_scheduled"
+                  ? `Access ends: ${endDate} (Renewal Cancelled)`
+                  : `Next Renewal: ${endDate}`;
+              } else {
+                subExpiryVal.textContent = "Active";
+              }
+            }
+
+            // Status Badge
+            if (subStatusBadge) {
+              if (sub.status === "active") {
+                subStatusBadge.textContent = "● ACTIVE RENEWAL";
+                subStatusBadge.style.color = "var(--green, #00ff66)";
+                subStatusBadge.style.borderColor = "var(--green, #00ff66)";
+              } else if (sub.status === "cancel_scheduled") {
+                subStatusBadge.textContent = "⚠ RENEWAL CANCELLED";
+                subStatusBadge.style.color = "var(--magenta, #ff2e6c)";
+                subStatusBadge.style.borderColor = "var(--magenta, #ff2e6c)";
+              } else if (sub.status === "pending") {
+                subStatusBadge.textContent = "⚡ PAYMENT RETRY";
+                subStatusBadge.style.color = "var(--yellow, #ffb700)";
+                subStatusBadge.style.borderColor = "var(--yellow, #ffb700)";
+              } else {
+                subStatusBadge.textContent = (sub.status || "UNKNOWN").toUpperCase();
+                subStatusBadge.style.color = "var(--yellow-dim)";
+              }
+            }
+
+            // Action Buttons
+            if (sub.status === "active") {
+              if (subCancelRenewalBtn) {
+                subCancelRenewalBtn.style.display = "inline-block";
+                subCancelRenewalBtn.onclick = async () => {
+                  if (!confirm("Are you sure you want to cancel auto-renewal? You will keep full access until the end of your current paid billing period.")) return;
+                  try {
+                    const cancelUrl = window.ResyncApi ? await window.ResyncApi.getApiUrl("/api/client/cancel-subscription") : "/api/client/cancel-subscription";
+                    const cRes = await fetch(cancelUrl, {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                        Authorization: "Bearer " + session.access_token,
+                      },
+                      body: JSON.stringify({ subscription_id: sub.subscription_id, cancel_at_cycle_end: true }),
+                    });
+                    const cData = await cRes.json();
+                    if (!cRes.ok) throw new Error(cData.error || "Failed to cancel renewal.");
+                    if (typeof showToast === "function") showToast("Auto-renewal cancelled. Access remains active through paid period.");
+                    await loadSubscriptionDetails();
+                  } catch (err) {
+                    if (typeof showToast === "function") showToast("Error: " + err.message, "error");
+                  }
+                };
+              }
+              if (subResumeRenewalBtn) subResumeRenewalBtn.style.display = "none";
+            } else if (sub.status === "cancel_scheduled") {
+              if (subCancelRenewalBtn) subCancelRenewalBtn.style.display = "none";
+              if (subResumeRenewalBtn) {
+                subResumeRenewalBtn.style.display = "inline-block";
+                subResumeRenewalBtn.onclick = async () => {
+                  try {
+                    const undoUrl = window.ResyncApi ? await window.ResyncApi.getApiUrl("/api/client/undo-cancel-subscription") : "/api/client/undo-cancel-subscription";
+                    const uRes = await fetch(undoUrl, {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                        Authorization: "Bearer " + session.access_token,
+                      },
+                      body: JSON.stringify({ subscription_id: sub.subscription_id }),
+                    });
+                    const uData = await uRes.json();
+                    if (!uRes.ok) throw new Error(uData.error || "Failed to resume renewal.");
+                    if (typeof showToast === "function") showToast("Auto-renewal resumed successfully.");
+                    await loadSubscriptionDetails();
+                  } catch (err) {
+                    if (typeof showToast === "function") showToast("Error: " + err.message, "error");
+                  }
+                };
+              }
+            } else {
+              if (subCancelRenewalBtn) subCancelRenewalBtn.style.display = "none";
+              if (subResumeRenewalBtn) subResumeRenewalBtn.style.display = "none";
+            }
+
+            // Pending Plan Change & Undo Window
+            if (sub.pending_change_status === "scheduled" && sub.pending_plan_id) {
+              if (pendingPlanChangeBox) pendingPlanChangeBox.style.display = "block";
+              if (pendingPlanChangeText) {
+                const effDate = sub.pending_effective_at
+                  ? new Date(sub.pending_effective_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+                  : "next cycle";
+                pendingPlanChangeText.textContent = `Scheduled to switch to '${sub.pending_plan_id}' on ${effDate}. Current clearance unchanged until then.`;
+              }
+              if (undoPlanChangeBtn) {
+                undoPlanChangeBtn.onclick = async () => {
+                  if (!confirm("Do you want to cancel this scheduled plan change and stay on your current plan?")) return;
+                  try {
+                    const undoChgUrl = window.ResyncApi ? await window.ResyncApi.getApiUrl("/api/client/cancel-pending-plan-change") : "/api/client/cancel-pending-plan-change";
+                    const ucRes = await fetch(undoChgUrl, {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                        Authorization: "Bearer " + session.access_token,
+                      },
+                      body: JSON.stringify({ subscription_id: sub.subscription_id }),
+                    });
+                    const ucData = await ucRes.json();
+                    if (!ucRes.ok) throw new Error(ucData.error || "Failed to cancel scheduled plan change.");
+                    if (typeof showToast === "function") showToast("Scheduled plan change cancelled.");
+                    await loadSubscriptionDetails();
+                  } catch (err) {
+                    if (typeof showToast === "function") showToast("Error: " + err.message, "error");
+                  }
+                };
+              }
+            } else {
+              if (pendingPlanChangeBox) pendingPlanChangeBox.style.display = "none";
+            }
+
+          } catch (err) {
+            console.warn("Error loading subscription details:", err);
+          }
+        }
+
+        function escapeText(str) {
+          return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m]);
+        }
+
+        // ---------------- General Preferences Controller ----------------
+        const prefStartupToggle = document.getElementById("prefStartupToggle");
+        const prefAutosaveToggle = document.getElementById("prefAutosaveToggle");
+        const prefNotificationsToggle = document.getElementById("prefNotificationsToggle");
+        const languagePillGroup = document.getElementById("languagePillGroup");
+
+        if (prefStartupToggle) {
+          prefStartupToggle.checked = localStorage.getItem("resync_pref_startup") === "true";
+          prefStartupToggle.addEventListener("change", function () {
+            localStorage.setItem("resync_pref_startup", prefStartupToggle.checked ? "true" : "false");
+            showToast("Startup preference updated.");
+          });
+        }
+
+        if (prefAutosaveToggle) {
+          prefAutosaveToggle.checked = localStorage.getItem("resync_pref_autosave") !== "false";
+          prefAutosaveToggle.addEventListener("change", function () {
+            localStorage.setItem("resync_pref_autosave", prefAutosaveToggle.checked ? "true" : "false");
+            showToast("Auto-save preference updated.");
+          });
+        }
+
+        if (prefNotificationsToggle) {
+          prefNotificationsToggle.checked = localStorage.getItem("resync_pref_notifications") !== "false";
+          prefNotificationsToggle.addEventListener("change", function () {
+            localStorage.setItem("resync_pref_notifications", prefNotificationsToggle.checked ? "true" : "false");
+            showToast("Notification preference updated.");
+          });
+        }
+
+        if (languagePillGroup) {
+          const currentLang = localStorage.getItem("resync_pref_lang") || "EN";
+          const langPills = languagePillGroup.querySelectorAll(".pill");
+          langPills.forEach((p) => {
+            p.classList.toggle("active", p.dataset.lang === currentLang);
+            p.addEventListener("click", () => {
+              const selected = p.dataset.lang;
+              localStorage.setItem("resync_pref_lang", selected);
+              langPills.forEach((btn) => btn.classList.toggle("active", btn.dataset.lang === selected));
+              showToast(`Language set to ${selected}`);
+            });
+          });
+        }
+
+        // ---------------- Privacy Preferences Controller ----------------
+        const prefPublicProfileToggle = document.getElementById("prefPublicProfileToggle");
+        const prefAnalyticsToggle = document.getElementById("prefAnalyticsToggle");
+        const prefDiscordRpcToggle = document.getElementById("prefDiscordRpcToggle");
+        const prefPersistenceToggle = document.getElementById("prefPersistenceToggle");
+
+        if (prefPublicProfileToggle) {
+          prefPublicProfileToggle.checked = localStorage.getItem("resync_pref_public_profile") === "true";
+          prefPublicProfileToggle.addEventListener("change", function () {
+            localStorage.setItem("resync_pref_public_profile", prefPublicProfileToggle.checked ? "true" : "false");
+            showToast("Profile visibility updated.");
+          });
+        }
+
+        if (prefAnalyticsToggle) {
+          prefAnalyticsToggle.checked = localStorage.getItem("resync_pref_analytics") !== "false";
+          prefAnalyticsToggle.addEventListener("change", function () {
+            localStorage.setItem("resync_pref_analytics", prefAnalyticsToggle.checked ? "true" : "false");
+            showToast("Analytics preference updated.");
+          });
+        }
+
+        if (prefDiscordRpcToggle) {
+          prefDiscordRpcToggle.checked = localStorage.getItem("resync_pref_discord_rpc") !== "false";
+          prefDiscordRpcToggle.addEventListener("change", function () {
+            localStorage.setItem("resync_pref_discord_rpc", prefDiscordRpcToggle.checked ? "true" : "false");
+            showToast("Discord Rich Presence updated.");
+          });
+        }
+
+        if (prefPersistenceToggle) {
+          prefPersistenceToggle.checked = localStorage.getItem("resync_pref_persistence") !== "false";
+          prefPersistenceToggle.addEventListener("change", function () {
+            localStorage.setItem("resync_pref_persistence", prefPersistenceToggle.checked ? "true" : "false");
+            showToast("Session persistence setting updated.");
+          });
+        }
+
+        // ---------------- Appearance & Theme Controller ----------------
+        const prefScanlineToggle = document.getElementById("prefScanlineToggle");
+        const prefReducedMotionToggle = document.getElementById("prefReducedMotionToggle");
+        const fontSizePillGroup = document.getElementById("fontSizePillGroup");
+
+        if (prefScanlineToggle) {
+          const scanlinesEnabled = localStorage.getItem("resync_pref_scanline") !== "false";
+          prefScanlineToggle.checked = scanlinesEnabled;
+          document.body.classList.toggle("no-scanlines", !scanlinesEnabled);
+          prefScanlineToggle.addEventListener("change", function () {
+            const enabled = prefScanlineToggle.checked;
+            localStorage.setItem("resync_pref_scanline", enabled ? "true" : "false");
+            document.body.classList.toggle("no-scanlines", !enabled);
+            showToast(`Scanline effect ${enabled ? "enabled" : "disabled"}`);
+          });
+        }
+
+        if (prefReducedMotionToggle) {
+          const reducedMotion = localStorage.getItem("resync_pref_reduced_motion") === "true";
+          prefReducedMotionToggle.checked = reducedMotion;
+          document.documentElement.setAttribute("data-reduced-motion", reducedMotion ? "true" : "false");
+          prefReducedMotionToggle.addEventListener("change", function () {
+            const enabled = prefReducedMotionToggle.checked;
+            localStorage.setItem("resync_pref_reduced_motion", enabled ? "true" : "false");
+            document.documentElement.setAttribute("data-reduced-motion", enabled ? "true" : "false");
+            showToast(`Reduced motion ${enabled ? "enabled" : "disabled"}`);
+          });
+        }
+
+        if (fontSizePillGroup) {
+          const currentSize = localStorage.getItem("resync_pref_font_size") || "M";
+          const sizePills = fontSizePillGroup.querySelectorAll(".pill");
+          sizePills.forEach((p) => {
+            p.classList.toggle("active", p.dataset.size === currentSize);
+            p.addEventListener("click", () => {
+              const sz = p.dataset.size;
+              localStorage.setItem("resync_pref_font_size", sz);
+              sizePills.forEach((btn) => btn.classList.toggle("active", btn.dataset.size === sz));
+              document.documentElement.setAttribute("data-editor-size", sz);
+              showToast(`Editor font size set to ${sz}`);
+            });
+          });
+        }
+
+        // Wire Theme Selection Pills
+        const themePills = document.querySelectorAll("#themePillGroup .pill");
+        if (themePills.length > 0 && window.ThemeManager) {
+          const activeTheme = ThemeManager.getActiveThemeId();
+          themePills.forEach((p) => {
+            p.classList.toggle("active", p.dataset.theme === activeTheme);
+            p.addEventListener("click", () => {
+              const target = p.dataset.theme;
+              const targetTier = ThemeManager.THEMES[target]?.tier;
+
+              if (targetTier === "ARCHITECT" && !ThemeManager.isArchitectUnlocked()) {
+                if (typeof showNotification === "function") {
+                  showNotification("warning", "Architect tier required for this theme. Redirecting to upgrades...");
+                }
+                setTimeout(() => {
+                  window.location.href = "upgrade.html";
+                }, 1200);
+                return;
+              }
+
+              if ((targetTier === "PREMIUM" || targetTier === "SPECIALIST") && !ThemeManager.isPremiumUnlocked()) {
+                if (typeof showNotification === "function") {
+                  showNotification("warning", "Specialist tier required for custom themes. Redirecting to upgrades...");
+                }
+                setTimeout(() => {
+                  window.location.href = "upgrade.html";
+                }, 1200);
+                return;
+              }
+
+              ThemeManager.applyTheme(target);
+              themePills.forEach((btn) => btn.classList.toggle("active", btn.dataset.theme === target));
+              if (typeof showNotification === "function") {
+                showNotification("success", `Theme switched to ${p.textContent.trim()}`);
+              }
+            });
+          });
+        }
+
+        // Initialize security status and profile telemetry on tab load
+        initSecurityTab();
+        loadProfileStats();
+        loadSubscriptionDetails();
       })();
     </script>
   </body>

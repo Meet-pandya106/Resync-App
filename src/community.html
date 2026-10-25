@@ -7,7 +7,7 @@
   script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://cdn.jsdelivr.net;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
   font-src 'self' https://fonts.gstatic.com data:;
-  connect-src 'self' http://localhost:* https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
+  connect-src 'self' http://localhost:* http://127.0.0.1:* https: https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
   frame-src https://api.razorpay.com https://checkout.razorpay.com;
   img-src 'self' data: https:;
   media-src 'self';
@@ -17,6 +17,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Re-Sync // Community</title>
 <script src="js/notify.js"></script>
+<script src="js/theme-manager.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -198,7 +199,15 @@ font-family:"Share Tech Mono",monospace;
 color:var(--cyan);
 font-size:.82rem;
 }
-</style>
+
+    /* Custom Cyberpunk Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--black, #0a0a0a); }
+    ::-webkit-scrollbar-thumb { background: var(--yellow-dim, #8a7d10); border: 1px solid var(--black, #0a0a0a); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--yellow, #f4d900); }
+    ::-webkit-scrollbar-corner { background: var(--black, #0a0a0a); }
+    * { scrollbar-width: thin; scrollbar-color: var(--yellow-dim, #8a7d10) var(--black, #0a0a0a); }
+  </style>
 </head>
 <body>
 
@@ -207,16 +216,17 @@ font-size:.82rem;
 <button class="back-btn" onclick="if(history.length>1){history.back();}else{location.href='menu.html';}">‹ BACK</button>
 <div class="logo">
 <span class="dot"></span>
-<a href="menu.html">Re-Sync</a>
+<a href="index.html">Re-Sync</a>
 </div>
 </div>
 
 <nav class="main-nav">
+<a href="index.html">Home</a>
 <a href="leaderboard.html">Leaderboard</a>
 <a href="community.html" class="active">Community</a>
 <a href="docs.html">Docs</a>
 <a href="about.html">About</a>
-<a href="payment.html" class="upgrade">Upgrade ★</a>
+<a href="upgrade.html" class="upgrade">Upgrade ★</a>
 </nav>
 
 <a href="profile.html" class="operator">
@@ -251,10 +261,7 @@ STATUS :: ONLINE • Waiting for Connection...
 <script src="js/supabase-auth.js"></script>
 <script>
 ResyncAuth.getValidSession().then(session=>{
-if(!session||!session.user){
-location.href="login.html?redirect="+encodeURIComponent("community.html");
-return;
-}
+if(session && session.user){
 const user=session.user;
 const name=
 user.user_metadata?.user_name||
@@ -269,6 +276,17 @@ const avatarEl = document.getElementById("communityAvatar");
 if(avatar && avatarEl){
 avatarEl.src=avatar;
 }
+} else {
+const nameEl = document.getElementById("operatorName");
+if(nameEl) nameEl.textContent = "Sign In";
+const opLink = document.querySelector(".operator");
+if(opLink) opLink.href = "login.html?redirect=community.html";
+}
+}).catch(()=>{
+const nameEl = document.getElementById("operatorName");
+if(nameEl) nameEl.textContent = "Sign In";
+const opLink = document.querySelector(".operator");
+if(opLink) opLink.href = "login.html?redirect=community.html";
 });
 </script>
 

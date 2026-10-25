@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "exp-resilient-scheduler",
+  "contentVersion": "1.0.0",
+  "title": "High-Availability Leader Election State Machine",
+  "subtitle": "Distributed consensus state machine with heartbeat leases and fencing tokens",
+  "difficulty": "expert",
+  "difficultyRating": 9.5,
+  "estimatedEffort": "~85m",
+  "summary": "Simulate distributed leader election with heartbeat leases, term counters, and split-brain fencing.",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Consensus Coordinator",
+      "role": "entry",
+      "file": "starter.py",
+      "entryPoint": "simulate_leader_election",
+      "description": "Orchestrates cluster event stream, mutation logging, and state inspection.",
+      "dependencies": ["fsm"]
+    },
+    {
+      "id": "fsm",
+      "name": "Election State Machine",
+      "role": "helper",
+      "file": "election_fsm.py",
+      "description": "Transitions cluster leadership, increments terms, and fences stale mutations.",
+      "dependencies": ["monitor"]
+    },
+    {
+      "id": "monitor",
+      "name": "Heartbeat Lease Monitor",
+      "role": "helper",
+      "file": "heartbeat_monitor.py",
+      "description": "Tracks heartbeat timestamps and evaluates lease expiration windows.",
+      "dependencies": []
+    }
+  ],
+  "domainTags": [
+    "consensus",
+    "leader-election",
+    "raft",
+    "fault-tolerance"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "simulate_leader_election",
+  "starterFile": "starter.py",
+  "taskStatement": "Implement `simulate_leader_election(cluster_nodes, heartbeat_events, lease_duration)` where `cluster_nodes` is a list of node IDs and `heartbeat_events` is a stream of `[\"HEARTBEAT\", node_id, timestamp]` and `[\"MUTATE\", node_id, fencing_token, value, timestamp]`. If current leader's heartbeat is older than `lease_duration`, leadership expires. The next node sending a HEARTBEAT becomes leader, incrementing `term` and issuing a monotonically increasing `fencing_token`. Any MUTATE with a stale fencing_token (< current token) must be rejected. Return `{\"current_leader\": str_or_none, \"current_term\": int, \"accepted_mutations\": list, \"rejected_mutations\": list}`.",
+  "learningObjectives": [
+    "Model distributed consensus and lease-based leader election",
+    "Prevent split-brain data corruption using monotonically increasing fencing tokens",
+    "Enforce strict lease expiration invariants under network delays"
+  ],
+  "requirements": [
+    "Elect node as leader if no active leader or lease has expired (time >= last_heartbeat + lease_duration)",
+    "Increment term on election and issue fencing_token = current_term",
+    "Renew lease when current leader sends HEARTBEAT within lease_duration",
+    "Accept MUTATE only if sent by current leader with matching fencing_token and valid lease",
+    "Reject MUTATE if sent by non-leader or stale fencing token",
+    "Return current_leader, current_term, accepted_mutations, rejected_mutations"
+  ],
+  "hints": [
+    "Track leader_id, leader_term, fencing_token, and last_heartbeat_time.",
+    "Check `timestamp - last_heartbeat_time >= lease_duration` for lease expiry.",
+    "Reject mutations with token < current fencing_token."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 10,
+  "tests": [
+    {
+      "name": "Initial Election and Valid Mutation",
+      "inputs": [
+        [
+          "node_1",
+          "node_2"
+        ],
+        [
+          [
+            "HEARTBEAT",
+            "node_1",
+            10
+          ],
+          [
+            "MUTATE",
+            "node_1",
+            1,
+            "update_A",
+            12
+          ]
+        ],
+        5
+      ],
+      "expected": {
+        "current_leader": "node_1",
+        "current_term": 1,
+        "accepted_mutations": [
+          "update_A"
+        ],
+        "rejected_mutations": []
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Stale Leader Mutation Rejected by Fencing Token Invariant",
+      "inputs": [
+        [
+          "node_1",
+          "node_2"
+        ],
+        [
+          [
+            "HEARTBEAT",
+            "node_1",
+            10
+          ],
+          [
+            "HEARTBEAT",
+            "node_2",
+            20
+          ],
+          [
+            "MUTATE",
+            "node_1",
+            1,
+            "stale_update",
+            22
+          ]
+        ],
+        5
+      ],
+      "expected": {
+        "current_leader": "node_2",
+        "current_term": 2,
+        "accepted_mutations": [],
+        "rejected_mutations": [
+          "stale_update"
+        ]
+      },
+      "isHidden": false,
+      "category": "security",
+      "securityCritical": true
+    },
+    {
+      "name": "Mutation During Expired Lease Rejected",
+      "inputs": [
+        [
+          "node_1"
+        ],
+        [
+          [
+            "HEARTBEAT",
+            "node_1",
+            10
+          ],
+          [
+            "MUTATE",
+            "node_1",
+            1,
+            "expired_update",
+            20
+          ]
+        ],
+        5
+      ],
+      "expected": {
+        "current_leader": null,
+        "current_term": 1,
+        "accepted_mutations": [],
+        "rejected_mutations": [
+          "expired_update"
+        ]
+      },
+      "isHidden": true,
+      "category": "functional",
+      "securityCritical": false
+    }
+  ]
+}

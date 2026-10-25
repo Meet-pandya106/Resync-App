@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "adv-streaming-metrics",
+  "contentVersion": "2.0.0",
+  "title": "Streaming Quantile and Percentile Estimator",
+  "subtitle": "High-throughput metric chunk accumulation and nearest-rank percentile estimation",
+  "difficulty": "advanced",
+  "difficultyRating": 6.8,
+  "estimatedEffort": "~60m",
+  "summary": "Estimate P50, P95, and P99 latency percentiles over high-throughput telemetry streams.",
+  "domainTags": [
+    "telemetry",
+    "streaming",
+    "quantiles",
+    "math"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "compute_streaming_quantiles",
+  "starterFile": "starter.py",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Quantile Estimator Entry",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "compute_streaming_quantiles",
+      "description": "Orchestrates streaming chunk aggregation, nearest-rank calculation, and percentile distribution output.",
+      "dependencies": ["validator", "buffer", "pipeline", "sketcher", "telemetry", "formatter", "journal"]
+    },
+    {
+      "id": "validator",
+      "name": "Chunk Validator",
+      "role": "module",
+      "file": "chunk_validator.py",
+      "description": "Validates stream chunks and quantile query specifications.",
+      "dependencies": []
+    },
+    {
+      "id": "buffer",
+      "name": "Stream Buffer",
+      "role": "module",
+      "file": "stream_buffer.py",
+      "description": "Flattens nested chunks and normalizes numerical values.",
+      "dependencies": ["validator"]
+    },
+    {
+      "id": "pipeline",
+      "name": "Sorting Pipeline",
+      "role": "module",
+      "file": "sorting_pipeline.py",
+      "description": "Sorts raw stream buffers and provides indexed ordered access.",
+      "dependencies": []
+    },
+    {
+      "id": "sketcher",
+      "name": "Quantile Sketcher",
+      "role": "module",
+      "file": "quantile_sketcher.py",
+      "description": "Estimates nearest-rank quantiles from sorted sample pipelines.",
+      "dependencies": ["rank"]
+    },
+    {
+      "id": "rank",
+      "name": "Rank Calculator",
+      "role": "module",
+      "file": "rank_calculator.py",
+      "description": "Calculates nearest-rank index with boundary clamping.",
+      "dependencies": []
+    },
+    {
+      "id": "telemetry",
+      "name": "Sample Telemetry",
+      "role": "module",
+      "file": "sample_telemetry.py",
+      "description": "Tracks distribution statistics (min, max, mean, count) over stream observations.",
+      "dependencies": []
+    },
+    {
+      "id": "formatter",
+      "name": "Result Formatter",
+      "role": "module",
+      "file": "result_formatter.py",
+      "description": "Formats quantile outputs to 2 decimal places with string key mappings.",
+      "dependencies": ["journal"]
+    },
+    {
+      "id": "journal",
+      "name": "Audit Journal",
+      "role": "module",
+      "file": "audit_journal.py",
+      "description": "Logs ingestion chunk count, sample volume, and evaluation checkpoints.",
+      "dependencies": []
+    }
+  ],
+  "taskStatement": "Implement `compute_streaming_quantiles(stream_chunks, target_quantiles)` where `stream_chunks` is a generator or list of numerical lists `[[latencies...], [latencies...]]` and `target_quantiles` is a list of floats (e.g. `[0.50, 0.95, 0.99]`). Calculate the exact or nearest-rank percentile for each target quantile across the entire aggregated stream. Return a dictionary `{str(q): round(value, 2)}`. If stream is empty, return empty dict `{}`.",
+  "learningObjectives": [
+    "Aggregate large streaming data chunks efficiently",
+    "Implement quantile estimation using nearest-rank or linear interpolation",
+    "Prevent unbounded memory leaks during continuous telemetry ingestion",
+    "Coordinate modular chunk buffering, pipeline sorting, and percentile rank calculation"
+  ],
+  "requirements": [
+    "Process multiple chunks into unified distribution",
+    "Calculate nearest-rank quantile: index = ceil(q * N) - 1",
+    "Return float rounded to 2 decimal places per requested quantile",
+    "Handle empty chunks and empty stream safely"
+  ],
+  "hints": [
+    "Collect and sort the flat stream of values.",
+    "Use index = math.ceil(q * len(sorted_vals)) - 1 (clamped to 0..N-1).",
+    "Format keys as string: e.g. '0.5', '0.95', '0.99'."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 30,
+  "tests": [
+    {
+      "name": "Standard P50 P90 P99 Latency Calculation",
+      "inputs": [
+        [
+          [
+            10,
+            20,
+            30,
+            40,
+            50
+          ],
+          [
+            60,
+            70,
+            80,
+            90,
+            100
+          ]
+        ],
+        [
+          0.5,
+          0.9,
+          0.99
+        ]
+      ],
+      "expected": {
+        "0.5": 50,
+        "0.9": 90,
+        "0.99": 100
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Single Element Stream Handling",
+      "inputs": [
+        [
+          [
+            42.5
+          ]
+        ],
+        [
+          0.5,
+          0.99
+        ]
+      ],
+      "expected": {
+        "0.5": 42.5,
+        "0.99": 42.5
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Empty Stream Safe Handling",
+      "inputs": [
+        [],
+        [
+          0.5
+        ]
+      ],
+      "expected": {},
+      "isHidden": true,
+      "category": "robustness",
+      "securityCritical": false
+    }
+  ]
+}

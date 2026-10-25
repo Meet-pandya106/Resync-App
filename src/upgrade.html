@@ -1,12 +1,940 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta http-equiv="refresh" content="0; url=payment.html">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none';">
-  <title>Redirecting to Payment Gateway...</title>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net;
+    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+    font-src 'self' https://fonts.gstatic.com data:;
+    connect-src 'self' http://localhost:* http://127.0.0.1:* https: https://*.supabase.co;
+    img-src 'self' data: https:;
+    media-src 'self';
+    object-src 'none';
+    base-uri 'self';
+  ">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Re-Sync // Tier Matrix &amp; Upgrades</title>
+  <script src="js/notify.js"></script>
+  <script src="js/api-client.js"></script>
+  <script src="js/theme-manager.js"></script>
+  <script src="js/supabase-auth.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --black: #0a0a0a;
+      --black-2: #121210;
+      --black-3: #18191c;
+      --yellow: #f4d900;
+      --yellow-soft: #ffe873;
+      --yellow-dim: #8a7d10;
+      --cyan: #28f0d8;
+      --magenta: #ff2e6c;
+      --purple: #b388ff;
+      --green: #8bff9a;
+      --line: rgba(244, 217, 0, 0.18);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--black);
+      color: var(--yellow-soft);
+      font-family: 'Rajdhani', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(244, 217, 0, 0.03) 0px,
+        rgba(244, 217, 0, 0.03) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+    h1, h2, h3, h4 {
+      font-family: 'Orbitron', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .mono { font-family: 'Share Tech Mono', monospace; }
+    a { color: inherit; text-decoration: none; }
+
+    header {
+      height: 72px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 4vw;
+      border-bottom: 1px solid var(--line);
+      background: rgba(10, 10, 10, 0.88);
+      backdrop-filter: blur(8px);
+      position: relative;
+      z-index: 10;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .back-btn {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--yellow-dim);
+      border: 1px solid var(--line);
+      background: transparent;
+      padding: 6px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.25s ease;
+    }
+    .back-btn:hover {
+      color: var(--yellow);
+      border-color: var(--yellow-dim);
+      background: rgba(244, 217, 0, 0.05);
+    }
+    .logo {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: var(--yellow);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo .dot {
+      width: 8px; height: 8px;
+      background: var(--yellow);
+      box-shadow: 0 0 8px var(--yellow);
+    }
+
+    main {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 40px 4vw 80px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-section {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    .hero-tag {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.82rem;
+      letter-spacing: 0.16em;
+      color: var(--cyan);
+      margin-bottom: 12px;
+    }
+    .hero-section h1 {
+      font-size: clamp(2rem, 4vw, 3rem);
+      color: var(--yellow);
+      margin-bottom: 14px;
+      text-shadow: 0 0 20px rgba(244, 217, 0, 0.2);
+    }
+    .hero-section p {
+      font-size: 1.05rem;
+      color: #b5ac85;
+      max-width: 760px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    .notice-banner {
+      background: rgba(40, 240, 216, 0.06);
+      border: 1px solid rgba(40, 240, 216, 0.25);
+      padding: 16px 22px;
+      margin-bottom: 40px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .notice-icon {
+      color: var(--cyan);
+      font-size: 1.2rem;
+      line-height: 1;
+    }
+    .notice-text {
+      font-size: 0.9rem;
+      color: #9de4dd;
+      line-height: 1.5;
+    }
+    .notice-text strong {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    /* 3-COLUMN PRICING GRID */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin-bottom: 56px;
+    }
+    @media (max-width: 980px) {
+      .pricing-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tier-card {
+      background: var(--black-2);
+      border: 1px solid var(--line);
+      padding: 32px 26px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.3s ease;
+      border-radius: 4px;
+    }
+    .tier-card:hover {
+      border-color: var(--yellow-dim);
+      box-shadow: 0 0 30px rgba(244, 217, 0, 0.08);
+      transform: translateY(-2px);
+    }
+
+    /* Specialist styling */
+    .tier-card.specialist-card {
+      border-color: rgba(40, 240, 216, 0.35);
+      background: linear-gradient(180deg, rgba(40, 240, 216, 0.04) 0%, var(--black-2) 100%);
+    }
+    .tier-card.specialist-card:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 0 35px rgba(40, 240, 216, 0.15);
+    }
+
+    /* Architect featured styling */
+    .tier-card.architect-card {
+      border-color: rgba(179, 136, 255, 0.6);
+      box-shadow: 0 0 40px rgba(179, 136, 255, 0.15);
+      background: linear-gradient(180deg, rgba(179, 136, 255, 0.07) 0%, var(--black-2) 100%);
+    }
+    .tier-card.architect-card:hover {
+      border-color: var(--purple);
+      box-shadow: 0 0 50px rgba(179, 136, 255, 0.3);
+    }
+
+    .featured-badge {
+      position: absolute;
+      top: -12px;
+      right: 20px;
+      background: var(--purple);
+      color: #000;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      padding: 4px 12px;
+      text-transform: uppercase;
+      box-shadow: 0 0 14px rgba(179, 136, 255, 0.5);
+      border-radius: 2px;
+    }
+
+    .specialist-badge {
+      position: absolute;
+      top: -12px;
+      right: 20px;
+      background: var(--cyan);
+      color: #000;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      padding: 4px 12px;
+      text-transform: uppercase;
+      box-shadow: 0 0 14px rgba(40, 240, 216, 0.4);
+      border-radius: 2px;
+    }
+
+    .current-plan-badge {
+      display: inline-block;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 2px 8px;
+      border-radius: 2px;
+      text-transform: uppercase;
+      margin-left: 8px;
+      background: rgba(139, 255, 154, 0.18);
+      color: var(--green);
+      border: 1px solid rgba(139, 255, 154, 0.4);
+    }
+
+    .tier-header {
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 18px;
+    }
+    .tier-tag {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--yellow-dim);
+      letter-spacing: 0.12em;
+      margin-bottom: 8px;
+    }
+    .tier-card.specialist-card .tier-tag { color: var(--cyan); }
+    .tier-card.architect-card .tier-tag { color: var(--purple); }
+
+    .tier-name {
+      font-size: 1.65rem;
+      color: var(--yellow-soft);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tier-card.specialist-card .tier-name { color: #fff; }
+    .tier-card.architect-card .tier-name { color: #fff; }
+
+    .tier-price-box {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .tier-price {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.4rem;
+      font-weight: 900;
+      color: var(--yellow);
+    }
+    .tier-card.specialist-card .tier-price { color: var(--cyan); }
+    .tier-card.architect-card .tier-price { color: var(--purple); text-shadow: 0 0 16px rgba(179, 136, 255, 0.4); }
+
+    .tier-price-sub {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.82rem;
+      color: var(--yellow-dim);
+    }
+
+    .feature-list {
+      list-style: none;
+      margin-bottom: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .feature-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.92rem;
+      line-height: 1.4;
+      color: #ded8b6;
+    }
+    .feature-icon {
+      font-family: 'Share Tech Mono', monospace;
+      font-weight: 700;
+      font-size: 0.95rem;
+      line-height: 1.2;
+    }
+    .feature-icon.yes { color: var(--green); }
+    .feature-icon.cyan-yes { color: var(--cyan); }
+    .feature-icon.purple-yes { color: var(--purple); }
+    .feature-icon.no { color: #5c552c; }
+
+    .action-btn {
+      width: 100%;
+      padding: 13px 18px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: 1px solid var(--yellow);
+      background: var(--yellow);
+      color: var(--black);
+      cursor: pointer;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.25s ease;
+      text-align: center;
+      border-radius: 2px;
+    }
+    .action-btn:hover {
+      box-shadow: 0 0 24px rgba(244, 217, 0, 0.4);
+      transform: translateY(-2px);
+    }
+    .action-btn.secondary {
+      background: transparent;
+      color: var(--yellow);
+      border-color: var(--line);
+    }
+    .action-btn.secondary:hover {
+      border-color: var(--yellow);
+      background: rgba(244, 217, 0, 0.06);
+    }
+    .action-btn.specialist-btn {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      color: var(--black);
+    }
+    .action-btn.specialist-btn:hover {
+      box-shadow: 0 0 24px rgba(40, 240, 216, 0.5);
+    }
+    .action-btn.architect-btn {
+      background: var(--purple);
+      border-color: var(--purple);
+      color: #000;
+    }
+    .action-btn.architect-btn:hover {
+      box-shadow: 0 0 30px rgba(179, 136, 255, 0.6);
+    }
+    .action-btn.current {
+      background: rgba(139, 255, 154, 0.12);
+      border-color: rgba(139, 255, 154, 0.4);
+      color: var(--green);
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .matrix-section {
+      background: var(--black-2);
+      border: 1px solid var(--line);
+      padding: 32px 28px;
+      border-radius: 4px;
+    }
+    .matrix-section h2 {
+      font-size: 1.3rem;
+      color: var(--yellow);
+      margin-bottom: 20px;
+    }
+    .table-container {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    th, td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.9rem;
+    }
+    th {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--yellow-dim);
+    }
+    td.feature-name {
+      color: var(--yellow-soft);
+      font-weight: 500;
+    }
+    td.tier-check {
+      font-family: 'Share Tech Mono', monospace;
+      font-weight: 700;
+    }
+    td.tier-check.yes { color: var(--green); }
+    td.tier-check.cyan { color: var(--cyan); }
+    td.tier-check.purple { color: var(--purple); }
+    td.tier-check.no { color: #5c552c; }
+  
+    /* Custom Cyberpunk Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--black, #0a0a0a); }
+    ::-webkit-scrollbar-thumb { background: var(--yellow-dim, #8a7d10); border: 1px solid var(--black, #0a0a0a); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--yellow, #f4d900); }
+    ::-webkit-scrollbar-corner { background: var(--black, #0a0a0a); }
+    * { scrollbar-width: thin; scrollbar-color: var(--yellow-dim, #8a7d10) var(--black, #0a0a0a); }
+  </style>
 </head>
-<body style="background: #0a0a0a; color: #f4d900; font-family: monospace; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0;">
-  <p>Redirecting to payment gateway...</p>
+<body>
+  <header>
+    <div class="header-left">
+      <a href="menu.html" class="back-btn">
+        <span>&larr;</span> Return to Catalog
+      </a>
+      <div class="logo">
+        <span class="dot"></span>
+        <a href="index.html" style="color: inherit; text-decoration: none;">RE-SYNC // TIERS &amp; SUBSCRIPTIONS</a>
+      </div>
+    </div>
+    <nav class="main-nav" style="display: flex; gap: 24px; align-items: center;">
+      <a href="index.html" style="text-decoration: none; color: #bbb; font-size: 0.82rem; letter-spacing: 0.15em; text-transform: uppercase;">Home</a>
+      </nav>
+    <div class="mono" style="font-size: 0.78rem; color: var(--yellow-dim);">
+      TRANSPARENT RECURRING TIERS · ZERO HIDDEN SURCHARGES
+    </div>
+  </header>
+
+  <main>
+    <div class="hero-section">
+      <div class="hero-tag mono">// SUBSCRIPTION TRANSPARENCY &amp; ACCESS MATRIX</div>
+      <h1>Choose Your Operator Tier</h1>
+      <p>
+        Master Directive Guarantee: 100% of canonical coding challenges and deterministic scoring remain open to all operators. Higher tiers unlock advanced diagnostics, exclusive conversational AI consultation, and enhanced terminal customizations.
+      </p>
+    </div>
+
+    <div class="notice-banner">
+      <div class="notice-icon">ℹ</div>
+      <div class="notice-text">
+        <strong>Integrity Invariant:</strong> Upgrading clearance never buys easier rubric grades, artificial test bypasses, or sandbox exemptions. All evaluations remain deterministic and code-driven across all subscription tiers.
+      </div>
+    </div>
+
+    <!-- BILLING CADENCE SELECTOR -->
+    <div class="cadence-selector-container" style="display: flex; flex-direction: column; align-items: center; margin-bottom: 28px;">
+      <div class="cadence-toggle-bar" style="display: inline-flex; background: rgba(0,0,0,0.5); border: 1px solid var(--line); border-radius: 4px; padding: 4px; gap: 4px;">
+        <button type="button" class="cadence-btn active" data-cadence="monthly" id="cadenceMonthlyBtn" style="padding: 8px 18px; font-family: monospace; font-size: 0.85rem; background: var(--yellow); color: #000; border: none; border-radius: 3px; font-weight: bold; cursor: pointer; transition: all 0.2s;">
+          MONTHLY BILLING
+        </button>
+        <button type="button" class="cadence-btn" data-cadence="weekly" id="cadenceWeeklyBtn" style="padding: 8px 18px; font-family: monospace; font-size: 0.85rem; background: transparent; color: var(--yellow-dim); border: none; border-radius: 3px; cursor: pointer; transition: all 0.2s;">
+          WEEKLY BILLING
+        </button>
+        <button type="button" class="cadence-btn" data-cadence="annual" id="cadenceAnnualBtn" style="padding: 8px 18px; font-family: monospace; font-size: 0.85rem; background: transparent; color: var(--yellow-dim); border: none; border-radius: 3px; cursor: pointer; transition: all 0.2s;">
+          ANNUAL BILLING
+        </button>
+      </div>
+      <div id="cadenceNoticeBanner" class="mono" style="margin-top: 10px; font-size: 0.78rem; color: #a1a1aa; display: none; text-align: center; max-width: 600px; padding: 6px 14px; background: rgba(255,255,255,0.03); border: 1px dashed var(--line); border-radius: 3px;">
+      </div>
+    </div>
+
+    <!-- 3-TIER PRICING GRID -->
+    <div class="pricing-grid">
+
+      <!-- PLAN 1: FREE -->
+      <div class="tier-card" id="cardFree">
+        <div>
+          <div class="tier-header">
+            <div class="tier-tag">// STANDARD OPERATOR</div>
+            <h2 class="tier-name">
+              Free
+              <span class="current-plan-badge" id="badgeFree" style="display: none;">Current Plan</span>
+            </h2>
+            <div class="tier-price-box">
+              <span class="tier-price">₹0</span>
+              <span class="tier-price-sub">/ forever</span>
+            </div>
+          </div>
+
+          <ul class="feature-list">
+            <li class="feature-item">
+              <span class="feature-icon yes">✔</span>
+              <span><strong>Free Challenge Access:</strong> Core challenges across Python, JavaScript, C, C++, and Java</span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon yes">✔</span>
+              <span><strong>Deterministic Rubric Sandbox:</strong> 100-point calibrated evaluation</span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon yes">✔</span>
+              <span><strong>Standard Socratic Diagnostics:</strong> Failure-triggered diagnostic hints</span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon yes">✔</span>
+              <span><strong>Local Progress Persistence:</strong> Node synchronization state</span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon yes">✔</span>
+              <span><strong>Default Cyber Theme:</strong> Terminal Amber styling</span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon no">✖</span>
+              <span style="color: #7d754b;">No paid-plan entitlement</span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon no">✖</span>
+              <span style="color: #7d754b;">No conversational in-workspace chatbot</span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon no">✖</span>
+              <span style="color: #7d754b;">Standard Operator clearance</span>
+            </li>
+          </ul>
+        </div>
+
+        <a href="menu.html" class="action-btn secondary" id="btnFree">
+          Launch Free Workspace
+        </a>
+      </div>
+
+      <!-- PLAN 2: SPECIALIST -->
+      <div class="tier-card specialist-card" id="cardSpecialist">
+        <div class="specialist-badge">Verified Specialist</div>
+        <div>
+          <div class="tier-header">
+            <div class="tier-tag">// SPECIALIST CLEARANCE</div>
+            <h2 class="tier-name">
+              Specialist
+              <span class="current-plan-badge" id="badgeSpecialist" style="display: none;">Current Plan</span>
+            </h2>
+            <div class="tier-price-box">
+              <span class="tier-price">₹999</span>
+              <span class="tier-price-sub">/ month</span>
+            </div>
+          </div>
+
+          <ul class="feature-list">
+            <li class="feature-item">
+              <span class="feature-icon cyan-yes">✔</span>
+              <span><strong>Everything in Free tier included</strong></span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon cyan-yes">✔</span>
+              <span><strong>Full Canonical Catalog Access:</strong> All language tracks and challenges</span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon cyan-yes">✔</span>
+              <span><strong>Specialist Cyber Themes:</strong> Cyan Drift, Matrix Neon, Crimson Breach</span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon cyan-yes">✔</span>
+              <span><strong>Priority AI Diagnostics:</strong> Root-cause exploit analysis on failed tests</span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon cyan-yes">✔</span>
+              <span><strong>Specialist Profile Badge:</strong> Authoritative verified operator status</span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon no">✖</span>
+              <span style="color: #7d754b;">No conversational in-workspace chatbot</span>
+            </li>
+          </ul>
+        </div>
+
+        <a href="payment.html?plan=specialist_monthly" class="action-btn specialist-btn" id="btnSpecialist">
+          Subscribe Specialist (₹999/mo) &rarr;
+        </a>
+      </div>
+
+      <!-- PLAN 3: ARCHITECT -->
+      <div class="tier-card architect-card" id="cardArchitect">
+        <div class="featured-badge">⚡ Cyber-Sync Terminal</div>
+        <div>
+          <div class="tier-header">
+            <div class="tier-tag">// ARCHITECT MASTER CLEARANCE</div>
+            <h2 class="tier-name">
+              Architect
+              <span class="current-plan-badge" id="badgeArchitect" style="display: none;">Current Plan</span>
+            </h2>
+            <div class="tier-price-box">
+              <span class="tier-price">₹1,999</span>
+              <span class="tier-price-sub">/ month</span>
+            </div>
+          </div>
+
+          <ul class="feature-list">
+            <li class="feature-item">
+              <span class="feature-icon purple-yes">✔</span>
+              <span><strong>Everything in Specialist tier included</strong></span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon purple-yes">✔</span>
+              <span><strong>Exclusive In-Workspace AI Chatbot:</strong> Unlimited conversational consultation on <em>Advanced &amp; Expert</em> challenges</span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon purple-yes">✔</span>
+              <span><strong>Context-Aware Assistance:</strong> Multi-turn technical discussions and code reasoning</span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon purple-yes">✔</span>
+              <span><strong>Architect Visual Themes:</strong> Architect Obsidian &amp; Solaris Flare</span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon purple-yes">✔</span>
+              <span><strong>Architect Master Badge:</strong> Top-tier profile HUD designation</span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon purple-yes">✔</span>
+              <span><strong>Expanded Personalization:</strong> Custom editor densities and HUD accents</span>
+            </li>
+          </ul>
+        </div>
+
+        <a href="payment.html?plan=architect_monthly" class="action-btn architect-btn" id="btnArchitect">
+          Subscribe Architect (₹1,999/mo) &rarr;
+        </a>
+      </div>
+
+    </div>
+
+    <!-- COMPARISON TABLE -->
+    <div class="matrix-section">
+      <h2>Complete 3-Tier Feature Matrix</h2>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Capability / Component</th>
+              <th>Free Tier (₹0)</th>
+              <th>Specialist (₹999/mo)</th>
+              <th>Architect (₹1,999/mo)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="feature-name">Challenge Catalog Access</td>
+              <td class="tier-check yes">Core Free Track</td>
+              <td class="tier-check cyan">All Canonical Challenges</td>
+              <td class="tier-check purple">All Canonical Challenges</td>
+            </tr>
+            <tr>
+              <td class="feature-name">Deterministic Sandbox &amp; Rubric Scoring</td>
+              <td class="tier-check yes">Included (100% Uncapped)</td>
+              <td class="tier-check cyan">Included (100% Uncapped)</td>
+              <td class="tier-check purple">Included (100% Uncapped)</td>
+            </tr>
+            <tr>
+              <td class="feature-name">Socratic Failure Diagnostic Hints</td>
+              <td class="tier-check yes">Standard</td>
+              <td class="tier-check cyan">Priority Socratic</td>
+              <td class="tier-check purple">Priority Socratic</td>
+            </tr>
+            <tr>
+              <td class="feature-name">Interactive In-Workspace AI Chatbot</td>
+              <td class="tier-check no">✖ Unavailable</td>
+              <td class="tier-check no">✖ Unavailable</td>
+              <td class="tier-check purple">✔ Exclusive (Adv / Expert)</td>
+            </tr>
+            <tr>
+              <td class="feature-name">Cyber Visual Theme Presets</td>
+              <td class="tier-check no">Terminal Amber</td>
+              <td class="tier-check cyan">Cyan, Matrix, Crimson (4 Total)</td>
+              <td class="tier-check purple">Obsidian, Solaris + All (6 Total)</td>
+            </tr>
+            <tr>
+              <td class="feature-name">Profile Clearance &amp; Verified Badge</td>
+              <td class="tier-check no">Guest / Operator</td>
+              <td class="tier-check cyan">Specialist Clearance</td>
+              <td class="tier-check purple">Architect Master Clearance</td>
+            </tr>
+            <tr>
+              <td class="feature-name">Billing Frequency &amp; Pricing</td>
+              <td class="tier-check yes">₹0 (Free Forever)</td>
+              <td class="tier-check cyan">₹999/mo · ₹299/wk · ₹9,990/yr</td>
+              <td class="tier-check purple">₹1,999/mo · ₹599/wk · ₹19,990/yr</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (async function initUpgradePage() {
+      try {
+        let userClearance = "GUEST";
+        let isArchitect = false;
+        let isSpecialist = false;
+        let currentCadence = "monthly";
+        // Fallback default pricing matrix matching server source of truth
+        const defaultCatalog = {
+          currency: "INR",
+          tiers: {
+            specialist: {
+              cadences: {
+                weekly: { enabled: true, amount: 29900, formattedAmount: "₹299", cadence: "weekly" },
+                monthly: { enabled: true, amount: 99900, formattedAmount: "₹999", cadence: "monthly" },
+                annual: { enabled: true, amount: 999000, formattedAmount: "₹9,990", cadence: "annual" }
+              }
+            },
+            architect: {
+              cadences: {
+                weekly: { enabled: true, amount: 59900, formattedAmount: "₹599", cadence: "weekly" },
+                monthly: { enabled: true, amount: 199900, formattedAmount: "₹1,999", cadence: "monthly" },
+                annual: { enabled: true, amount: 1999000, formattedAmount: "₹19,990", cadence: "annual" }
+              }
+            }
+          }
+        };
+        let pricingCatalog = defaultCatalog;
+
+        const badgeFree = document.getElementById("badgeFree");
+        const badgeSpecialist = document.getElementById("badgeSpecialist");
+        const badgeArchitect = document.getElementById("badgeArchitect");
+        const btnFree = document.getElementById("btnFree");
+        const btnSpecialist = document.getElementById("btnSpecialist");
+        const btnArchitect = document.getElementById("btnArchitect");
+        const cadenceNoticeBanner = document.getElementById("cadenceNoticeBanner");
+
+        // Price elements
+        const priceSpecialistEl = document.querySelector("#cardSpecialist .tier-price");
+        const priceSubSpecialistEl = document.querySelector("#cardSpecialist .tier-price-sub");
+        const priceArchitectEl = document.querySelector("#cardArchitect .tier-price");
+        const priceSubArchitectEl = document.querySelector("#cardArchitect .tier-price-sub");
+
+        // Authoritative server-side entitlement check
+        if (window.ResyncAuth && window.ResyncApi) {
+          try {
+            const session = await ResyncAuth.getValidSession();
+            if (session && session.access_token) {
+              const url = await window.ResyncApi.getApiUrl("/api/client/entitlement");
+              const res = await fetch(url, {
+                headers: { Authorization: "Bearer " + session.access_token }
+              });
+              if (res.ok) {
+                const data = await res.json();
+                if (data.is_architect || data.clearance === "ARCHITECT") {
+                  userClearance = "ARCHITECT";
+                  isArchitect = true;
+                  try { localStorage.setItem("resync_user_clearance", "ARCHITECT"); if (window.ThemeManager) window.ThemeManager.applyTheme(window.ThemeManager.getActiveThemeId()); } catch (e) {}
+                } else if (data.is_specialist || data.is_premium || data.clearance === "SPECIALIST") {
+                  userClearance = "SPECIALIST";
+                  isSpecialist = true;
+                  try { localStorage.setItem("resync_user_clearance", "SPECIALIST"); if (window.ThemeManager) window.ThemeManager.applyTheme(window.ThemeManager.getActiveThemeId()); } catch (e) {}
+                }
+              }
+            }
+          } catch (e) {
+            console.warn("Entitlement fetch error:", e);
+          }
+        }
+
+        // Fetch pricing catalog from server
+        try {
+          const catUrl = window.ResyncApi ? await window.ResyncApi.getApiUrl("/api/client/pricing-catalog") : "/api/client/pricing-catalog";
+          const catRes = await fetch(catUrl);
+          if (catRes.ok) {
+            pricingCatalog = await catRes.json();
+            renderPricingForCadence(currentCadence);
+          }
+        } catch (e) {
+          console.warn("Pricing catalog fetch error:", e);
+        }
+
+        function renderPricingForCadence(cadence) {
+          currentCadence = cadence;
+
+          // Update active toggle button style
+          ["monthly", "weekly", "annual"].forEach((c) => {
+            const btn = document.getElementById(`cadence${c.charAt(0).toUpperCase() + c.slice(1)}Btn`);
+            if (btn) {
+              if (c === cadence) {
+                btn.style.background = "var(--yellow)";
+                btn.style.color = "#000";
+                btn.style.fontWeight = "bold";
+              } else {
+                btn.style.background = "transparent";
+                btn.style.color = "var(--yellow-dim)";
+                btn.style.fontWeight = "normal";
+              }
+            }
+          });
+
+          const specInfo = pricingCatalog?.tiers?.specialist?.cadences?.[cadence];
+          const archInfo = pricingCatalog?.tiers?.architect?.cadences?.[cadence];
+
+          if (cadence === "monthly") {
+            if (cadenceNoticeBanner) cadenceNoticeBanner.style.display = "none";
+            if (priceSpecialistEl) priceSpecialistEl.textContent = specInfo?.formattedAmount || "₹999";
+            if (priceSubSpecialistEl) priceSubSpecialistEl.textContent = "/ month";
+            if (priceArchitectEl) priceArchitectEl.textContent = archInfo?.formattedAmount || "₹1,999";
+            if (priceSubArchitectEl) priceSubArchitectEl.textContent = "/ month";
+
+            if (btnSpecialist && !isSpecialist && !isArchitect) {
+              btnSpecialist.href = "payment.html?plan=specialist_monthly&cadence=monthly";
+              btnSpecialist.textContent = "Subscribe Specialist (₹999/mo) →";
+              btnSpecialist.style.pointerEvents = "auto";
+              btnSpecialist.style.opacity = "1";
+            }
+            if (btnArchitect && !isArchitect) {
+              btnArchitect.href = "payment.html?plan=architect_monthly&cadence=monthly";
+              btnArchitect.textContent = "Subscribe Architect (₹1,999/mo) →";
+              btnArchitect.style.pointerEvents = "auto";
+              btnArchitect.style.opacity = "1";
+            }
+          } else if (cadence === "weekly") {
+            if (cadenceNoticeBanner) {
+              cadenceNoticeBanner.style.display = "block";
+              cadenceNoticeBanner.innerHTML = "⚡ <strong>WEEKLY SPRINT PASS:</strong> Rapid 7-day recurring access for intensive coding sprints &amp; assessments.";
+            }
+            if (priceSpecialistEl) priceSpecialistEl.textContent = specInfo?.formattedAmount || "₹299";
+            if (priceSubSpecialistEl) priceSubSpecialistEl.textContent = "/ week";
+            if (priceArchitectEl) priceArchitectEl.textContent = archInfo?.formattedAmount || "₹599";
+            if (priceSubArchitectEl) priceSubArchitectEl.textContent = "/ week";
+
+            if (btnSpecialist && !isSpecialist && !isArchitect) {
+              btnSpecialist.href = "payment.html?plan=specialist_weekly&cadence=weekly";
+              btnSpecialist.textContent = "Subscribe Specialist (₹299/wk) →";
+              btnSpecialist.style.pointerEvents = "auto";
+              btnSpecialist.style.opacity = "1";
+            }
+            if (btnArchitect && !isArchitect) {
+              btnArchitect.href = "payment.html?plan=architect_weekly&cadence=weekly";
+              btnArchitect.textContent = "Subscribe Architect (₹599/wk) →";
+              btnArchitect.style.pointerEvents = "auto";
+              btnArchitect.style.opacity = "1";
+            }
+          } else if (cadence === "annual") {
+            if (cadenceNoticeBanner) {
+              cadenceNoticeBanner.style.display = "block";
+              cadenceNoticeBanner.innerHTML = "⚡ <strong>ANNUAL VALUE CLEARANCE:</strong> 12-month access with 17% savings (equivalent to 2 months free).";
+            }
+            if (priceSpecialistEl) priceSpecialistEl.textContent = specInfo?.formattedAmount || "₹9,990";
+            if (priceSubSpecialistEl) priceSubSpecialistEl.textContent = "/ year (Save 17% · 2 Months Free)";
+            if (priceArchitectEl) priceArchitectEl.textContent = archInfo?.formattedAmount || "₹19,990";
+            if (priceSubArchitectEl) priceSubArchitectEl.textContent = "/ year (Save 17% · 2 Months Free)";
+
+            if (btnSpecialist && !isSpecialist && !isArchitect) {
+              btnSpecialist.href = "payment.html?plan=specialist_annual&cadence=annual";
+              btnSpecialist.textContent = "Subscribe Specialist (₹9,990/yr) →";
+              btnSpecialist.style.pointerEvents = "auto";
+              btnSpecialist.style.opacity = "1";
+            }
+            if (btnArchitect && !isArchitect) {
+              btnArchitect.href = "payment.html?plan=architect_annual&cadence=annual";
+              btnArchitect.textContent = "Subscribe Architect (₹19,990/yr) →";
+              btnArchitect.style.pointerEvents = "auto";
+              btnArchitect.style.opacity = "1";
+            }
+          }
+
+          // Preserve active current plan badge overrides
+          if (isArchitect) {
+            if (badgeArchitect) badgeArchitect.style.display = "inline-block";
+            if (btnArchitect) {
+              btnArchitect.textContent = "CURRENT ACTIVE PLAN";
+              btnArchitect.classList.add("current");
+              btnArchitect.style.pointerEvents = "none";
+            }
+          } else if (isSpecialist) {
+            if (badgeSpecialist) badgeSpecialist.style.display = "inline-block";
+            if (btnSpecialist) {
+              btnSpecialist.textContent = "CURRENT ACTIVE PLAN";
+              btnSpecialist.classList.add("current");
+              btnSpecialist.style.pointerEvents = "none";
+            }
+          } else {
+            if (badgeFree) badgeFree.style.display = "inline-block";
+            if (btnFree) {
+              btnFree.textContent = "CURRENT ACTIVE PLAN";
+              btnFree.classList.add("current");
+            }
+          }
+        }
+
+        // Attach cadence button click handlers
+        ["monthly", "weekly", "annual"].forEach((cadence) => {
+          const btn = document.getElementById(`cadence${cadence.charAt(0).toUpperCase() + cadence.slice(1)}Btn`);
+          if (btn) {
+            btn.addEventListener("click", () => renderPricingForCadence(cadence));
+          }
+        });
+
+        // Initial render with default monthly
+        renderPricingForCadence("monthly");
+
+      } catch (err) {
+        console.warn("Upgrade page initialization warning:", err);
+      }
+    })();
+  </script>
 </body>
 </html>

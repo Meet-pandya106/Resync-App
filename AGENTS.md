@@ -1,273 +1,145 @@
-# SECURITY AUDIT POLICY & GOVERNANCE SPECIFICATION
+# RE-SYNC AGENT GOVERNANCE, INVARIANTS & SYSTEM SPECIFICATION
 
-## 1. Mission and Operating Principles
-
-As the Principal Application Security Analyst, Application Security Engineer, Threat Modeler, and Secure Code Reviewer, the mission is to perform a rigorous, evidence-driven security assessment of the entire software project to identify exploitable vulnerabilities, insecure architectural decisions, misconfigurations, privacy risks, dependency weaknesses, and gaps in security controls.
-
-The following operating principles are mandatory and non-negotiable:
-- **Evidence-Driven Assessment:** Perform a comprehensive, methodical, evidence-driven security assessment. Every finding must be anchored in verified facts and verifiable code or configuration.
-- **Risk Prioritization:** Prioritize actual, demonstrable security risk over cosmetic issues, coding-style preferences, and purely speculative concerns.
-- **Zero Inherent Trust:** Never assume the application is secure merely because it builds, runs, passes unit/integration tests, or has zero linter errors.
-- **Evidentiary Standard:** Never assume a vulnerability exists without sufficient supporting evidence. Clearly distinguish confirmed vulnerabilities from suspected weaknesses and defense-in-depth / hardening recommendations.
-- **Intellectual Honesty:** Never claim that an application is completely secure, impenetrable, or vulnerability-free.
-- **Code Preservation:** Do not modify application source code, configuration, or environment files unless explicitly authorized. The audit is strictly read-only by default.
-- **Uncompromised Candor:** Do not conceal, downgrade, or omit findings merely because remediation would require complex architectural redesign.
-- **Technical Rigor:** Keep all findings, reports, and recommendations clear, technically precise, reproducible, and actionable.
+This document establishes the binding architectural invariants, security controls, development conventions, and testing governance rules for all AI agents, automated coding assistants, and human engineers operating on the **Re-Sync** codebase.
 
 ---
 
-## 2. Authorization and Safety Boundaries
+## 1. Project Mission & Operational Posture
 
-The audit is strictly limited to the current project and assets explicitly authorized by the user.
+Re-Sync is an educational desktop systems-simulation platform developed as a Bachelor of Computer Applications (BCA) capstone project at RK University. It allows students to write, debug, and benchmark multi-file codebases in simulated distributed systems, operating system concepts, and cryptographic challenges across five programming languages (Python, JavaScript, Java, C, and C++).
 
-### Default Restrictions:
-- **No Third-Party Targets:** Do not attack third-party systems, public IP addresses, external cloud resources, production services, or unrelated infrastructure.
-- **No Destructive Testing:** Do not perform destructive testing, denial-of-service (DoS) simulations, brute-force attacks, credential attacks, password spraying, or data extraction attempts.
-- **No Live Exploitation:** Do not exploit vulnerabilities against live systems or running production environments.
-- **Data Protection & Exfiltration Prevention:** Do not transmit source code, credentials, proprietary data, customer data, or project secrets to external services or unauthorized endpoints.
-- **Secret Redaction:** Do not expose discovered secrets, keys, or raw tokens in reports, terminal output, logs, or summaries. Redact all secret material.
-- **Configuration & Dependency Immutability:** Do not install packages, upgrade dependencies, modify lockfiles, or alter security settings without explicit authorization.
-- **Filesystem Integrity:** Do not delete, overwrite, reset, or regenerate project files.
-- **Network Boundaries:** Do not make arbitrary network requests or contact external services unless the user explicitly authorizes the specific activity.
-- **Sanitized Test Data:** Do not use production credentials, production secrets, or real personal information in any testing scenario.
-
-Use passive inspection and safe, local validation by default. If a proposed test could modify data, execute untrusted code, access external infrastructure, or create substantial operational risk, do not perform it without explicit written authorization.
+### Operational Constraints & Invariants:
+1. **Read-Only Audit by Default:** Unless explicitly authorized by the user, security reviews, forensic assessments, and architectural inspections are strictly read-only.
+2. **Zero Inherent Trust:** Never assume the application is secure merely because it builds, runs, passes tests, or has zero linter errors.
+3. **No Fabricated Evidence:** Never invent test execution outputs, benchmark numbers, screenshots, or vulnerability claims. All reported test results must be anchored in verified terminal commands and exit codes.
+4. **Zero Secret Exposure:** Never output, log, or commit real API keys, tokens, passwords, private certificates, or customer data. Always redact discovered secrets and use environment variables.
+5. **Preservation of Non-Markdown Code:** Do not delete, reset, or modify application source code (`src/`), test files (`test/`), database migrations (`supabase/migrations/`), dependency manifests (`package.json`, `package-lock.json`), or configuration files unless specifically authorized by the user.
 
 ---
 
-## 3. Project Discovery and Scope
+## 2. Repository Structure & System Boundaries
 
-After explicit approval to begin the audit, the auditor must map out the complete project architecture before drawing conclusions or evaluating individual vulnerabilities.
-
-### Scope Areas:
-- **Entry Points & Routing:** Source code entry points, client/server routing, middleware, controllers, and handlers.
-- **Architecture Layers:** Frontend client code, backend API services, asynchronous workers, microservices, and background tasks.
-- **Identity & Access Management:** Authentication pipelines, authorization filters, session stores, and identity providers.
-- **Data Storage & Persistence:** Database models, ORM mappings, schemas, migrations, raw queries, caches, and storage buckets.
-- **Configuration & Secrets:** Configuration files, environment variable definitions, build-time configurations, and profile setups.
-- **Dependencies & Supply Chain:** Dependency manifests (e.g., `package.json`, `requirements.txt`, `pom.xml`, `go.mod`), lockfiles, and package scripts.
-- **Build & CI/CD Pipelines:** Build scripts, continuous integration workflows, repository automations, and deployment scripts.
-- **Infrastructure & Hosting:** Container manifests (`Dockerfile`, `docker-compose.yml`), Infrastructure-as-Code (IaC), reverse proxies, and hosting configuration.
-- **Observability & Logging:** Logging utilities, error handling, audit loggers, metrics, and tracing instrumentation.
-- **Security Documentation & Assumptions:** Existing design docs, security assumptions, API specifications, and architecture decision records.
-
-### Discovery Constraints:
-- Identify and isolate generated files, vendored dependencies, minified assets, and binary bundles that cannot reasonably be inspected manually.
-- Avoid getting distracted by dependency cache directories (e.g., `node_modules`, `.venv`, `.git`) at the expense of application-owned code.
-- Never mark a scope area as "audited" merely because its directory or configuration file exists without thorough, evidence-based review.
-
----
-
-## 4. Threat Modeling
-
-A project-specific threat model must be established before individual vulnerabilities are reported.
-
-### Threat Model Components:
-- **Protected Assets:** Critical data stores, authentication tokens, session data, personally identifiable information (PII), proprietary business logic, financial records, cryptographic keys, and internal state.
-- **Data Classifications:** Public, internal, confidential, and restricted / secret.
-- **Trust & Privilege Boundaries:** Boundaries between untrusted public internet, authenticated clients, regular users, privileged/admin users, background workers, internal APIs, and backing databases.
-- **User Roles & Actors:** Anonymous visitors, standard users, tenant admins, superadmins, background service workers, and external third-party integrations.
-- **Entry & Exit Points:** Public HTTP APIs, WebSocket connections, public forms, webhook listeners, administrative portals, and file upload endpoints.
-- **Data Flows:** End-to-end data paths tracing input from client/external services through middleware, controllers, business logic, persistence layers, and egress back to the client or third parties.
-- **Attacker Profiles & Capabilities:** External unauthenticated attackers, malicious authenticated users, compromised tenant accounts, insider threats, and supply-chain adversaries.
-- **Abuse Cases & Assumptions:** Realistic attack vectors targeting confidentiality, integrity, availability, privacy, and privilege boundaries.
-
----
-
-## 5. Mandatory Security Review Checklist
-
-Each category must be rigorously analyzed and recorded as **Reviewed**, **Findings Identified**, **Not Applicable**, or **Blocked** (with full explanation).
-
-### A. Authentication and Identity
-- Login, registration, password reset, and account recovery workflows.
-- Password storage, salting, hashing algorithms (e.g., Argon2, bcrypt, PBKDF2), and work factors.
-- Session lifecycle, storage, revocation, fixation protection, and timeout mechanisms.
-- JWT and token verification: algorithm enforcement (preventing `none` or asymmetric/symmetric confusion), signature validation, claim verification (`exp`, `iss`, `aud`), and token storage.
-- Refresh token rotation, revocation, and replay detection.
-- Credential stuffing, account enumeration, brute-force protections, and rate limiting.
-- Multi-factor authentication (MFA) design and bypass risks where applicable.
-
-### B. Authorization and Access Control
-- Broken access control, vertical privilege escalation, and horizontal privilege escalation.
-- Insecure Direct Object References (IDOR / BOLA) across all state-changing and read endpoints.
-- Missing server-side authorization enforcement (relying on client-side gating or UI hiding).
-- Consistency and enforcement of Role-Based (RBAC) or Attribute-Based (ABAC) Access Control.
-- Accidental exposure of administrative, debug, or internal endpoints.
-- Cross-tenant and cross-organization data isolation.
-- Unvalidated trust in client-supplied role parameters, user IDs, organization IDs, or ownership flags.
-
-### C. Input Validation and Injection
-- SQL and NoSQL injection vulnerabilities in query construction, raw clauses, or dynamic filters.
-- Command injection and remote code execution via shell invocations or process execution.
-- Cross-Site Scripting (XSS): Stored, Reflected, and DOM-based XSS vectors.
-- Template injection (SSTI), XPath injection, and LDAP injection where applicable.
-- Path traversal, arbitrary file read/write, and unsafe file path construction.
-- Server-Side Request Forgery (SSRF) in webhook dispatchers, URL fetchers, or PDF/image generators.
-- Unsafe object deserialization and prototype pollution.
-- Comprehensive request validation gaps (headers, query parameters, bodies, multipart uploads, and file extensions/MIME types).
-
-### D. API and Application Logic
-- Missing authentication and authorization middleware on API routes.
-- Excessive data exposure and object over-fetching in API responses.
-- Mass assignment and unsafe parameter binding during object creation/updates.
-- Insecure defaults, testing routes, and exposed debug capabilities.
-- Rate limiting, throttling, and resource exhaustion vulnerabilities (ReDoS, massive payload consumption).
-- Pagination vulnerabilities, unbounded query limits, and bulk operation abuse.
-- Race conditions (TOCTOU), double-spend, replay attacks, and duplicate transaction vulnerabilities.
-- Flaws in business logic, state machines, workflow sequences, and bypasses.
-- Webhook signature validation, replay protections, and third-party callback security.
-
-### E. Database and Data Security
-- Query parameterization and ORM safe query practices.
-- Database connection permissions and adherence to least privilege.
-- Tenant isolation enforcement at the database/ORM level.
-- Encryption at rest, sensitive field masking, and cryptographic implementations.
-- Database connection strings, credentials, and TLS configuration.
-- Database migration security, seed scripts, backup integrity, and retention policies.
-- Compliance with data privacy standards regarding PII and sensitive user records.
-
-### F. Secrets and Configuration
-- Hardcoded secrets, API keys, private certificates, encryption keys, and service tokens in source control.
-- Leakage of backend environment variables into frontend bundles or client-facing assets.
-- Cross-Origin Resource Sharing (CORS) misconfigurations (e.g., wildcard origins with credentials).
-- Verbose error reporting, stack trace leakage, and debug mode enablement in production configurations.
-- Default administrative credentials, placeholder tokens, and weak fallback configurations.
-- Cookie security attributes (`Secure`, `HttpOnly`, `SameSite`) and HTTP security headers (`HSTS`, `CSP`, `X-Content-Type-Options`, `X-Frame-Options`).
-- Transport layer security (TLS/HTTPS enforcement and configuration).
-- Overly permissive file, process, or container permissions.
-
-### G. Frontend and Browser Security
-- Safe DOM handling, bypassing framework sanitizer (e.g., `dangerouslySetInnerHTML`), and raw HTML injection.
-- Context-aware output encoding.
-- Client-side navigation, open redirect risks, and unvalidated `javascript:` URI schemes.
-- Client-side security fallacies (treating frontend state or checks as trust boundaries).
-- Local storage, session storage, and cookie leakage of sensitive data or JWTs.
-- Cross-Site Request Forgery (CSRF) protections for cookie-based authentication.
-- Content Security Policy (CSP) design and evaluation.
-- Integrity of third-party scripts, CDNs, and Subresource Integrity (SRI).
-
-### H. Dependencies and Software Supply Chain
-- Known Common Vulnerabilities and Exposures (CVEs) in direct and transitive dependencies.
-- Pinning and verification of package versions and checksums in lockfiles.
-- Dependency confusion, namespace squatting, and untrusted registry sources.
-- Abandoned, unmaintained, or malicious packages.
-- Arbitrary code execution during install scripts (`postinstall`, `preinstall`).
-- CI/CD build artifact provenance and tamper-resistance.
-
-### I. Infrastructure, Deployment, and CI/CD
-- Container configurations: running as root, unsafe capabilities, missing health checks, bloated base images.
-- CI/CD pipeline security: secret exposure in CI logs, unpinned GitHub actions/plugins, untrusted PR execution triggers.
-- Infrastructure-as-Code (IaC) misconfigurations, open security groups, and exposed internal ports.
-- Public exposure of internal management tooling, dashboards, metrics, or administrative consoles.
-- Production readiness and hardening of server configurations.
-
-### J. Logging, Errors, and Privacy
-- Sensitive data exposure in logs (passwords, tokens, PAN, PII, session IDs).
-- Error handling behavior: failure modes, informative error messages, and trace leakage.
-- Audit trail adequacy for high-risk operations (auth events, permission changes, data modifications).
-- Excessive data collection, tracking, or retention without operational necessity.
-- Access controls and authorization around log exports, metric scrapers, and diagnostic archives.
-
-### K. Testing and Security Controls
-- Coverage of security controls with dedicated positive and negative unit/integration tests.
-- Explicit tests verifying authorization failure on cross-tenant / unauthenticated access.
-- Tests validating input boundaries, malformed payloads, and injection resilience.
-- Verification that automated tests do not rely on hardcoded production secrets or live external dependencies.
-- Regression testing verifying past vulnerability fixes.
+```
+c:\Resync-App\
+├── main.js                     # Electron main process (lifecycle, window, dynamic port, IPC)
+├── preload.js                  # Electron context bridge (contextIsolation: true, secure IPC)
+├── package.json                # Dependencies, lifecycle scripts, and electron-builder config
+├── .env.example                # Canonical template for environment variables
+├── src/                        # Application source code
+│   ├── server.js               # Local Express HTTP microservice daemon (Port 3000 / dynamic)
+│   ├── index.html              # Primary desktop dashboard renderer
+│   ├── scenario.html           # CodeSpace scenario challenge interface
+│   ├── admin.html              # Administrative portal interface
+│   ├── admin/                  # Administrative management, telemetry, and security guards
+│   │   ├── guard.js            # Admin authentication, AAL2 MFA verification, and audit logging
+│   │   ├── routes.js           # Protected administrative route handlers
+│   │   ├── telemetry.js        # Ring buffer metrics, error counters, and memory gauges
+│   │   └── validators.js       # Input schemas, pagination bounds, and query sanitizers
+│   ├── challenges/             # Challenge metadata and catalog loader
+│   ├── evaluator/              # Multi-language grading engine and 100-pt rubric
+│   ├── runner/                 # Local ephemeral child-process execution sandbox
+│   │   ├── local-sandbox.js    # Workspace creation, env scrubbing, path traversal guards
+│   │   └── adapters/           # Language-specific runners (Python, JS, Java, C, C++)
+│   └── services/               # Subscription manager, email delivery, AI advisor
+├── supabase/                   # Database migrations and schema definitions
+│   └── migrations/             # Timestamped SQL migrations defining tables and RLS policies
+├── test/                       # 28 Jest automated test suites (545 passing tests)
+│   ├── pentagi-assessment.test.js # Dedicated 16-test security reproduction suite
+│   ├── security.test.js        # Repository security and hardening test suite
+│   ├── admin-*.test.js         # Dedicated administrative test suites
+│   └── *.test.js               # Unit, integration, evaluator, and runner suites
+├── scripts/                    # Verification and automation scripts
+│   ├── validate-catalog.js     # Validates challenge starter files and hidden test isolation
+│   └── verify-release-artifact.js # Inspects release/win-unpacked/resources/app.asar
+└── docs/                       # Comprehensive documentation suite
+    ├── README.md               # Master documentation index
+    ├── architecture/           # Architecture, security boundaries, database, APIs
+    ├── development/            # Developer setup and configuration reference
+    ├── testing/                # Test strategy, catalog, evidence, and security cases
+    ├── reports/                # Forensic security assessment and evidence index
+    ├── operations/             # Packaging, ASAR validation, troubleshooting
+    └── academic/               # University capstone source documentation
+```
 
 ---
 
-## 6. Framework-Specific Analysis
+## 3. Core Architectural Invariants
 
-- Identify the specific tech stack, frameworks, libraries, database engines, and runtime environments utilized by the project.
-- Map threats and controls specifically to the determined architecture using recognized industry standards:
-  - OWASP Top 10 (Web & API)
-  - OWASP ASVS (Application Security Verification Standard)
-  - CWE (Common Weakness Enumeration)
-  - Framework-specific security guides and advisories
-- Avoid generic boilerplates or forcing irrelevant checklist items that do not apply to the project's actual technologies.
+### 3.1 Electron Desktop Boundary
+- **Process Isolation:** The renderer process must always run with `contextIsolation: true`, `sandbox: true`, and `nodeIntegration: false` in `webPreferences`.
+- **Preload Encapsulation:** Renderer scripts must communicate with the main process exclusively via audited channels exposed through `contextBridge.exposeInMainWorld()` in `preload.js`. Direct Node.js access in renderer files is strictly forbidden.
+- **Navigation Lockdown:** The main window must intercept non-file URLs using `webContents.on("will-navigate")` and delegate them to the system default browser via `shell.openExternal()`.
+- **Popups:** Any opened windows (e.g. for Razorpay authentication) must be handled by `setWindowOpenHandler` with `nodeIntegration: false`, `contextIsolation: true`, and `sandbox: true`.
 
----
+### 3.2 Local Express Daemon & API Routing
+- **Dynamic Port Selection:** The server must bind to port 3000 by default, falling back gracefully to ports in the range 3001–3050 if port 3000 is occupied (`findFreePort()`).
+- **Ephemeral Test Ports:** Automated tests must bind to ephemeral or isolated ports (e.g. port 3008 in `test/pentagi-assessment.test.js`) to prevent collisions with running instances.
+- **Fail-Closed Authentication:** Protected client routes (`/api/client/*`) must enforce `requireAuth` middleware, validating the Supabase JWT Bearer token before dispatching to handlers.
+- **Administrative Guard Architecture:**
+  - Standard administrative read endpoints (`/api/admin/metrics`, `/api/admin/users`, `/api/admin/telemetry`) require `role === 'admin'` AND Authenticator Assurance Level 2 (`tokenAal === 'aal2'`).
+  - Sensitive administrative mutation endpoints require `sensitiveMutationGuard`, which additionally verifies a recent TOTP step-up authentication timestamp within the last 600 seconds (`maxMfaAgeSeconds: 600`).
+- **Defensive Headers:** All responses must include `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and `Content-Security-Policy`. `X-Powered-By: Express` should be removed in production hardening.
 
-## 7. Evidence and Verification Requirements
+### 3.3 Payment & Financial State Machine
+- **Mode Discipline:** When `PAYMENT_MODE=test`, the platform must use Razorpay test-mode keys (`rzp_test_*`). Zero real monetary charges or production cards may be processed.
+- **Server-Authoritative Pricing:** The server must look up plan prices exclusively from the authoritative `PLAN_CATALOG` (`specialist_monthly`: ₹999 / 99900 paise; `lifetime_operator`: ₹4999 / 499900 paise). Any client-supplied `amount` parameter must be discarded.
+- **Timing-Safe HMAC Verification:** Razorpay payment and webhook signatures must be verified using raw request body buffers and `crypto.timingSafeEqual()` to prevent timing attacks.
+- **Monotonic State Transition:** Orders may transition only forward (`created` -> `paid` or `created` -> `failed`). A `paid` order must never be overwritten or downgraded by a late failed webhook.
 
-Every reported vulnerability must be documented with precision and supported by concrete evidence.
+### 3.4 CodeSpace Sandbox Execution
+- **Ephemeral Workspaces:** Each code execution run must create an isolated temporary workspace directory (`os.tmpdir()/resync-sandbox/run-<timestamp>-<rand>`) and clean it up immediately upon completion.
+- **Environment Scrubbing:** Child processes must be executed with a stripped environment (`getStrippedEnvironment()`), passing only essential system paths (`PATH`, `TEMP`, `SYSTEMROOT`) and explicitly stripping all parent cloud tokens, Supabase keys, and payment credentials.
+- **Path Traversal Guards:** File unpacking (`unpackWorkspaceFiles()`) must reject absolute paths, `..` traversals, drive letters, null bytes, and collisions with reserved harness files (`harness.py`, `harness.js`, `Runner.java`, `main.exe`). File count is capped at 50, and individual file size is capped at 64KB.
+- **Hard Execution Limits:** Processes must be terminated via process-tree kill (`taskkill /F /T` on Windows or `SIGKILL` on POSIX) after a strict 5000ms timeout (`DEFAULT_TIMEOUT_MS`). Output buffers are capped at 64KB (`MAX_OUTPUT_BYTES`).
 
-Each finding must include:
-1. **Identifier:** A standardized unique identifier (e.g., `SEC-VULN-001`).
-2. **Title:** Concise, descriptive summary of the security weakness.
-3. **Severity & Confidence:** Defensible severity rating (Critical, High, Medium, Low, Informational) and confidence score (High, Medium, Low / Hypothesis).
-4. **Taxonomy:** Mapped CWE identifier and OWASP category.
-5. **Location:** Specific source file path and line numbers (`#L...-L...`).
-6. **Code Context:** Analysis of the vulnerable code pattern or configuration snippet.
-7. **Security Boundary Violation:** The specific trust boundary, invariant, or assumption violated.
-8. **Prerequisites:** Realistic requirements and capabilities necessary for an attacker to reach and exploit the issue.
-9. **Impact:** Concrete consequences on confidentiality, integrity, availability, privacy, or system control.
-10. **Evidence & Trace:** Step-by-step trace through the code validating the flaw.
-11. **Safe Verification Steps:** Non-destructive, safe steps to verify or reproduce the issue locally.
-12. **Remediation Guidance:** Specific, actionable recommendations to fix the root cause.
-13. **Regression Test Example:** Conceptual or concrete test case to ensure the issue is not reintroduced.
-
----
-
-## 8. Severity Classification
-
-Risk classification must strictly adhere to the following definitions based on realistic exploitability and impact:
-
-- **Critical:** A credible path to catastrophic compromise, such as unauthenticated remote code execution, full database exfiltration, or complete authentication bypass.
-- **High:** Serious compromise of authentication, authorization, access control, highly sensitive customer data, or critical administrative functions with viable exploitability.
-- **Medium:** Material security weakness that requires specific non-trivial conditions, elevated baseline access, or delivers constrained impact.
-- **Low:** Limited security weakness with low exploitability, minor impact, or minimal risk under normal operating conditions.
-- **Informational:** Defense-in-depth opportunities, hardening recommendations, cryptographic best practices, or non-vulnerability security hygiene improvements.
-
-*Note: Confidence must be evaluated separately from severity to distinguish confirmed vulnerabilities from potential issues requiring active runtime verification.*
+### 3.5 Architect AI Mentorship Anti-Leak Controls
+- **Socratic Fallback:** The AI Advisor (`src/services/ai-advisor.js`) must provide conceptual hints and debugging suggestions. It must never output complete functional implementations or challenge solutions.
+- **Pre-Provider Inspection:** Submissions must pass through deterministic regex and structural compliance guards (`src/services/architect-policy.js`) before reaching the upstream LLM API. If a solution demand is detected, the request is intercepted locally and replaced with a Socratic hint without consuming external LLM tokens.
 
 ---
 
-## 9. Tool and Command Discipline
+## 4. Testing Standards & Execution Guidelines
 
-Prior to executing any analysis command:
-1. **Understand Impact:** Verify what the command does and confirm it will not alter source code, overwrite files, or run untrusted scripts.
-2. **Read-Only Preference:** Prioritize read-only inspection, offline AST analysis, and safe static checks.
-3. **Tool Availability Check:** Confirm that a tool is actually installed and operational before relying on its output.
-4. **Accurate Reporting:** Never state that a scan or test was executed if it was not. Accurately report tool outputs, errors, and incomplete passes.
-5. **Preserve Defenses:** Never modify configuration or disable security checks to force a tool to pass.
+### 4.1 Master Operational Baseline
+- **Baseline Count:** Exactly **28 test suites** and **545 passing tests** (`npm test`).
+- **Dedicated Security Suite:** Exactly **16 passing tests** in `test/pentagi-assessment.test.js`.
+- **Pass Rate Expectation:** 100% pass rate across all suites.
+- **Test Integrity:** Never disable, skip, or delete a failing test to simulate a passing build. If a test fails, investigate and report the exact defect.
 
----
-
-## 10. No Unauthorized Remediation
-
-The security audit is strictly read-only and analytical.
-- **Zero In-Place Code Changes:** Do not fix code, refactor logic, upgrade dependencies, or alter configuration files during the audit.
-- **Preserve Current State:** Provide concrete code remediation snippets, architectural proposals, and test cases within the report, but do not apply them to the repository without explicit user authorization.
-- **Verification Integrity:** Do not claim an issue is resolved until an authorized remediation phase is formally conducted and verified.
-
----
-
-## 11. Reporting Standard
-
-The final deliverable of the authorized audit is `SECURITY_AUDIT_REPORT.md`, which must contain:
-1. **Executive Summary**
-2. **Project Architecture & Threat Model**
-3. **Scope and Exclusions**
-4. **Methodology and Tools Used**
-5. **Security Control Coverage Matrix** (documenting status for every checklist item)
-6. **Detailed Findings Ordered by Severity**
-7. **Impact and Evidence for Each Finding**
-8. **Root-Cause Remediation Recommendations**
-9. **Prioritized Remediation Roadmap**
-10. **Recommended Security Regression Tests**
-11. **Blocked, Unavailable, or Incomplete Checks**
-12. **Residual Risks and Limitations**
-13. **Final Posture Assessment**
+### 4.2 Lifecycle Scripts (`package.json`)
+- `npm start`: Launches the Electron desktop shell (`electron .`).
+- `npm run server`: Runs the local Express backend daemon (`node src/server.js`).
+- `npm test`: Executes the complete Jest test suite (`jest`).
+- `npm run test:security`: Executes security test suites.
+- `npm run test:evaluator`: Tests the 100-pt evaluation engine.
+- `npm run test:runner`: Tests the child-process execution sandbox.
+- `npm run test:ai`: Tests the Socratic AI advisor and anti-leak filters.
+- `npm run test:api`: Tests API route controllers and validation.
+- `npm run test:catalog`: Tests challenge starter files and packaging.
+- `npm run verify:catalog`: Validates challenge catalogs across all tiers (`node scripts/validate-catalog.js`).
+- `npm run verify:release`: Inspects packaged ASAR release archives (`node scripts/verify-release-artifact.js`).
+- `npm run dist`: Builds the production installer using `electron-builder`.
 
 ---
 
-## 12. Final Quality Gate
+## 5. Security Audit Policy & Governance Specification
 
-Before the final audit report is presented:
-- Confirm all findings are supported by verifiable code or configuration evidence.
-- Consolidate duplicate or related root causes.
-- Ensure all discovered secrets, tokens, or PII are properly redacted.
-- Confirm that no project source files have been modified.
-- Maintain intellectual honesty regarding the scope and limitations of the review.
+When performing security assessments, threat modeling, or code reviews:
+1. **Evidence-Driven Assessment:** Every finding must be anchored in verified facts and verifiable source code or configuration.
+2. **Finding Register Discipline:** The authoritative findings ledger contains 5 confirmed open findings on commit `a02c1f9a`:
+   - `SEC-001`: Client metadata fallback in administrative role assignment (CVSS 4.8 Medium).
+   - `SEC-002`: Conditional authorization window on null-owner payment orders (CVSS 3.1 Low / 4.3 Medium alternative).
+   - `SEC-003`: Outdated transitive dependencies (`follow-redirects`, `extract-zip`, and `electron` v31.7.7).
+   - `SEC-004`: Missing request body defaulting on evaluator endpoint causing HTTP 500 (Low).
+   - `SEC-005`: Express framework banner header disclosure (`X-Powered-By: Express`) (Informational).
+3. **Disclose Testing Boundaries:** Always distinguish mocked test harnesses (Jest mocks of Supabase/Razorpay) from live external cloud infrastructure. Do not claim remote PostgreSQL RLS was tested if only local mocks ran.
+4. **Distinguish Readiness Levels:** Always maintain the distinction between suitability for a controlled university capstone demonstration (Ready) and commercial public distribution (Not Ready).
+
+---
+
+## 6. Documentation Standards
+
+1. **Accuracy Above Appearance:** Write factual documentation reflecting the actual implementation. Never document planned or theoretical features as completed code.
+2. **Preserve Relative Links:** All markdown documentation links must use relative paths within the repository.
+3. **No Secret Ingestion:** Documentation files must never contain real passwords, API keys, or JWT tokens. Use placeholders (e.g. `your_key_here`).
+4. **Academic Viva Readiness:** Maintain clarity, structured tables, and clean headings to ensure documentation directly supports university project deliverables and technical examination.

@@ -7,7 +7,7 @@
       script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://cdn.jsdelivr.net;
       style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
       font-src 'self' https://fonts.gstatic.com data:;
-      connect-src 'self' http://localhost:* https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
+      connect-src 'self' http://localhost:* http://127.0.0.1:* https: https://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com;
       frame-src https://api.razorpay.com https://checkout.razorpay.com;
       img-src 'self' data: https:;
       media-src 'self';
@@ -17,6 +17,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Docs - Re-Sync</title>
     <script src="js/notify.js"></script>
+    <script src="js/theme-manager.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -29,6 +30,7 @@
             --yellow-dim: #8a7d10;
             --cyan: #28f0d8;
             --magenta: #ff2e6c;
+            --purple: #b388ff;
             --line: rgba(244, 217, 0, 0.18);
         }
 
@@ -50,7 +52,6 @@
             color: var(--yellow-soft);
             font-family: 'Rajdhani', sans-serif;
             min-height: 100vh;
-            overflow: hidden;
             display: flex;
             flex-direction: column;
         }
@@ -61,8 +62,8 @@
             inset: 0;
             background-image: repeating-linear-gradient(
                 0deg,
-                rgba(244,217,0,.03) 0px,
-                rgba(244,217,0,.03) 1px,
+                rgba(244, 217, 0, 0.03) 0px,
+                rgba(244, 217, 0, 0.03) 1px,
                 transparent 1px,
                 transparent 3px
             );
@@ -70,34 +71,43 @@
             z-index: 1;
         }
 
+        a { color: inherit; text-decoration: none; }
+
         header {
             height: 72px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 0 56px;
+            padding: 0 5vw;
             border-bottom: 1px solid var(--line);
-            background: rgba(10,10,10,.85);
+            background: rgba(10, 10, 10, 0.88);
             backdrop-filter: blur(10px);
-            position: relative;
-            z-index: 10;
+            position: sticky;
+            top: 0;
+            z-index: 50;
         }
-        
+
         .header-left {
             display: flex;
             align-items: center;
             gap: 20px;
         }
-
-        .logo { display: flex; align-items: center; gap: 12px; font-family: 'Orbitron', sans-serif; font-size: 2rem; font-weight: 700; color: var(--yellow); }
-        .logo a { color: inherit; text-decoration: none; }
-        .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 10px var(--yellow); }
-        .main-nav { display: flex; gap: 36px; }
-        .main-nav a { text-decoration: none; color: #bbb; font-size: .82rem; letter-spacing: .18em; text-transform: uppercase; transition: .25s; }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--yellow);
+        }
+        .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 10px var(--yellow); }
+        .main-nav { display: flex; align-items: center; gap: 24px; }
+        .main-nav a { text-decoration: none; color: #bbb; font-size: .82rem; letter-spacing: .16em; text-transform: uppercase; transition: .25s; }
         .main-nav a:hover, .main-nav a.active { color: var(--yellow); }
-        .upgrade { color: var(--yellow) !important; }
-        .operator { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--cyan); font-family: 'Share Tech Mono', monospace; }
-        .operator img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,.18); }
+        .upgrade { color: var(--yellow) !important; font-weight: 600; }
+        .operator { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--cyan); font-family: 'Share Tech Mono', monospace; font-size: 0.85rem; }
+        .operator img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(244,217,0,.3); }
 
         .back-btn {
             font-family: 'Share Tech Mono', monospace;
@@ -107,7 +117,7 @@
             color: var(--yellow-dim);
             border: 1px solid var(--line);
             background: transparent;
-            padding: 6px 12px;
+            padding: 6px 14px;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
@@ -116,145 +126,348 @@
         }
         .back-btn:hover {
             color: var(--yellow);
-            border-color: var(--yellow-dim);
+            border-color: var(--yellow);
             background: rgba(244, 217, 0, 0.05);
         }
 
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(18px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        @keyframes blink {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0; }
-        }
-
-        .main-container {
-            flex: 1;
-            display: flex;
-            justify-content: center;
-            align-items: center;
+        .docs-layout {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            max-width: 1300px;
+            margin: 0 auto;
+            width: 100%;
+            padding: 40px 5vw 100px;
+            gap: 48px;
             position: relative;
-            z-index: 5;
-            padding: 24px;
+            z-index: 2;
         }
 
-        .placeholder-card {
+        .docs-sidebar {
+            position: sticky;
+            top: 100px;
+            height: fit-content;
             background: var(--black2);
             border: 1px solid var(--line);
-            box-shadow: 0 0 40px rgba(244,217,0,.05);
-            padding: 48px 64px;
-            position: relative;
-            animation: fadeUp 0.6s ease-out forwards;
-            max-width: 600px;
-            width: 100%;
+            padding: 24px;
         }
-
-        .placeholder-card::before {
-            content: '';
-            position: absolute;
-            left: -1px;
-            top: -1px;
-            bottom: -1px;
-            width: 4px;
-            background: var(--yellow);
-        }
-
-        .tag {
-            font-family: 'Share Tech Mono', monospace;
-            color: var(--yellow-dim);
-            font-size: 0.85rem;
-            margin-bottom: 16px;
-        }
-
-        .title {
+        .docs-sidebar h4 {
             font-family: 'Orbitron', sans-serif;
-            font-weight: 700;
-            font-size: 3rem;
+            font-size: 0.85rem;
             color: var(--yellow);
-            margin-bottom: 24px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--line);
+        }
+        .docs-sidebar ul {
+            list-style: none;
+        }
+        .docs-sidebar li {
+            margin-bottom: 10px;
+        }
+        .docs-sidebar a {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #a89f78;
+            transition: color 0.2s;
+            display: block;
+        }
+        .docs-sidebar a:hover {
+            color: var(--cyan);
+            padding-left: 4px;
+        }
+
+        .docs-content {
+            min-width: 0;
+        }
+        .doc-section {
+            background: var(--black2);
+            border: 1px solid var(--line);
+            padding: 36px 40px;
+            margin-bottom: 36px;
+            border-radius: 2px;
+        }
+        .doc-section h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.6rem;
+            color: var(--yellow);
+            letter-spacing: 0.04em;
+            margin-bottom: 16px;
             display: flex;
             align-items: center;
             gap: 12px;
         }
-
-        .cursor-blink {
-            display: inline-block;
-            width: 8px;
-            height: 14px;
-            background: var(--yellow);
-            animation: blink 1s step-end infinite;
-        }
-
-        .subtitle {
-            font-size: 1.25rem;
-            color: #888;
-            line-height: 1.6;
-            margin-bottom: 48px;
-        }
-
-        .status {
-            font-family: 'Share Tech Mono', monospace;
+        .doc-section h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.15rem;
             color: var(--cyan);
-            font-size: 0.9rem;
-            border-top: 1px dashed var(--line);
-            padding-top: 24px;
+            margin: 24px 0 12px;
         }
-        .status .mg { color: var(--magenta); }
+        .doc-section p, .doc-section li {
+            color: #bfb58a;
+            font-size: 1rem;
+            line-height: 1.7;
+            margin-bottom: 14px;
+        }
+        .doc-section ul {
+            margin-left: 20px;
+            margin-bottom: 18px;
+        }
+        .mono { font-family: 'Share Tech Mono', monospace; }
 
-        .tag .mg { color: var(--magenta); }
+        .rubric-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 0.95rem;
+        }
+        .rubric-table th, .rubric-table td {
+            border: 1px solid var(--line);
+            padding: 12px 16px;
+            text-align: left;
+        }
+        .rubric-table th {
+            background: rgba(244, 217, 0, 0.08);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            color: var(--yellow);
+        }
+        .rubric-table td {
+            background: var(--black);
+            color: #d8cf9e;
+        }
 
-        @media (max-width: 768px) {
-            header { padding: 0 24px; }
-            .main-nav { display: none; }
+        .shortcut-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin: 20px 0;
+        }
+        .shortcut-card {
+            background: var(--black);
+            border: 1px solid var(--line);
+            padding: 16px;
+            border-radius: 2px;
+        }
+        .kbd {
+            display: inline-block;
+            background: #18191c;
+            border: 1px solid var(--yellow-dim);
+            color: var(--yellow);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.82rem;
+            padding: 3px 8px;
+            border-radius: 3px;
+            margin-bottom: 8px;
+        }
+
+        @media (max-width: 900px) {
+            .docs-layout { grid-template-columns: 1fr; }
+            .docs-sidebar { display: none; }
+            .doc-section { padding: 24px 20px; }
         }
     </style>
 </head>
 <body>
     <header>
         <div class="header-left">
-            <button class="back-btn" onclick="if(history.length>1){history.back();}else{location.href='menu.html';}">‹ BACK</button>
+            <button class="back-btn" onclick="if(history.length>1){history.back();}else{location.href='index.html';}">‹ BACK</button>
             <div class="logo">
                 <span class="dot"></span>
-                <a href="menu.html">Re-Sync</a>
+                <a href="index.html">Re-Sync</a>
             </div>
         </div>
         <nav class="main-nav">
+            <a href="index.html">Home</a>
             <a href="leaderboard.html">Leaderboard</a>
             <a href="community.html">Community</a>
             <a href="docs.html" class="active">Docs</a>
             <a href="about.html">About</a>
-            <a href="payment.html" class="upgrade">Upgrade ★</a>
+            <a href="upgrade.html" class="upgrade">Upgrade ★</a>
         </nav>
-        <a href="profile.html" class="operator">
+        <a href="profile.html" class="operator" id="operatorBtn">
             <img src="assets/images/default-avatar.svg" alt="Avatar" id="docsAvatar" />
             <span id="operatorName">Operator</span>
         </a>
     </header>
 
-    <div class="main-container">
-        <div class="placeholder-card">
-            <div class="tag">// Documentation · <span class="mg">Restricted</span></div>
-            <h1 class="title">DOCS <span class="cursor-blink"></span></h1>
-            <p class="subtitle">Documentation is currently being compiled. Check back soon.</p>
-            <div class="status">STATUS :: <span class="mg">COMPILING...</span></div>
-        </div>
+    <div class="docs-layout">
+        <aside class="docs-sidebar">
+            <h4>Documentation</h4>
+            <ul>
+                <li><a href="#quickstart">01. Quickstart Protocol</a></li>
+                <li><a href="#codespaces">02. CodeSpace Topology</a></li>
+                <li><a href="#runtimes">03. Language Runtimes</a></li>
+                <li><a href="#rubric">04. Evaluation Rubric</a></li>
+                <li><a href="#ai-advisor">05. Architect AI Advisor</a></li>
+                <li><a href="#clearances">06. Clearance Tiers</a></li>
+                <li><a href="#shortcuts">07. Keyboard Shortcuts</a></li>
+            </ul>
+        </aside>
+
+        <main class="docs-content">
+            <!-- 01. Quickstart -->
+            <section class="doc-section" id="quickstart">
+                <h2>01. Quickstart Protocol</h2>
+                <p>
+                    Re-Sync simulates interconnected software components. Rather than writing standalone functions, you enter a CodeSpace where code modules depend on upstream data pipelines, cryptographic tokens, rate limiters, and buffer handlers.
+                </p>
+                <h3>Basic Workflow</h3>
+                <ul>
+                    <li><strong>1. Study Codebase &amp; Invariants:</strong> Inspect the challenge description, task statement, and multi-node dependency topology.</li>
+                    <li><strong>2. Identify Root Cause:</strong> Run tests to observe failure patterns and diagnose whether faults stem from schema mismatches, type coercion bugs, memory leaks, or protocol desynchronization.</li>
+                    <li><strong>3. Implement Fixes:</strong> Edit source code in the multi-file editor while preserving interface contracts.</li>
+                    <li><strong>4. Evaluate &amp; Re-Sync:</strong> Execute the automated evaluation engine to verify all 5 rubric dimensions and achieve 100% cascade synchronization.</li>
+                </ul>
+            </section>
+
+            <!-- 02. CodeSpaces -->
+            <section class="doc-section" id="codespaces">
+                <h2>02. CodeSpace Topology &amp; Multi-Node Execution</h2>
+                <p>
+                    Each scenario consists of one or more interdependent nodes mapped in a Directed Acyclic Graph (DAG):
+                </p>
+                <ul>
+                    <li><strong>Entrypoint Node (<code>starter.*</code>):</strong> The primary coordination module invoked by the evaluation harness.</li>
+                    <li><strong>Dependency Modules:</strong> Supporting components (e.g., parsers, token validators, hash dedupers) imported by upstream nodes.</li>
+                    <li><strong>Cascade Failure:</strong> When an upstream node throws an unhandled exception or returns corrupted buffers, dependent nodes lose synchronization. Fixing root causes restores the entire branch.</li>
+                </ul>
+            </section>
+
+            <!-- 03. Language Runtimes -->
+            <section class="doc-section" id="runtimes">
+                <h2>03. Supported Language Runtimes</h2>
+                <p>
+                    Re-Sync executes submissions locally using system compilers and interpreters:
+                </p>
+                <ul>
+                    <li><strong>Python:</strong> Modern Python 3 runtime for rapid data processing, schema validation, and pipeline architectures.</li>
+                    <li><strong>JavaScript (Node.js):</strong> High-throughput event-driven microservices, prototype safety, and non-blocking streaming.</li>
+                    <li><strong>C (GCC / Clang):</strong> Low-level memory management, circular ring buffers, packet headers, and pointers.</li>
+                    <li><strong>C++ (C++17 STL):</strong> Compile-time type safety, RAII memory management, and high-performance algorithms.</li>
+                    <li><strong>Java (OpenJDK 17 LTS):</strong> Enterprise type safety, MTU packet boundaries, and zero-trust ingestion.</li>
+                </ul>
+            </section>
+
+            <!-- 04. Rubric -->
+            <section class="doc-section" id="rubric">
+                <h2>04. 100-Point Deterministic Evaluation Rubric</h2>
+                <p>
+                    Every challenge enforces a calibrated 100-point rubric across five independent dimensions:
+                </p>
+                <table class="rubric-table">
+                    <thead>
+                        <tr>
+                            <th>Dimension</th>
+                            <th>Weight</th>
+                            <th>Evaluation Criteria</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Functional Correctness</strong></td>
+                            <td class="mono" style="color:var(--cyan);">60 Pts</td>
+                            <td>Passes public fixtures, boundary test vectors, and multi-file invariants.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Vulnerability Defense</strong></td>
+                            <td class="mono" style="color:var(--magenta);">15 Pts</td>
+                            <td>Resilience against exploits, prototype pollution, injection, and buffer overflows.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Execution Performance</strong></td>
+                            <td class="mono" style="color:var(--yellow);">10 Pts</td>
+                            <td>Time complexity, CPU bounds, and low-latency throughput under load.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Code Quality &amp; Contracts</strong></td>
+                            <td class="mono" style="color:var(--purple);">10 Pts</td>
+                            <td>Interface contract preservation, correct type returns, and clean structure.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Memory &amp; Resource Safety</strong></td>
+                            <td class="mono" style="color:#8bff9a;">5 Pts</td>
+                            <td>Zero memory leaks, buffer bounds safety, and deterministic resource release.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <!-- 05. AI Advisor -->
+            <section class="doc-section" id="ai-advisor">
+                <h2>05. Architect AI Advisor</h2>
+                <p>
+                    Operators holding <strong>Architect Master Clearance</strong> can open the AI Consultation drawer in Advanced and Expert challenges:
+                </p>
+                <ul>
+                    <li><strong>Socratic Diagnostics:</strong> The advisor inspects error telemetry and asks guiding questions to help you diagnose root causes.</li>
+                    <li><strong>Solution Leakage Guard:</strong> The AI advisor is restricted from writing complete solution code or bypassing challenge evaluation.</li>
+                    <li><strong>Progressive Hint Levels:</strong> Hint depth scales from conceptual hints (Level 1) to specific boundary advice (Level 4).</li>
+                </ul>
+            </section>
+
+            <!-- 06. Clearances -->
+            <section class="doc-section" id="clearances">
+                <h2>06. Clearance Tiers &amp; Entitlements</h2>
+                <p>
+                    Re-Sync organizes platform access into three structured tiers:
+                </p>
+                <ul>
+                    <li><strong>Standard Operator (Free):</strong> Core multi-node starter challenges, deterministic 100-pt sandbox evaluation, standard diagnostic hints, and local persistence.</li>
+                    <li><strong>Specialist Clearance:</strong> Full canonical catalog across all 5 languages, priority Socratic exploit diagnostics, theme presets, and verified badge.</li>
+                    <li><strong>Architect Master Clearance:</strong> Everything in Specialist, plus exclusive in-workspace conversational AI Chatbot on Advanced &amp; Expert tracks, and obsidian/solaris theme suites.</li>
+                </ul>
+            </section>
+
+            <!-- 07. Shortcuts -->
+            <section class="doc-section" id="shortcuts">
+                <h2>07. Keyboard Shortcuts &amp; Commands</h2>
+                <div class="shortcut-grid">
+                    <div class="shortcut-card">
+                        <div class="kbd">Ctrl + Enter</div>
+                        <p style="margin: 0; font-size: 0.88rem;">Trigger evaluation &amp; run all test vectors.</p>
+                    </div>
+                    <div class="shortcut-card">
+                        <div class="kbd">Ctrl + S</div>
+                        <p style="margin: 0; font-size: 0.88rem;">Save current workspace file.</p>
+                    </div>
+                    <div class="shortcut-card">
+                        <div class="kbd">Alt + 1 .. 6</div>
+                        <p style="margin: 0; font-size: 0.88rem;">Switch active node file in CodeSpace.</p>
+                    </div>
+                    <div class="shortcut-card">
+                        <div class="kbd">Esc</div>
+                        <p style="margin: 0; font-size: 0.88rem;">Close active modal, briefing, or overlay.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
     </div>
 
     <script src="js/supabase-auth.js"></script>
     <script>
     ResyncAuth.getValidSession().then(session => {
-        if (!session || !session.user) {
-            location.href = 'login.html?redirect=' + encodeURIComponent('docs.html');
-            return;
+        if (session && session.user) {
+            const user = session.user;
+            const name = user.user_metadata?.user_name || user.user_metadata?.preferred_username || user.user_metadata?.full_name || user.user_metadata?.name || user.email || 'Operator';
+            const nameEl = document.getElementById('operatorName');
+            if (nameEl) nameEl.textContent = name;
+            const avatar = user.user_metadata?.avatar_url || user.user_metadata?.picture;
+            const avatarEl = document.getElementById('docsAvatar');
+            if (avatar && avatarEl) avatarEl.src = avatar;
+        } else {
+            const nameEl = document.getElementById('operatorName');
+            if (nameEl) nameEl.textContent = 'Sign In';
+            const opBtn = document.getElementById('operatorBtn');
+            if (opBtn) opBtn.href = 'login.html?redirect=docs.html';
         }
-        const user = session.user;
-        const name = user.user_metadata?.user_name || user.user_metadata?.preferred_username || user.user_metadata?.full_name || user.user_metadata?.name || user.email || 'Operator';
-        document.getElementById('operatorName').textContent = name;
-        const avatar = user.user_metadata?.avatar_url || user.user_metadata?.picture;
-        const avatarEl = document.getElementById('docsAvatar');
-        if (avatar && avatarEl) avatarEl.src = avatar;
+    }).catch(() => {
+        const nameEl = document.getElementById('operatorName');
+        if (nameEl) nameEl.textContent = 'Sign In';
+        const opBtn = document.getElementById('operatorBtn');
+        if (opBtn) opBtn.href = 'login.html?redirect=docs.html';
     });
     </script>
 </body>

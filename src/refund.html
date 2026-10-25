@@ -7,20 +7,25 @@
     script-src 'self' 'unsafe-inline';
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
     font-src 'self' https://fonts.gstatic.com data:;
-    connect-src 'self' http://localhost:* https://*.supabase.co;
+    connect-src 'self' http://localhost:* http://127.0.0.1:* https: https://*.supabase.co;
     img-src 'self' data: https:;
     base-uri 'self';
   ">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Re-Sync // Cancellation & Refund Policy</title>
+  <title>Re-Sync // Cancellation &amp; Refund Policy</title>
+  <script src="js/theme-manager.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <style>
     :root {
       --black: #0a0a0a;
+      --black2: #121210;
       --yellow: #f4d900;
       --yellow-soft: #ffe873;
+      --yellow-dim: #8a7d10;
+      --cyan: #28f0d8;
+      --magenta: #ff2e6c;
       --line: rgba(244, 217, 0, 0.18);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -28,54 +33,143 @@
       background: var(--black);
       color: #d4d4d8;
       font-family: 'Rajdhani', sans-serif;
-      line-height: 1.6;
-      padding: 40px 20px;
+      line-height: 1.7;
+      padding: 40px 20px 80px;
     }
     .container {
-      max-width: 800px;
+      max-width: 900px;
       margin: 0 auto;
       background: rgba(18, 18, 16, 0.95);
       border: 1px solid var(--line);
-      border-radius: 6px;
-      padding: 40px;
+      border-radius: 4px;
+      padding: 48px;
+      box-shadow: 0 0 50px rgba(0,0,0,0.8);
     }
-    h1, h2 {
+    h1, h2, h3 {
       font-family: 'Orbitron', sans-serif;
       color: var(--yellow);
       margin-bottom: 16px;
+      letter-spacing: 0.04em;
     }
-    h1 { font-size: 1.8rem; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 24px; }
-    h2 { font-size: 1.2rem; margin-top: 24px; }
-    p, li { font-size: 0.95rem; margin-bottom: 12px; }
-    ul { margin-left: 20px; margin-bottom: 16px; }
-    .mono { font-family: 'Share Tech Mono', monospace; color: var(--yellow-soft); }
+    h1 { font-size: 2.2rem; border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 24px; }
+    h2 { font-size: 1.35rem; margin-top: 36px; color: var(--yellow-soft); border-left: 3px solid var(--cyan); padding-left: 12px; }
+    h3 { font-size: 1.05rem; margin-top: 20px; color: var(--cyan); }
+    p, li { font-size: 1rem; color: #cfc8a8; margin-bottom: 12px; }
+    ul { margin-left: 24px; margin-bottom: 18px; }
+    li { margin-bottom: 8px; }
+    .mono { font-family: 'Share Tech Mono', monospace; }
     .back-btn {
-      display: inline-block;
-      margin-bottom: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 24px;
       color: var(--yellow);
       text-decoration: none;
       font-family: 'Share Tech Mono', monospace;
       font-size: 0.85rem;
+      border: 1px solid var(--line);
+      padding: 6px 14px;
+      transition: all 0.2s;
     }
+    .back-btn:hover {
+      background: rgba(244, 217, 0, 0.08);
+      border-color: var(--yellow);
+    }
+    .callout {
+      background: rgba(40, 240, 216, 0.05);
+      border: 1px solid rgba(40, 240, 216, 0.2);
+      padding: 16px 20px;
+      margin: 20px 0;
+      border-radius: 2px;
+    }
+    .footer-nav {
+      margin-top: 48px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.8rem;
+    }
+    .footer-nav a { color: var(--yellow-dim); text-decoration: none; }
+    .footer-nav a:hover { color: var(--yellow); }
+  
+    /* Custom Cyberpunk Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--black, #0a0a0a); }
+    ::-webkit-scrollbar-thumb { background: var(--yellow-dim, #8a7d10); border: 1px solid var(--black, #0a0a0a); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--yellow, #f4d900); }
+    ::-webkit-scrollbar-corner { background: var(--black, #0a0a0a); }
+    * { scrollbar-width: thin; scrollbar-color: var(--yellow-dim, #8a7d10) var(--black, #0a0a0a); }
   </style>
 </head>
 <body>
   <div class="container">
     <a href="menu.html" class="back-btn">‹ RETURN TO RE-SYNC MATRIX</a>
     <h1>CANCELLATION &amp; REFUND POLICY</h1>
-    <div class="mono" style="margin-bottom: 20px;">// TRANSACTION SETTLEMENT POLICY — LAST UPDATED: 2026-10-14</div>
+    <div class="mono" style="margin-bottom: 24px; color: var(--cyan); font-size: 0.85rem;">
+      // BILLING SETTLEMENT &amp; SUBSCRIPTION LIFECYCLE · EFFECTIVE DATE: OCTOBER 2026
+    </div>
 
-    <h2>1. Refund Eligibility Window</h2>
-    <p>Subscriptions to Re-Sync Specialist Clearance may be cancelled within 7 calendar days of the initial transaction date if technical impediments prevent simulation access.</p>
+    <div class="callout">
+      <p style="margin: 0; font-size: 0.95rem; color: #e2e8f0;">
+        <strong>Overview:</strong> This policy describes subscription cancellation procedures, renewal schedules, and refund eligibility across all Re-Sync clearance tiers.
+      </p>
+    </div>
 
-    <h2>2. Refund Request Procedure</h2>
-    <p>To request a refund, submit an inquiry referencing your Razorpay Payment ID and registered Operator email address to the project support contact.</p>
+    <h2>1. Subscription Cancellation Procedures</h2>
+    <p>
+      Operators maintain complete freedom to cancel recurring subscriptions at any time:
+    </p>
+    <ul>
+      <li><strong>Self-Service Cancellation:</strong> Navigate to your <strong>Profile &rarr; Subscription Lifecycle</strong> card and click <em>Cancel Auto-Renewal</em>.</li>
+      <li><strong>Cycle Completion:</strong> Upon cancellation, your paid clearance (Specialist or Architect) remains fully accessible until the conclusion of the currently paid billing period (e.g. end of the 7-day sprint, monthly cycle, or annual term). No subsequent renewals will be charged.</li>
+      <li><strong>Reversion to Standard Operator:</strong> When the active paid cycle concludes, your account reverts automatically to the free Standard Operator tier. All your solved challenges, progress timestamps, and scores remain permanently preserved.</li>
+    </ul>
 
-    <h2>3. Processing Timeline</h2>
-    <p>Once validated, approved refunds are credited back to the original source payment method (bank account, UPI, or card) via Razorpay within 5–7 business days.</p>
+    <h2>2. Refund Eligibility Guidelines</h2>
+    <p>
+      Refund inquiries are evaluated according to the following criteria:
+    </p>
+    <ul>
+      <li><strong>Initial Purchase Window:</strong> For first-time subscription upgrades, refund requests submitted within <strong>7 calendar days</strong> of the transaction date are eligible for a full refund if technical defects prevented CodeSpace execution.</li>
+      <li><strong>Renewal Charges:</strong> If you did not intend to renew a subscription, refund requests submitted within <strong>48 hours</strong> of a renewal charge will be reviewed and honored, provided no extensive challenge evaluations were conducted under the renewed period.</li>
+      <li><strong>Annual Clearance:</strong> Operators with Annual subscriptions may request a prorated refund within 14 calendar days of annual renewal.</li>
+    </ul>
 
-    <h2>4. Subscription Cancellation</h2>
-    <p>Users may discontinue automatic monthly renewals at any time prior to the commencement of the subsequent billing cycle.</p>
+    <h2>3. Test Mode Notice</h2>
+    <p>
+      The platform's Razorpay payment integration currently operates in <strong>Test Mode</strong>. In Test Mode:
+    </p>
+    <ul>
+      <li>No real currency charges are levied against your personal bank account or payment card.</li>
+      <li>Test transactions simulate subscriptions and orders to verify the software integration end to end.</li>
+      <li>Simulated transactions do not require financial refunds as no real monetary funds are debited.</li>
+    </ul>
+
+    <h2>4. How to Request a Refund or Dispute</h2>
+    <p>
+      To submit a refund request or billing inquiry:
+    </p>
+    <ul>
+      <li>Gather your <strong>Razorpay Payment ID</strong> (e.g. <code>pay_...</code>) and your registered <strong>Operator Email Address</strong>.</li>
+      <li>Submit an inquiry through the official Discord community support channel or repository issue tracker referencing your transaction identifiers.</li>
+      <li>Approved refunds are processed via Razorpay back to the original source method (UPI, card, or netbanking) within <strong>5–7 business days</strong>.</li>
+    </ul>
+
+    <h2>5. Chargebacks &amp; Unauthorized Transactions</h2>
+    <p>
+      If you notice an unexpected transaction or believe your credentials were compromised, please notify project support immediately so we can assist in reviewing the transaction and securing your operator profile.
+    </p>
+
+    <div class="footer-nav">
+      <a href="terms.html">Terms of Service &rarr;</a>
+      <a href="privacy.html">Privacy Policy &rarr;</a>
+      <a href="about.html">About Re-Sync &rarr;</a>
+      <a href="upgrade.html">Tier Matrix &rarr;</a>
+    </div>
   </div>
 </body>
 </html>

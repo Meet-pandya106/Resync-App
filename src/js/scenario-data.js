@@ -21,38 +21,14 @@
     return code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   }
 
-  // Safe Mini JS-based Sandbox Evaluator
+  // De-authorized Offline Mini-Evaluator
+  // Replaced by deterministic backend sandbox execution to maintain evaluation integrity
   function createEvaluator() {
     return {
-      runTest: function (testFn, inputs, expectedOutput, validatorFn) {
-        const startTime = performance.now();
-        try {
-          const actualOutput = testFn.apply(null, inputs);
-          const duration = (performance.now() - startTime).toFixed(2);
-
-          let passed = false;
-          if (typeof validatorFn === "function") {
-            passed = validatorFn(actualOutput, expectedOutput);
-          } else {
-            passed = JSON.stringify(actualOutput) === JSON.stringify(expectedOutput);
-          }
-
-          return {
-            passed: !!passed,
-            actual: actualOutput,
-            expected: expectedOutput,
-            duration: duration,
-            error: null,
-          };
-        } catch (err) {
-          return {
-            passed: false,
-            actual: null,
-            expected: expectedOutput,
-            duration: (performance.now() - startTime).toFixed(2),
-            error: err.message || String(err),
-          };
-        }
+      runTest: function () {
+        throw new Error(
+          "Offline heuristic evaluation is de-authorized. All submissions must execute deterministically via the local runner service."
+        );
       },
     };
   }
@@ -1826,6 +1802,156 @@ bool is_safe_buffer(const std::string& input, const std::string& max_len_str) {
     },
   };
 
+  const tierMap = { beginner: 1, intermediate: 2, advanced: 3, expert: 4 };
+
+  function generateScenarioFromChallenge(c) {
+    if (!c) return null;
+    const rawNodes = (c.nodes && Array.isArray(c.nodes) && c.nodes.length > 0)
+      ? c.nodes
+      : [
+          {
+            id: "main",
+            name: c.title,
+            role: "entrypoint",
+            file: c.starterFile || "starter.py",
+            description: c.taskStatement,
+            dependencies: [],
+            starterCode: c.starterCode || "",
+          },
+        ];
+
+    // Calculate dependency depth for DAG column positioning
+    function getNodeDepth(rawId, visited = new Set()) {
+      if (visited.has(rawId)) return 0;
+      visited.add(rawId);
+      const node = rawNodes.find((n) => n.id === rawId);
+      if (!node || !node.dependencies || node.dependencies.length === 0) return 0;
+      let maxD = 0;
+      for (const dep of node.dependencies) {
+        maxD = Math.max(maxD, 1 + getNodeDepth(dep, new Set(visited)));
+      }
+      return maxD;
+    }
+
+    // Group nodes by depth column
+    const depthGroups = {};
+    rawNodes.forEach((n) => {
+      const isEntry = n.role === "entrypoint" || (rawNodes.length === 1 && n.id === "main");
+      const depth = isEntry ? Math.max(1, rawNodes.length > 1 ? 2 : 0) : getNodeDepth(n.id);
+      if (!depthGroups[depth]) depthGroups[depth] = [];
+      depthGroups[depth].push(n.id);
+    });
+
+    // Topological sort: root dependencies (depth 0) come first, followed by downstream modules
+    const sortedNodes = [...rawNodes].sort((a, b) => {
+      const isEntryA = a.role === "entrypoint" || (rawNodes.length === 1 && a.id === "main");
+      const isEntryB = b.role === "entrypoint" || (rawNodes.length === 1 && b.id === "main");
+      const depthA = isEntryA ? Math.max(1, rawNodes.length > 1 ? 2 : 0) : getNodeDepth(a.id);
+      const depthB = isEntryB ? Math.max(1, rawNodes.length > 1 ? 2 : 0) : getNodeDepth(b.id);
+      if (depthA !== depthB) return depthA - depthB;
+      if (isEntryA !== isEntryB) return (isEntryA ? 1 : 0) - (isEntryB ? 1 : 0);
+      return a.id.localeCompare(b.id);
+    });
+
+    const mappedNodes = sortedNodes.map((n, idx) => {
+      const isEntry = n.role === "entrypoint" || (rawNodes.length === 1 && n.id === "main");
+      const depth = isEntry ? Math.max(1, rawNodes.length > 1 ? 2 : 0) : getNodeDepth(n.id);
+      const colList = depthGroups[depth] || [n.id];
+      const colIndex = colList.indexOf(n.id);
+      const colCount = colList.length;
+
+      // Position nodes in spaced columns to avoid overlapping and give smooth forward bezier paths
+      const xPos = depth === 0 ? 120 : depth === 1 ? 420 : depth === 2 ? 720 : 120 + depth * 300;
+      const totalHeight = (colCount - 1) * 160;
+      const startY = Math.max(60, 240 - (totalHeight / 2));
+      const yPos = Math.round(startY + colIndex * 160);
+
+      const deps = (n.dependencies || []).map((d) => (d === "main" ? c.challengeId : `${c.challengeId}_${d}`));
+
+      return {
+        id: n.id === "main" ? c.challengeId : `${c.challengeId}_${n.id}`,
+        rawNodeId: n.id,
+        challengeId: c.challengeId,
+        index: idx,
+        name: n.name,
+        moduleFile: n.file || (isEntry ? c.starterFile : `${n.id}.py`),
+        role: n.role || (isEntry ? "entrypoint" : "module"),
+        x: xPos,
+        y: yPos,
+        dependencies: deps,
+        children: [],
+        prompt: n.description || c.taskStatement,
+        starter: n.starterCode || (isEntry ? c.starterCode : ""),
+        tests: isEntry ? (c.publicTests || []) : [],
+        securityChecks: [],
+        baseExploitRate: c.baseExploitRate || 50,
+        hint: (c.hints && c.hints[0]) || "Analyze input invariants and guard against edge cases.",
+        executor: function () {
+          return function () { return true; };
+        },
+      };
+    });
+
+    // Build reverse edge mapping (parent.children contains child.id)
+    const nodeLookup = {};
+    mappedNodes.forEach((node) => {
+      nodeLookup[node.id] = node;
+    });
+    mappedNodes.forEach((node) => {
+      (node.dependencies || []).forEach((depId) => {
+        const parent = nodeLookup[depId];
+        if (parent && !parent.children.includes(node.id)) {
+          parent.children.push(node.id);
+        }
+      });
+    });
+
+    return {
+      key: c.challengeId,
+      id: c.challengeId ? c.challengeId.toUpperCase() : "",
+      name: c.title,
+      title: c.title,
+      subtitle: c.subtitle || c.summary || "",
+      tagline: c.tagline || c.subtitle || c.summary || (c.domainTags || []).join(" · "),
+      tag: (c.domainTags || []).join(" · "),
+      language: (c.supportedLanguages && c.supportedLanguages[0]) || "python",
+      difficulty: tierMap[c.difficulty] || 1,
+      difficultyRating: c.difficultyRating,
+      estimatedEffort: c.estimatedEffort,
+      modules: mappedNodes.length,
+      objective: c.taskStatement,
+      constraints: c.requirements || [],
+      learningObjectives: c.learningObjectives || [],
+      hints: c.hints || [],
+      nodes: mappedNodes,
+    };
+  }
+
+  // Integrate canonical challenge catalog into global.ResyncScenarios
+  function registerCanonicalChallenges() {
+    const catalog = global.ResyncCatalog || [];
+    for (const c of catalog) {
+      if (SCENARIOS[c.challengeId]) continue;
+      const scenario = generateScenarioFromChallenge(c);
+      if (scenario) {
+        SCENARIOS[c.challengeId] = scenario;
+      }
+    }
+  }
+
+  registerCanonicalChallenges();
+
   global.ResyncScenarios = SCENARIOS;
   global.ResyncEvaluator = evaluator;
-})(window);
+  global.registerCanonicalChallenges = registerCanonicalChallenges;
+  global.generateScenarioFromChallenge = generateScenarioFromChallenge;
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = {
+      SCENARIOS,
+      evaluator,
+      registerCanonicalChallenges,
+      generateScenarioFromChallenge,
+    };
+  }
+})(typeof window !== "undefined" ? window : (typeof global !== "undefined" ? global : this));

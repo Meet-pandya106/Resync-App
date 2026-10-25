@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ReSyncEvaluationReport",
+  "description": "Deterministic evaluation report with 100-point rubric breakdown and security gate",
+  "type": "object",
+  "required": ["success", "status", "exploitRate", "score", "rubric", "testSummary", "visibleResults", "hiddenSummary", "durationMs"],
+  "properties": {
+    "success": { "type": "boolean" },
+    "status": {
+      "type": "string",
+      "enum": ["SYNCED", "FAILED", "RUNTIME_ERROR", "COMPILATION_ERROR", "TIME_LIMIT_EXCEEDED", "INVALID_CHALLENGE", "EXECUTION_PARSE_ERROR"]
+    },
+    "exploitRate": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "score": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "rubric": {
+      "type": "object",
+      "required": ["total", "max", "breakdown", "hardGatePassed"],
+      "properties": {
+        "total": { "type": "integer" },
+        "max": { "type": "integer", "enum": [100] },
+        "hardGatePassed": { "type": "boolean" },
+        "breakdown": {
+          "type": "object",
+          "required": ["functional", "security", "robustness", "efficiency", "maintainability"],
+          "properties": {
+            "functional": {
+              "type": "object",
+              "required": ["score", "max"],
+              "properties": { "score": { "type": "integer" }, "max": { "type": "integer", "enum": [60] } }
+            },
+            "security": {
+              "type": "object",
+              "required": ["score", "max", "passed"],
+              "properties": { "score": { "type": "integer" }, "max": { "type": "integer", "enum": [15] }, "passed": { "type": "boolean" } }
+            },
+            "robustness": {
+              "type": "object",
+              "required": ["score", "max"],
+              "properties": { "score": { "type": "integer" }, "max": { "type": "integer", "enum": [10] } }
+            },
+            "efficiency": {
+              "type": "object",
+              "required": ["score", "max"],
+              "properties": { "score": { "type": "integer" }, "max": { "type": "integer", "enum": [10] } }
+            },
+            "maintainability": {
+              "type": "object",
+              "required": ["score", "max"],
+              "properties": { "score": { "type": "integer" }, "max": { "type": "integer", "enum": [5] } }
+            }
+          }
+        }
+      }
+    },
+    "testSummary": {
+      "type": "object",
+      "required": ["total", "passed", "failed"],
+      "properties": {
+        "total": { "type": "integer" },
+        "passed": { "type": "integer" },
+        "failed": { "type": "integer" }
+      }
+    },
+    "visibleResults": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["index", "name", "passed"],
+        "properties": {
+          "index": { "type": "integer" },
+          "name": { "type": "string" },
+          "passed": { "type": "boolean" },
+          "actual": {},
+          "expected": {},
+          "durationMs": { "type": "number" },
+          "error": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "hiddenSummary": {
+      "type": "object",
+      "required": ["totalHidden", "passedHidden"],
+      "properties": {
+        "totalHidden": { "type": "integer" },
+        "passedHidden": { "type": "integer" }
+      }
+    },
+    "durationMs": { "type": "number" },
+    "stderr": { "type": "string" },
+    "error": { "type": "string" }
+  },
+  "additionalProperties": false
+}

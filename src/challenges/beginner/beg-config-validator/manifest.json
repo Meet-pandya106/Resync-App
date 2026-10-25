@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "beg-config-validator",
+  "contentVersion": "1.0.0",
+  "title": "Schema Configuration Validator",
+  "difficulty": "beginner",
+  "difficultyRating": 1.8,
+  "estimatedEffort": "~25m",
+  "summary": "Validate untrusted JSON configurations against strict type, range, and prototype-safety rules.",
+  "domainTags": [
+    "validation",
+    "security",
+    "schema-checking"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "validate_config",
+  "starterFile": "starter.py",
+  "subtitle": "Prototype-Safe JSON Schema Engine",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Configuration Orchestrator",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "validate_config",
+      "description": "Main validation entry point coordinating prototype safety and field checking.",
+      "dependencies": [
+        "schema_parser",
+        "validator"
+      ]
+    },
+    {
+      "id": "schema_parser",
+      "name": "Schema & Prototype Guard",
+      "role": "module",
+      "file": "schema_parser.py",
+      "entryPoint": "check_prototype_safety",
+      "description": "Recursively scans payloads for forbidden prototype pollution keys.",
+      "dependencies": []
+    },
+    {
+      "id": "validator",
+      "name": "Field Constraint Validator",
+      "role": "module",
+      "file": "validator.py",
+      "entryPoint": "validate_field",
+      "description": "Enforces strict type checks and numeric boundary constraints.",
+      "dependencies": []
+    }
+  ],
+  "taskStatement": "Implement `validate_config(schema, config)` where `schema` specifies required fields, types ('int', 'str', 'bool'), and optional 'min'/'max' bounds. Return `(True, cleaned_config)` with default values filled in. If any required field is missing, types mismatch, bounds are violated, or prototype-pollution keys (`__proto__`, `constructor`) exist, return `(False, None)`.",
+  "learningObjectives": [
+    "Validate nested configuration structures",
+    "Defend against prototype pollution and key injection",
+    "Enforce numeric boundary constraints and type coercion safety"
+  ],
+  "requirements": [
+    "Reject configs containing '__proto__' or 'constructor' keys",
+    "Enforce required fields defined in schema",
+    "Validate types: 'str' must be str, 'int' must be int (and not bool), 'bool' must be bool",
+    "Enforce min/max for 'int' types if specified in schema",
+    "Populate default value if field is missing but has 'default' in schema",
+    "Return tuple (bool, dict_or_none)"
+  ],
+  "hints": [
+    "In Python, isinstance(True, int) is True! Check isinstance(val, bool) before int.",
+    "Check all keys recursively or iteratively for forbidden prototype identifiers.",
+    "Construct a brand-new dict for the cleaned config to avoid mutating input."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 65,
+  "tests": [
+    {
+      "name": "Valid Configuration Match",
+      "inputs": [
+        {
+          "host": {
+            "type": "str",
+            "required": true
+          },
+          "port": {
+            "type": "int",
+            "required": true,
+            "min": 1,
+            "max": 65535
+          },
+          "debug": {
+            "type": "bool",
+            "default": false
+          }
+        },
+        {
+          "host": "127.0.0.1",
+          "port": 8080
+        }
+      ],
+      "expected": [
+        true,
+        {
+          "host": "127.0.0.1",
+          "port": 8080,
+          "debug": false
+        }
+      ],
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Reject Out of Bounds Port",
+      "inputs": [
+        {
+          "port": {
+            "type": "int",
+            "required": true,
+            "min": 1,
+            "max": 65535
+          }
+        },
+        {
+          "port": 70000
+        }
+      ],
+      "expected": [
+        false,
+        null
+      ],
+      "isHidden": false,
+      "category": "robustness",
+      "securityCritical": false
+    },
+    {
+      "name": "Reject Prototype Pollution Key",
+      "inputs": [
+        {
+          "name": {
+            "type": "str",
+            "required": true
+          }
+        },
+        {
+          "name": "service",
+          "__proto__": {
+            "admin": true
+          }
+        }
+      ],
+      "expected": [
+        false,
+        null
+      ],
+      "isHidden": false,
+      "category": "security",
+      "securityCritical": true
+    },
+    {
+      "name": "Boolean as Integer Type Confusion",
+      "inputs": [
+        {
+          "timeout": {
+            "type": "int",
+            "required": true
+          }
+        },
+        {
+          "timeout": true
+        }
+      ],
+      "expected": [
+        false,
+        null
+      ],
+      "isHidden": true,
+      "category": "functional",
+      "securityCritical": false
+    }
+  ]
+}

@@ -1,0 +1,228 @@
+{
+  "schemaVersion": 1,
+  "challengeId": "int-retryable-processor",
+  "contentVersion": "2.0.0",
+  "title": "Resilient Job Retry Executor",
+  "subtitle": "Exponential backoff scheduling with transient vs fatal fault isolation",
+  "difficulty": "intermediate",
+  "difficultyRating": 4,
+  "estimatedEffort": "~40m",
+  "summary": "Execute jobs with exponential backoff, classifying errors into transient vs non-retryable categories.",
+  "domainTags": [
+    "resilience",
+    "backoff",
+    "distributed-systems",
+    "fault-tolerance"
+  ],
+  "supportedLanguages": [
+    "python",
+    "javascript"
+  ],
+  "entryPoint": "execute_with_retry",
+  "starterFile": "starter.py",
+  "nodes": [
+    {
+      "id": "main",
+      "name": "Retry Executor Main",
+      "role": "entrypoint",
+      "file": "starter.py",
+      "entryPoint": "execute_with_retry",
+      "description": "Coordinates job execution loops, failure recovery, and delay aggregation.",
+      "dependencies": ["validator", "policy"]
+    },
+    {
+      "id": "validator",
+      "name": "Task Validator",
+      "role": "module",
+      "file": "task_validator.py",
+      "description": "Validates job batch parameters, attempt structures, and bounds.",
+      "dependencies": []
+    },
+    {
+      "id": "policy",
+      "name": "Retry Policy Engine",
+      "role": "module",
+      "file": "retry_policy.py",
+      "description": "Evaluates retry eligibility and schedules backoff delays.",
+      "dependencies": ["classifier", "backoff"]
+    },
+    {
+      "id": "classifier",
+      "name": "Error Classifier",
+      "role": "module",
+      "file": "error_classifier.py",
+      "description": "Categorizes errors into transient (retryable) vs permanent (fatal) categories.",
+      "dependencies": []
+    },
+    {
+      "id": "backoff",
+      "name": "Backoff Calculator",
+      "role": "module",
+      "file": "backoff_calculator.py",
+      "description": "Computes exponential backoff delays with deterministic scaling.",
+      "dependencies": []
+    }
+  ],
+  "taskStatement": "Implement `execute_with_retry(job_stream, max_attempts, backoff_base_sec)` where each job in `job_stream` is `{\"job_id\": str, \"attempts\": [\"SUCCESS\"|\"503_UNAVAILABLE\"|\"TIMEOUT\"|\"400_BAD_REQUEST\"|\"401_UNAUTHORIZED\"]}`. Transient errors ('503_UNAVAILABLE', 'TIMEOUT') can be retried up to `max_attempts`. Permanent errors ('400_BAD_REQUEST', '401_UNAUTHORIZED') abort immediately with status 'FAILED_PERMANENT'. Calculate total delay for retried transient attempts as `sum(backoff_base_sec * (2 ** (attempt - 1)))`. Return dict `{\"job_id\": {\"status\": \"COMPLETED\"|\"FAILED_TRANSIENT\"|\"FAILED_PERMANENT\", \"attempts_used\": int, \"total_delay_sec\": float}}`.",
+  "learningObjectives": [
+    "Distinguish recoverable transient faults from unrecoverable errors",
+    "Calculate deterministic exponential backoff delays",
+    "Produce comprehensive job execution status profiles",
+    "Deconstruct validation, policy evaluation, and delay arithmetic"
+  ],
+  "requirements": [
+    "Classify '503_UNAVAILABLE' and 'TIMEOUT' as transient",
+    "Classify '400_BAD_REQUEST' and '401_UNAUTHORIZED' as permanent (0 retries allowed)",
+    "Retry transient failures up to max_attempts; mark 'FAILED_TRANSIENT' if still failing",
+    "Accumulate delay: backoff_base_sec * (2 ** (attempt - 1)) for each retry step",
+    "Mark 'COMPLETED' if an attempt succeeds"
+  ],
+  "hints": [
+    "Iterate through the list of simulated attempts for each job.",
+    "If encounter SUCCESS, return COMPLETED.",
+    "If encounter permanent error, immediately fail without further retry."
+  ],
+  "rubric": {
+    "functional": 60,
+    "security": 15,
+    "robustness": 10,
+    "efficiency": 10,
+    "maintainability": 5
+  },
+  "baseExploitRate": 40,
+  "tests": [
+    {
+      "name": "Transient Retry Succeeds on Second Attempt",
+      "inputs": [
+        [
+          {
+            "job_id": "j1",
+            "attempts": [
+              "503_UNAVAILABLE",
+              "SUCCESS"
+            ]
+          }
+        ],
+        3,
+        1
+      ],
+      "expected": {
+        "j1": {
+          "status": "COMPLETED",
+          "attempts_used": 2,
+          "total_delay_sec": 1
+        }
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Permanent 401 Error Aborts Immediately Without Retrying",
+      "inputs": [
+        [
+          {
+            "job_id": "j_perm",
+            "attempts": [
+              "401_UNAUTHORIZED",
+              "503_UNAVAILABLE",
+              "SUCCESS"
+            ]
+          }
+        ],
+        5,
+        1
+      ],
+      "expected": {
+        "j_perm": {
+          "status": "FAILED_PERMANENT",
+          "attempts_used": 1,
+          "total_delay_sec": 0
+        }
+      },
+      "isHidden": false,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Exponential Backoff Delay Accumulation Invariant",
+      "inputs": [
+        [
+          {
+            "job_id": "j_delay",
+            "attempts": [
+              "TIMEOUT",
+              "TIMEOUT",
+              "TIMEOUT",
+              "SUCCESS"
+            ]
+          }
+        ],
+        4,
+        2.5
+      ],
+      "expected": {
+        "j_delay": {
+          "status": "COMPLETED",
+          "attempts_used": 4,
+          "total_delay_sec": 17.5
+        }
+      },
+      "isHidden": true,
+      "category": "functional",
+      "securityCritical": false
+    },
+    {
+      "name": "Max Attempts Boundary Reached Fails Transient",
+      "inputs": [
+        [
+          {
+            "job_id": "j_exhaust",
+            "attempts": [
+              "TIMEOUT",
+              "TIMEOUT",
+              "TIMEOUT"
+            ]
+          }
+        ],
+        2,
+        1
+      ],
+      "expected": {
+        "j_exhaust": {
+          "status": "FAILED_TRANSIENT",
+          "attempts_used": 2,
+          "total_delay_sec": 1
+        }
+      },
+      "isHidden": true,
+      "category": "robustness",
+      "securityCritical": false
+    },
+    {
+      "name": "Permanent 400 Bad Request Security Invariant",
+      "inputs": [
+        [
+          {
+            "job_id": "j_bad_req",
+            "attempts": [
+              "400_BAD_REQUEST"
+            ]
+          }
+        ],
+        3,
+        1
+      ],
+      "expected": {
+        "j_bad_req": {
+          "status": "FAILED_PERMANENT",
+          "attempts_used": 1,
+          "total_delay_sec": 0
+        }
+      },
+      "isHidden": true,
+      "category": "security",
+      "securityCritical": true
+    }
+  ]
+}
