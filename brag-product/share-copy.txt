@@ -1,0 +1,3 @@
+Re-Sync: High-performance desktop simulation for distributed systems, multi-file DAG cluster execution, and operating system debugging across 5 languages.
+Run ephemeral sandboxes, evaluate against an authoritative 100-point rubric, and get Socratic AI diagnostics with zero cloud latency.
+Engineered and built by Pandya Meet, Radadiya Kushal, and Manan Thaker.

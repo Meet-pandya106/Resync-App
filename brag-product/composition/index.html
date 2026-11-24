@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Re-Sync // Master Product Showcase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background-color: #050811;
+      color: #f8fafc;
+      font-family: 'Rajdhani', sans-serif;
+    }
+    #root {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      background-color: #050811;
+      overflow: hidden;
+    }
+
+    /* Ambient Background Elements */
+    .cyber-grid {
+      position: absolute;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .ambient-glow {
+      position: absolute;
+      width: 900px;
+      height: 900px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0, 240, 255, 0.12) 0%, rgba(168, 85, 247, 0.05) 50%, transparent 70%);
+      top: -200px;
+      right: -200px;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .ambient-glow-2 {
+      position: absolute;
+      width: 800px;
+      height: 800px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.08) 0%, transparent 60%);
+      bottom: -200px;
+      left: -200px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Top HUD Navigation Bar */
+    .hud-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 60px;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.25);
+      background: rgba(10, 15, 28, 0.85);
+      z-index: 10;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .brand-logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: #00f0ff;
+      text-shadow: 0 0 15px rgba(0, 240, 255, 0.6);
+    }
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: 20px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #34d399;
+      letter-spacing: 1px;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+    .hud-telemetry {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      color: #94a3b8;
+    }
+    .hud-tag {
+      color: #38bdf8;
+      font-weight: 600;
+    }
+
+    /* Common Scene Container */
+    .scene {
+      position: absolute;
+      inset: 0;
+      top: 70px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 100px;
+      opacity: 0;
+      z-index: 5;
+    }
+
+    /* Typography & Hierarchy */
+    .eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 4px;
+      color: #00f0ff;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .eyebrow::before {
+      content: '//';
+      color: #a855f7;
+    }
+    .scene-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 52px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      line-height: 1.15;
+      color: #ffffff;
+      text-align: center;
+      margin-bottom: 20px;
+      max-width: 1400px;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+    }
+    .scene-subtitle {
+      font-size: 26px;
+      font-weight: 600;
+      color: #cbd5e1;
+      text-align: center;
+      max-width: 1100px;
+      line-height: 1.45;
+      margin-bottom: 36px;
+    }
+
+    /* Cyber Glass Card */
+    .glass-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* SCENE 1 SPECIFICS */
+    .dilemma-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      width: 100%;
+      max-width: 1250px;
+    }
+    .dilemma-box {
+      padding: 34px;
+      border-radius: 12px;
+    }
+    .dilemma-box.bad {
+      border-color: rgba(239, 68, 68, 0.35);
+      background: rgba(20, 10, 15, 0.85);
+    }
+    .dilemma-box.bad h3 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 24px;
+      color: #f87171;
+      margin-bottom: 16px;
+    }
+    .dilemma-box.good {
+      border-color: rgba(0, 240, 255, 0.4);
+      background: rgba(10, 25, 40, 0.85);
+    }
+    .dilemma-box.good h3 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 24px;
+      color: #38bdf8;
+      margin-bottom: 16px;
+    }
+    .code-preview {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      line-height: 1.6;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 20px;
+      border-radius: 8px;
+      color: #e2e8f0;
+      border-left: 3px solid;
+    }
+    .code-preview.red-border { border-color: #ef4444; }
+    .code-preview.cyan-border { border-color: #00f0ff; }
+
+    /* SCENE 2 SPECIFICS */
+    .cockpit-preview {
+      width: 100%;
+      max-width: 1300px;
+      height: 480px;
+      display: grid;
+      grid-template-columns: 340px 1fr 340px;
+      gap: 20px;
+      padding: 24px;
+    }
+    .cockpit-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .feature-chip {
+      padding: 16px 20px;
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+    .feature-chip-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      background: rgba(0, 240, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #00f0ff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    /* SCENE 3 SPECIFICS (DAG & Languages) */
+    .dag-container {
+      width: 100%;
+      max-width: 1300px;
+      height: 480px;
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 30px;
+      padding: 24px;
+    }
+    .dag-svg-area {
+      background: rgba(5, 10, 20, 0.7);
+      border-radius: 8px;
+      border: 1px solid rgba(0, 240, 255, 0.15);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lang-matrix {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .lang-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+    }
+    .lang-name {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .lang-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      background: rgba(0, 240, 255, 0.15);
+      color: #38bdf8;
+      border: 1px solid rgba(0, 240, 255, 0.3);
+    }
+
+    /* SCENE 4 SPECIFICS (Sandbox Safety) */
+    .sandbox-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 30px;
+      width: 100%;
+      max-width: 1300px;
+    }
+    .sandbox-pillar {
+      padding: 36px 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+    }
+    .pillar-icon-box {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: rgba(0, 240, 255, 0.1);
+      border: 2px solid #00f0ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      color: #00f0ff;
+      margin-bottom: 8px;
+    }
+    .pillar-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 24px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .pillar-metric {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 28px;
+      font-weight: 700;
+      color: #34d399;
+    }
+    .pillar-desc {
+      font-size: 18px;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    /* SCENE 5 SPECIFICS (100-pt Rubric) */
+    .rubric-layout {
+      width: 100%;
+      max-width: 1250px;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 40px;
+      align-items: center;
+    }
+    .rubric-total-box {
+      padding: 40px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .rubric-big-number {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 96px;
+      font-weight: 900;
+      color: #34d399;
+      line-height: 1;
+      text-shadow: 0 0 35px rgba(16, 185, 129, 0.6);
+    }
+    .rubric-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .bar-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .bar-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 18px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+    .bar-track {
+      width: 100%;
+      height: 12px;
+      background: rgba(30, 41, 59, 0.8);
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 6px;
+      width: 0%;
+    }
+    .fill-green { background: #10b981; }
+    .fill-cyan { background: #38bdf8; }
+    .fill-purple { background: #a855f7; }
+
+    /* SCENE 6 SPECIFICS (Architect AI & Governance) */
+    .ai-admin-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+      width: 100%;
+      max-width: 1300px;
+    }
+    .ai-bubble-box {
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .chat-bubble {
+      padding: 16px 20px;
+      border-radius: 10px;
+      font-size: 17px;
+      line-height: 1.5;
+    }
+    .chat-bubble.user {
+      background: rgba(30, 41, 59, 0.9);
+      border-left: 3px solid #ef4444;
+      align-self: flex-start;
+      color: #fca5a5;
+    }
+    .chat-bubble.ai {
+      background: rgba(10, 30, 50, 0.9);
+      border-left: 3px solid #00f0ff;
+      align-self: flex-start;
+      color: #e0f2fe;
+    }
+
+    /* SCENE 7 SPECIFICS (Credits & Outro) */
+    .credits-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 30px;
+      width: 100%;
+      max-width: 1200px;
+    }
+    .test-badge-row {
+      display: flex;
+      gap: 24px;
+      margin-bottom: 10px;
+    }
+    .metric-pill {
+      padding: 12px 28px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: 30px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      color: #34d399;
+      letter-spacing: 2px;
+    }
+    .developers-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 30px;
+      width: 100%;
+    }
+    .dev-card {
+      padding: 32px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .dev-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      color: #38bdf8;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+    .dev-name {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 30px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 1.5px;
+    }
+    .repo-link {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 22px;
+      color: #38bdf8;
+      margin-top: 10px;
+      letter-spacing: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="main" data-width="1920" data-height="1080">
+
+    <!-- Ambient Background Canvas -->
+    <div class="cyber-grid" data-layout-ignore="true"></div>
+    <div class="ambient-glow" data-layout-ignore="true"></div>
+    <div class="ambient-glow-2" data-layout-ignore="true"></div>
+
+    <!-- Persistent HUD Header -->
+    <header class="hud-bar" data-layout-ignore="true">
+      <div class="brand-group">
+        <div class="brand-logo">RE-SYNC //</div>
+        <div class="status-badge">
+          <div class="status-dot"></div>
+          <span>DAEMON: ACTIVE</span>
+        </div>
+      </div>
+      <div class="hud-telemetry">
+        <div>HOST: <span class="hud-tag">127.0.0.1:3000</span></div>
+        <div>SANDBOX: <span class="hud-tag">EPHEMERAL</span></div>
+        <div>TESTS: <span class="hud-tag">545 PASSING</span></div>
+      </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- SCENE 1: The Systems Dilemma (0.0s - 15.5s) -->
+    <!-- ========================================== -->
+    <div class="scene clip" id="scene1" data-start="0" data-duration="15.5" data-hold="true" style="opacity: 1;">
+      <div class="eyebrow" data-layout-ignore="true">The Architectural Reality</div>
+      <h1 class="scene-title">SYSTEMS CANNOT BE TESTED IN ISOLATION</h1>
+      <p class="scene-subtitle">Traditional coding judges evaluate single functions in black boxes. Real-world systems run across distributed nodes, concurrent threads, and fault-tolerant networks.</p>
+
+      <div class="dilemma-grid">
+        <div class="glass-card dilemma-box bad" id="dilemmaBad">
+          <h3>TRADITIONAL WEB JUDGES</h3>
+          <div class="code-preview red-border" data-layout-ignore="true">
+            <p style="color: #94a3b8;">// Isolated single-function puzzle</p>
+            <p><span style="color: #f87171;">function</span> twoSum(nums, target) {</p>
+            <p>&nbsp;&nbsp;<span style="color: #94a3b8;">// Zero network simulation</span></p>
+            <p>&nbsp;&nbsp;<span style="color: #94a3b8;">// Zero race conditions or deadlocks</span></p>
+            <p>&nbsp;&nbsp;<span style="color: #f87171;">return</span> [];</p>
+            <p>}</p>
+          </div>
+        </div>
+
+        <div class="glass-card dilemma-box good" id="dilemmaGood">
+          <h3>RE-SYNC DESKTOP COCKPIT</h3>
+          <div class="code-preview cyan-border" data-layout-ignore="true">
+            <p style="color: #38bdf8;">// Multi-Node Distributed Cluster DAG</p>
+            <p><span style="color: #00f0ff;">Node[Broker]</span> &rarr; Mutex Sync (C17)</p>
+            <p><span style="color: #00f0ff;">Node[Worker]</span> &rarr; Concurrency Pool (Py 3.10)</p>
+            <p><span style="color: #00f0ff;">Node[Leader]</span> &rarr; Raft Election (Java 17)</p>
+            <p><span style="color: #34d399;">&check; 100-Point Calibrated Rubric</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SCENE 2: The Reveal & Desktop Cockpit (15.5s - 31.0s) -->
+    <!-- ========================================== -->
+    <div class="scene clip" id="scene2" data-start="15.5" data-duration="15.5" data-hold="true">
+      <div class="eyebrow" data-layout-ignore="true">Zero Cloud Latency</div>
+      <h2 class="scene-title">HIGH-PERFORMANCE DESKTOP COCKPIT</h2>
+      <p class="scene-subtitle">Built with Electron and an embedded Express daemon, Re-Sync compiles and executes distributed codebases directly on your workstation with instant feedback.</p>
+
+      <div class="glass-card cockpit-preview">
+        <div class="cockpit-col">
+          <div class="feature-chip" id="chip1">
+            <div class="feature-chip-icon">&gt;_</div>
+            <span>DYNAMIC PORT SCAN (3000-3050)</span>
+          </div>
+          <div class="feature-chip" id="chip2">
+            <div class="feature-chip-icon">&boxbox;</div>
+            <span>24 CANONICAL CODEBASES</span>
+          </div>
+          <div class="feature-chip" id="chip3">
+            <div class="feature-chip-icon">&oplus;</div>
+            <span>4 DIFFICULTY TIERS</span>
+          </div>
+        </div>
+
+        <div style="background: rgba(5, 10, 20, 0.85); border-radius: 8px; border: 1px solid rgba(0, 240, 255, 0.2); padding: 24px; display: flex; flex-direction: column; justify-content: center; gap: 14px;" data-layout-ignore="true">
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 16px; color: #38bdf8;">$ resync --start-cluster --topology dag-raft-cluster</div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #34d399;">&check; Spawning local daemon on 127.0.0.1:3000</div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #cbd5e1;">&check; Stripping parent process secrets and cloud keys</div>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #38bdf8;">&check; Initializing Monaco multi-file workspace... Ready.</div>
+        </div>
+
+        <div class="cockpit-col">
+          <div class="feature-chip" id="chip4">
+            <div class="feature-chip-icon">&dagger;</div>
+            <span>PROCESS TREE HARD KILL</span>
+          </div>
+          <div class="feature-chip" id="chip5">
+            <div class="feature-chip-icon">&equiv;</div>
+            <span>IMMUTABLE AUDIT LOGGING</span>
+          </div>
+          <div class="feature-chip" id="chip6">
+            <div class="feature-chip-icon">&sharp;</div>
+            <span>AAL2 TOTP MULTI-FACTOR</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SCENE 3: Polyglot Multi-Node DAG (31.0s - 49.0s) -->
+    <!-- ========================================== -->
+    <div class="scene clip" id="scene3" data-start="31.0" data-duration="18.0" data-hold="true">
+      <div class="eyebrow" data-layout-ignore="true">Distributed Cluster Simulation</div>
+      <h2 class="scene-title">POLYGLOT MULTI-NODE DAG SIMULATION</h2>
+      <p class="scene-subtitle">Structure real-world networks with clients, brokers, workers, and databases. Verify Directed Acyclic Graph dependencies across 5 programming languages.</p>
+
+      <div class="glass-card dag-container">
+        <div class="dag-svg-area">
+          <svg width="600" height="340" viewBox="0 0 600 340" data-layout-ignore="true">
+            <line x1="120" y1="170" x2="300" y2="80" stroke="#00f0ff" stroke-width="3" stroke-dasharray="6,4"/>
+            <line x1="120" y1="170" x2="300" y2="260" stroke="#00f0ff" stroke-width="3" stroke-dasharray="6,4"/>
+            <line x1="300" y1="80" x2="480" y2="170" stroke="#10b981" stroke-width="3"/>
+            <line x1="300" y1="260" x2="480" y2="170" stroke="#10b981" stroke-width="3"/>
+
+            <circle cx="120" cy="170" r="42" fill="#0f172a" stroke="#00f0ff" stroke-width="3"/>
+            <text x="120" y="165" font-family="Orbitron" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="700">CLIENT</text>
+            <text x="120" y="185" font-family="JetBrains Mono" font-size="12" fill="#38bdf8" text-anchor="middle">Python</text>
+
+            <circle cx="300" cy="80" r="42" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+            <text x="300" y="75" font-family="Orbitron" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="700">BROKER</text>
+            <text x="300" y="95" font-family="JetBrains Mono" font-size="12" fill="#38bdf8" text-anchor="middle">C17 Mutex</text>
+
+            <circle cx="300" cy="260" r="42" fill="#0f172a" stroke="#a855f7" stroke-width="3"/>
+            <text x="300" y="255" font-family="Orbitron" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="700">WORKER</text>
+            <text x="300" y="275" font-family="JetBrains Mono" font-size="12" fill="#c084fc" text-anchor="middle">Java 17</text>
+
+            <circle cx="480" cy="170" r="46" fill="#0f172a" stroke="#10b981" stroke-width="3"/>
+            <text x="480" y="165" font-family="Orbitron" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="800">CONSENSUS</text>
+            <text x="480" y="185" font-family="JetBrains Mono" font-size="12" fill="#34d399" text-anchor="middle">C++17 Raft</text>
+          </svg>
+        </div>
+
+        <div class="lang-matrix" data-layout-ignore="true">
+          <div class="lang-item" id="lang1">
+            <span class="lang-name">PYTHON</span>
+            <span class="lang-badge">v3.10+ ASYNCIO</span>
+          </div>
+          <div class="lang-item" id="lang2">
+            <span class="lang-name">JAVASCRIPT</span>
+            <span class="lang-badge">NODE.JS v20+</span>
+          </div>
+          <div class="lang-item" id="lang3">
+            <span class="lang-name">JAVA</span>
+            <span class="lang-badge">OPENJDK 17+</span>
+          </div>
+          <div class="lang-item" id="lang4">
+            <span class="lang-name">C</span>
+            <span class="lang-badge">GCC C17 NATIVE</span>
+          </div>
+          <div class="lang-item" id="lang5">
+            <span class="lang-name">C++</span>
+            <span class="lang-badge">G++ C++17 MULTITHREAD</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SCENE 4: Ephemeral Sandbox & Hard Limits (49.0s - 64.0s) -->
+    <!-- ========================================== -->
+    <div class="scene clip" id="scene4" data-start="49.0" data-duration="15.0" data-hold="true">
+      <div class="eyebrow" data-layout-ignore="true">Zero-Trust Local Execution</div>
+      <h2 class="scene-title">EPHEMERAL SANDBOXING &amp; HARD GUARDS</h2>
+      <p class="scene-subtitle">Every submission is compiled in an ephemeral workspace with zero secret persistence, path traversal rejection, and strict process-tree execution boundaries.</p>
+
+      <div class="sandbox-grid">
+        <div class="glass-card sandbox-pillar" id="pillar1">
+          <div class="pillar-icon-box">&oslash;</div>
+          <div class="pillar-title">SECRET SCRUBBING</div>
+          <div class="pillar-metric">100% PURGED</div>
+          <p class="pillar-desc">All parent environment secrets, Supabase JWT keys, and payment tokens are scrubbed from child processes before launch.</p>
+        </div>
+
+        <div class="glass-card sandbox-pillar" id="pillar2">
+          <div class="pillar-icon-box">&Delta;</div>
+          <div class="pillar-title">PATH TRAVERSAL GUARD</div>
+          <div class="pillar-metric">FAIL-CLOSED</div>
+          <p class="pillar-desc">Rejects path traversal payloads, drive letter attacks, null bytes, and collisions with reserved harness files.</p>
+        </div>
+
+        <div class="glass-card sandbox-pillar" id="pillar3">
+          <div class="pillar-icon-box">&sect;</div>
+          <div class="pillar-title">HARD TIMEOUT</div>
+          <div class="pillar-metric">5,000 MS</div>
+          <p class="pillar-desc">Runaway processes, infinite loops, and thread deadlocks are terminated instantly via process-tree SIGKILL.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SCENE 5: The Calibrated 100-Point Rubric (64.0s - 80.0s) -->
+    <!-- ========================================== -->
+    <div class="scene clip" id="scene5" data-start="64.0" data-duration="16.0" data-hold="true">
+      <div class="eyebrow" data-layout-ignore="true">Calibrated Evaluation Engine</div>
+      <h2 class="scene-title">THE 100-POINT CALIBRATED RUBRIC</h2>
+      <p class="scene-subtitle">Grading goes far beyond binary tests. Re-Sync evaluates systems submissions across five quantitative engineering dimensions.</p>
+
+      <div class="glass-card" style="padding: 36px 48px; width: 100%; max-width: 1250px;">
+        <div class="rubric-layout">
+          <div class="rubric-total-box" id="rubricBox">
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 18px; color: #cbd5e1; letter-spacing: 2px;">TOTAL EVALUATION</div>
+            <div class="rubric-big-number">100</div>
+            <div style="font-family: 'Orbitron', sans-serif; font-size: 20px; font-weight: 800; color: #34d399; letter-spacing: 2px;">&check; FULLY SYNCHRONIZED</div>
+          </div>
+
+          <div class="rubric-bars">
+            <div class="bar-item">
+              <div class="bar-header">
+                <span>FUNCTIONAL CORRECTNESS</span>
+                <span style="color: #34d399;">60 / 60 PTS</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill fill-green" id="bar1"></div>
+              </div>
+            </div>
+
+            <div class="bar-item">
+              <div class="bar-header">
+                <span>SECURITY &amp; BOUNDARY INTEGRITY</span>
+                <span style="color: #38bdf8;">15 / 15 PTS</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill fill-cyan" id="bar2"></div>
+              </div>
+            </div>
+
+            <div class="bar-item">
+              <div class="bar-header">
+                <span>ROBUSTNESS &amp; FAULT TOLERANCE</span>
+                <span style="color: #38bdf8;">10 / 10 PTS</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill fill-cyan" id="bar3"></div>
+              </div>
+            </div>
+
+            <div class="bar-item">
+              <div class="bar-header">
+                <span>EXECUTION EFFICIENCY &amp; LATENCY</span>
+                <span style="color: #a855f7;">10 / 10 PTS</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill fill-purple" id="bar4"></div>
+              </div>
+            </div>
+
+            <div class="bar-item">
+              <div class="bar-header">
+                <span>CODE MAINTAINABILITY &amp; LINT</span>
+                <span style="color: #a855f7;">5 / 5 PTS</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill fill-purple" id="bar5"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SCENE 6: Socratic AI & Enterprise Governance (80.0s - 97.5s) -->
+    <!-- ========================================== -->
+    <div class="scene clip" id="scene6" data-start="80.0" data-duration="17.5" data-hold="true">
+      <div class="eyebrow" data-layout-ignore="true">Academic Integrity &amp; Security</div>
+      <h2 class="scene-title">SOCRATIC AI ADVISOR &amp; AAL2 SECURITY</h2>
+      <p class="scene-subtitle">Experience guided engineering reasoning without solution leakage, protected by Authenticator Assurance Level 2 multi-factor authorization.</p>
+
+      <div class="ai-admin-grid">
+        <div class="glass-card ai-bubble-box" id="aiBox">
+          <div style="font-family: 'Orbitron', sans-serif; font-size: 20px; color: #00f0ff; font-weight: 700;">ARCHITECT AI // SOCRATIC MENTOR</div>
+          
+          <div class="chat-bubble user" id="chatUser">
+            <strong>Student:</strong> "Give me the solution code for the Raft leader election deadlock in node 3."
+          </div>
+
+          <div class="chat-bubble ai" id="chatAi">
+            <strong>Architect Policy Guard [Level 2 Hint]:</strong><br>
+            "I will not provide the solution code. Inspect your heartbeat timer in <code>server.cpp</code> line 42: What occurs when a follower receives an election RPC before its randomized election lease expires?"
+          </div>
+        </div>
+
+        <div class="glass-card ai-bubble-box" id="adminBox">
+          <div style="font-family: 'Orbitron', sans-serif; font-size: 20px; color: #34d399; font-weight: 700;">ADMINISTRATIVE SECURITY MATRIX</div>
+          
+          <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px;">
+            <div style="display: flex; justify-content: space-between; padding: 12px; background: rgba(30, 41, 59, 0.7); border-radius: 6px;">
+              <span style="font-weight: 700;">AUTH ASSURANCE LEVEL</span>
+              <span style="color: #34d399; font-family: 'JetBrains Mono', monospace;">AAL2 TOTP STRICT</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding: 12px; background: rgba(30, 41, 59, 0.7); border-radius: 6px;">
+              <span style="font-weight: 700;">SENSITIVE MUTATION WINDOW</span>
+              <span style="color: #38bdf8; font-family: 'JetBrains Mono', monospace;">600 SEC STEP-UP</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; padding: 12px; background: rgba(30, 41, 59, 0.7); border-radius: 6px;">
+              <span style="font-weight: 700;">GATEWAY RECONCILIATION</span>
+              <span style="color: #34d399; font-family: 'JetBrains Mono', monospace;">TIMING-SAFE HMAC</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SCENE 7: Outro & Developer Credits (97.5s - 115.0s) -->
+    <!-- ========================================== -->
+    <div class="scene clip" id="scene7" data-start="97.5" data-duration="17.5" data-hold="true">
+      <div class="credits-wrapper">
+        <div class="test-badge-row" id="testBadges">
+          <div class="metric-pill">28 JEST TEST SUITES</div>
+          <div class="metric-pill">545 / 545 TESTS PASSING (100%)</div>
+        </div>
+
+        <h2 class="scene-title" id="finalTitle" style="margin-bottom: 8px; font-size: 60px;">RE-SYNC</h2>
+        <p class="scene-subtitle" style="margin-bottom: 24px; font-size: 24px;">STOP MEMORIZING SYNTAX. START ENGINEERING SYSTEMS.</p>
+
+        <div class="developers-grid">
+          <div class="glass-card dev-card" id="dev1">
+            <div class="dev-title" data-layout-ignore="true">DEVELOPER &amp; ARCHITECT</div>
+            <div class="dev-name">Pandya Meet</div>
+          </div>
+
+          <div class="glass-card dev-card" id="dev2">
+            <div class="dev-title" data-layout-ignore="true">DEVELOPER &amp; SYSTEMS ENGINEER</div>
+            <div class="dev-name">Radadiya Kushal</div>
+          </div>
+
+          <div class="glass-card dev-card" id="dev3">
+            <div class="dev-title" data-layout-ignore="true">DEVELOPER &amp; SYSTEMS ENGINEER</div>
+            <div class="dev-name">Manan Thaker</div>
+          </div>
+        </div>
+
+        <div class="repo-link">github.com/Meet-pandya106/Resync-App</div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- AUDIO SOUNDTRACK & VOICE STEMS -->
+    <!-- ========================================== -->
+    <!-- Background Music (Track 0, loops/spans duration) -->
+    <audio id="bgm" data-start="0" data-duration="115.0" data-track-index="0" data-volume="0.12" src="assets/music/happy-beats-business-moves-vol-12-by-ende-dot-app.mp3"></audio>
+
+    <!-- Precision Voiceover Tracks (Track 1) -->
+    <audio id="vo1" data-start="0.4" data-track-index="1" data-volume="1" data-duration="14.83" src="assets/vo/vo-scene1.wav"></audio>
+    <audio id="vo2" data-start="15.8" data-track-index="1" data-volume="1" data-duration="14.89" src="assets/vo/vo-scene2.wav"></audio>
+    <audio id="vo3" data-start="31.2" data-track-index="1" data-volume="1" data-duration="17.71" src="assets/vo/vo-scene3.wav"></audio>
+    <audio id="vo4" data-start="49.3" data-track-index="1" data-volume="1" data-duration="14.23" src="assets/vo/vo-scene4.wav"></audio>
+    <audio id="vo5" data-start="64.3" data-track-index="1" data-volume="1" data-duration="15.32" src="assets/vo/vo-scene5.wav"></audio>
+    <audio id="vo6" data-start="80.3" data-track-index="1" data-volume="1" data-duration="16.87" src="assets/vo/vo-scene6.wav"></audio>
+    <audio id="vo7" data-start="97.8" data-track-index="1" data-volume="1" data-duration="16.58" src="assets/vo/vo-scene7.wav"></audio>
+
+    <!-- Sound Effects (Track 2) -->
+    <audio id="sfx-switch1" data-start="15.5" data-track-index="2" data-volume="0.6" data-duration="0.44" src="assets/sfx/interface/switch_001.ogg"></audio>
+    <audio id="sfx-switch2" data-start="31.0" data-track-index="2" data-volume="0.6" data-duration="0.44" src="assets/sfx/interface/switch_001.ogg"></audio>
+    <audio id="sfx-switch3" data-start="49.0" data-track-index="2" data-volume="0.6" data-duration="0.44" src="assets/sfx/interface/switch_001.ogg"></audio>
+    <audio id="sfx-bell" data-start="64.2" data-track-index="2" data-volume="0.8" data-duration="1.50" src="assets/sfx/impact/impactBell_heavy_000.ogg"></audio>
+    <audio id="sfx-switch4" data-start="80.0" data-track-index="2" data-volume="0.6" data-duration="0.44" src="assets/sfx/interface/switch_001.ogg"></audio>
+    <audio id="sfx-bell2" data-start="97.5" data-track-index="2" data-volume="0.8" data-duration="1.50" src="assets/sfx/impact/impactBell_heavy_000.ogg"></audio>
+
+  </div>
+
+  <!-- ========================================== -->
+  <!-- GSAP ANIMATION TIMELINE -->
+  <!-- ========================================== -->
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    // Scene 1: 0.0s - 15.5s
+    tl.fromTo("#dilemmaBad", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.8, ease: "power2.out" }, 1.0);
+    tl.fromTo("#dilemmaGood", { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.8, ease: "power2.out" }, 2.5);
+    tl.to("#scene1", { opacity: 0, duration: 0.5, ease: "power2.inOut" }, 15.0);
+
+    // Scene 2: 15.5s - 31.0s
+    tl.fromTo("#scene2", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power3.out" }, 15.5);
+    tl.fromTo(["#chip1", "#chip2", "#chip3", "#chip4", "#chip5", "#chip6"], { opacity: 0, y: 15 }, { opacity: 1, y: 0, stagger: 0.2, duration: 0.5, ease: "power2.out" }, 17.0);
+    tl.to("#scene2", { opacity: 0, duration: 0.5, ease: "power2.inOut" }, 30.5);
+
+    // Scene 3: 31.0s - 49.0s
+    tl.fromTo("#scene3", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power3.out" }, 31.0);
+    tl.fromTo(["#lang1", "#lang2", "#lang3", "#lang4", "#lang5"], { opacity: 0, x: 30 }, { opacity: 1, x: 0, stagger: 0.25, duration: 0.5, ease: "power2.out" }, 32.5);
+    tl.to("#scene3", { opacity: 0, duration: 0.5, ease: "power2.inOut" }, 48.5);
+
+    // Scene 4: 49.0s - 64.0s
+    tl.fromTo("#scene4", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power3.out" }, 49.0);
+    tl.fromTo(["#pillar1", "#pillar2", "#pillar3"], { opacity: 0, y: 30 }, { opacity: 1, y: 0, stagger: 0.35, duration: 0.6, ease: "power2.out" }, 50.0);
+    tl.to("#scene4", { opacity: 0, duration: 0.5, ease: "power2.inOut" }, 63.5);
+
+    // Scene 5: 64.0s - 80.0s
+    tl.fromTo("#scene5", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power3.out" }, 64.0);
+    tl.to("#bar1", { width: "100%", duration: 0.6, ease: "power2.out" }, 65.5);
+    tl.to("#bar2", { width: "100%", duration: 0.6, ease: "power2.out" }, 66.2);
+    tl.to("#bar3", { width: "100%", duration: 0.6, ease: "power2.out" }, 66.9);
+    tl.to("#bar4", { width: "100%", duration: 0.6, ease: "power2.out" }, 67.6);
+    tl.to("#bar5", { width: "100%", duration: 0.6, ease: "power2.out" }, 68.3);
+    tl.fromTo("#rubricBox", { scale: 0.9 }, { scale: 1, duration: 0.5, ease: "back.out(2)" }, 69.0);
+    tl.to("#scene5", { opacity: 0, duration: 0.5, ease: "power2.inOut" }, 79.5);
+
+    // Scene 6: 80.0s - 97.5s
+    tl.fromTo("#scene6", { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power3.out" }, 80.0);
+    tl.fromTo("#chatUser", { opacity: 0, y: 15 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 81.0);
+    tl.fromTo("#chatAi", { opacity: 0, y: 15 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 83.0);
+    tl.to("#scene6", { opacity: 0, duration: 0.5, ease: "power2.inOut" }, 97.0);
+
+    // Scene 7: 97.5s - 115.0s
+    tl.fromTo("#scene7", { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.8, ease: "power3.out" }, 97.5);
+    tl.fromTo("#testBadges", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, 98.2);
+    tl.fromTo(["#dev1", "#dev2", "#dev3"], { opacity: 0, y: 30 }, { opacity: 1, y: 0, stagger: 0.3, duration: 0.7, ease: "power2.out" }, 99.0);
+    tl.to("#scene7", { opacity: 1, duration: 15.0 }, 100.0);
+
+    window.__timelines = { main: tl };
+    tl.seek(0);
+  </script>
+</body>
+</html>

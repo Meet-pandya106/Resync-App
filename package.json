@@ -101,5 +101,11 @@
     "dotenv": "^18.0.3",
     "express": "^5.2.1",
     "razorpay": "^2.9.8"
+  },
+  "jest": {
+    "modulePathIgnorePatterns": [
+      "<rootDir>/brag-output",
+      "<rootDir>/brag-product"
+    ]
   }
 }

@@ -42,3 +42,7 @@ __pycache__/
 *.zip
 md project files/
 
+# Hyperframes video render cache & artifacts
+.hyperframes/
+
+

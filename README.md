@@ -28,8 +28,9 @@ Developed as a Bachelor of Computer Applications (BCA) capstone project at **RK 
 * [10. Transactional Email System](#10-transactional-email-notification-system)
 * [11. Security Governance & Open Findings](#11-security-governance--open-findings-ledger)
 * [12. Academic Disclaimer & Attribution](#12-academic-disclaimer--attribution)
-* [13. Complete Documentation Index](#13-comprehensive-documentation-index)
-* [14. License](#14-license)
+* [13. Master Specification & Promotional Assets](#13-master-specification--promotional-assets)
+* [14. Complete Documentation Index](#14-comprehensive-documentation-index)
+* [15. License](#15-license)
 
 ---
 
@@ -269,15 +270,27 @@ Re-Sync enforces an evidence-based security audit model. As documented in [`docs
 - **Institution:** RK University
 - **Degree Program:** Bachelor of Computer Applications (BCA)
 - **Course:** Final Year Capstone Project
-- **Developer / Author:** Meet Pandya ([@Meet-pandya106](https://github.com/Meet-pandya106))
 - **Project Title:** Re-Sync: Interactive Real-Time Cyber-Sync Systems Simulation Platform
+- **Core Engineering Team:**
+  - **Pandya Meet** ([@Meet-pandya106](https://github.com/Meet-pandya106)) — Lead Developer & System Architect
+  - **Radadiya Kushal** — Developer & Systems Engineer
+  - **Manan Thaker** — Developer & Systems Engineer
 
 ### 12.2 Academic Disclaimer
 This software was engineered solely as an academic capstone submission for the Bachelor of Computer Applications program at RK University. It is tailored for controlled academic demonstrations, peer evaluations, and viva examination on local developer workstations. It is **not certified for commercial multi-tenant public distribution** without containerized Linux sandbox isolation (Docker/gVisor).
 
 ---
 
-## 13. Comprehensive Documentation Index
+## 13. Master Specification & Promotional Assets
+
+- 📄 **[Master System Specification & Product Manual](RESYNC_MASTER_PROJECT_DOCUMENTATION.md):** Exhaustive 34KB architectural manual covering the complete system mechanics, 9-step execution lifecycle, 100-point rubric, Socratic AI advisor, and promotional video kits.
+- 🎬 **[115-Second Product Showcase Video](brag-product/brag.mp4):** Professional 1080p 30fps launch video with precision neural voiceover (`am_michael`), DAG network animations, and developer credits.
+- 🖼️ **[High-Resolution Poster Frame](brag-product/brag.jpg):** Video poster frame capturing the 100% test pass verification and engineering credits.
+- 📋 **[Social Share Copy & Platform Variants](brag-product/share-copy-variants.md):** Ready-to-use launch posts for LinkedIn, Twitter/X, and Discord.
+
+---
+
+## 14. Comprehensive Documentation Index
 
 The repository includes complete technical documentation organized within the [`docs/`](docs/README.md) directory:
 
@@ -311,6 +324,6 @@ docs/
 
 ---
 
-## 14. License
+## 15. License
 
 This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for complete details.

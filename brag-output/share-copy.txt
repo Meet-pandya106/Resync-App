@@ -1,0 +1,3 @@
+Re-Sync: Distributed systems simulation, multi-file DAG execution, and operating system debugging across 5 languages.
+Run ephemeral sandboxes, benchmark concurrency bottlenecks, and inspect live trace telemetry in one desktop cockpit.
+Built for the next generation of systems engineers.
