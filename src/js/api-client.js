@@ -63,7 +63,13 @@
       }
     }
 
-    // 3. Fallback to dynamic port or standard 3000
+    // 3. If served over HTTP/HTTPS (e.g. http://localhost:3000), use same-origin to avoid CORS
+    if (typeof window !== "undefined" && window.location && (window.location.protocol === "http:" || window.location.protocol === "https:")) {
+      cachedBaseUrl = window.location.origin;
+      return cachedBaseUrl;
+    }
+
+    // 4. Fallback to dynamic port or standard 3000 (for file:// Electron renderer)
     const port = await getServerPort();
     cachedBaseUrl = `http://127.0.0.1:${port || 3000}`;
     return cachedBaseUrl;
@@ -300,26 +306,30 @@
       window.fetch = function (resource, init) {
         init = init || {};
         try {
-          let isLoopback = false;
+          let targetStr = "";
           if (typeof resource === "string") {
-            isLoopback = resource.includes("127.0.0.1") || resource.includes("localhost") || resource.startsWith("/");
+            targetStr = resource;
           } else if (resource && typeof resource.url === "string") {
-            isLoopback = resource.url.includes("127.0.0.1") || resource.url.includes("localhost") || resource.url.startsWith("/");
+            targetStr = resource.url;
           }
 
+          const isLoopback = targetStr.includes("127.0.0.1") || targetStr.includes("localhost") || targetStr.startsWith("/");
           if (isLoopback) {
             if (!init.credentials) {
               init.credentials = "omit";
             }
           }
 
-          // Inject tunnel reminder bypass header for seamless tunneling
-          if (!init.headers) {
-            init.headers = { "Bypass-Tunnel-Reminder": "true" };
-          } else if (init.headers instanceof Headers) {
-            init.headers.set("Bypass-Tunnel-Reminder", "true");
-          } else if (typeof init.headers === "object") {
-            init.headers["Bypass-Tunnel-Reminder"] = "true";
+          // Inject tunnel reminder bypass header ONLY for Localtunnel / custom tunnel URLs
+          const isTunnel = targetStr.includes(".loca.lt") || (getStoredCustomUrl() && targetStr.startsWith(getStoredCustomUrl()) && !isLoopback);
+          if (isTunnel) {
+            if (!init.headers) {
+              init.headers = { "Bypass-Tunnel-Reminder": "true" };
+            } else if (init.headers instanceof Headers) {
+              init.headers.set("Bypass-Tunnel-Reminder", "true");
+            } else if (typeof init.headers === "object") {
+              init.headers["Bypass-Tunnel-Reminder"] = "true";
+            }
           }
         } catch (_) {}
         return originalFetch.call(this, resource, init);

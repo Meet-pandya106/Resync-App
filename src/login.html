@@ -904,11 +904,15 @@
           e.preventDefault();
           const codename = document.getElementById("operatorCodename").value;
           setStatus("pending", "Establishing local operator uplink...", true);
-          ResyncAuth.signInAsOperator(codename).then(function () {
-            setStatus("ok", "[OK] Operator clearance confirmed — entering system...", false);
-            setTimeout(function () {
-              window.location.href = redirectTarget;
-            }, 600);
+          ResyncAuth.signInAsOperator(codename).then(function (res) {
+            if (res && res.ok) {
+              setStatus("ok", "[OK] Operator clearance confirmed — entering system...", false);
+              setTimeout(function () {
+                window.location.href = redirectTarget;
+              }, 600);
+            } else {
+              setStatus("error", "[ERROR] " + ((res && res.error) || "Operator mode is disabled. Use Email Access or OAuth Gateway."), false);
+            }
           });
         });
 

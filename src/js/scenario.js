@@ -1568,7 +1568,7 @@
       .map((n) => {
         const isActive = currentNode && currentNode.id === n.id;
         const state = getNodeState(n.id);
-        const isLocked = state === "LOCKED";
+        const isLocked = state === "LOCKED" || state === "UNSYNC";
         const statusCls = isLocked ? "locked" : state === "SYNCED" ? "synced" : state === "FAILED" ? "failed" : "";
         const roleLabel = n.role === "entrypoint" ? "ENTRY" : "MODULE";
         const roleCls = n.role === "entrypoint" ? "entrypoint" : "";
@@ -1592,7 +1592,7 @@
         if (!targetNode) return;
 
         const targetState = getNodeState(targetId);
-        if (targetState === "LOCKED") {
+        if (targetState === "LOCKED" || targetState === "UNSYNC") {
           tab.classList.add("denied");
           playDenyTone();
           setTimeout(() => tab.classList.remove("denied"), 450);
@@ -1618,7 +1618,7 @@
   function openEditor(node) {
     if (!node) return;
     const state = getNodeState(node.id);
-    if (state === "LOCKED") {
+    if (state === "LOCKED" || state === "UNSYNC") {
       playDenyTone();
       const parentNames = (node.dependencies || [])
         .map((depId) => nodeMap[depId]?.name || depId)
@@ -1652,12 +1652,26 @@
     }
     if (aiAssistBtn) aiAssistBtn.style.display = "none";
 
-    resetDockContent();
-    if (diagnosticsDock) {
-      diagnosticsDock.classList.add("collapsed");
-      if (dockCollapseBtn) {
-        dockCollapseBtn.textContent = "▴";
-        dockCollapseBtn.title = "Expand Diagnostics Dock";
+    const cachedEval = progress[node.id] && progress[node.id].lastEval;
+    if (cachedEval && cachedEval.testResults) {
+      renderTestResults(cachedEval.testResults, cachedEval.passedAll, cachedEval.evalData);
+      if (cachedEval.passedAll) {
+        resultTag.className = "result-tag ok";
+        resultTag.textContent = "✓ BEHAVIOR SYNCHRONIZED";
+        if (aiAssistBtn) aiAssistBtn.style.display = "none";
+      } else {
+        resultTag.className = "result-tag error";
+        resultTag.textContent = "✗ VERIFICATION FAILED";
+        if (aiAssistBtn) aiAssistBtn.style.display = "inline-block";
+      }
+    } else {
+      resetDockContent();
+      if (diagnosticsDock) {
+        diagnosticsDock.classList.add("collapsed");
+        if (dockCollapseBtn) {
+          dockCollapseBtn.textContent = "▴";
+          dockCollapseBtn.title = "Expand Diagnostics Dock";
+        }
       }
     }
 
@@ -1831,7 +1845,9 @@
         return;
       }
 
-      renderTestResults(testResults, passedAll);
+      progress[currentNode.id] = progress[currentNode.id] || {};
+      progress[currentNode.id].lastEval = { evalData, passedAll, testResults };
+      renderTestResults(testResults, passedAll, evalData);
       setEdgesRunning(false);
       runBtn.disabled = false;
 
@@ -2060,15 +2076,16 @@
     }
   }
 
-  function renderTestResults(results, passedAll) {
+  function renderTestResults(results, passedAll, evalData) {
     const total = results.length;
     const passedCount = results.filter((r) => r.passed).length;
     const failedCount = total - passedCount;
+    const numericScore = evalData && typeof evalData.score === "number" ? evalData.score : (passedAll ? 100 : Math.round((passedCount / Math.max(1, total)) * 100));
 
     // Update Dock Header & Badges
     if (valSummaryBadge) {
       valSummaryBadge.className = "val-summary-badge mono " + (passedAll ? "ok" : "fail");
-      valSummaryBadge.textContent = `${passedCount} / ${total} PASSED`;
+      valSummaryBadge.textContent = `${passedCount} / ${total} PASSED · ${numericScore}/100`;
     }
     if (tabTestCount) {
       if (passedAll) {
@@ -2094,6 +2111,27 @@
 
     if (valList) {
       let rowsHtml = "";
+      if (evalData && evalData.rubric && evalData.rubric.breakdown) {
+        const b = evalData.rubric.breakdown;
+        const scoreCls = passedAll ? "pass" : (numericScore > 0 ? "partial" : "fail");
+        const hiddenInfo = evalData.hiddenSummary ? ` · Hidden: ${evalData.hiddenSummary.passedHidden}/${evalData.hiddenSummary.totalHidden}` : "";
+        const durInfo = typeof evalData.durationMs === "number" ? ` · ${evalData.durationMs}ms` : "";
+        rowsHtml += `
+          <div class="rubric-summary-card ${scoreCls}">
+            <div class="rubric-header-row">
+              <span>100-PT CALIBRATED RUBRIC${escapeHtml(hiddenInfo)}${escapeHtml(durInfo)}</span>
+              <span class="rubric-score-pill ${scoreCls}">${numericScore} / 100 ${passedAll ? "SYNCED" : (numericScore > 0 ? "PARTIAL CREDIT" : "FAILED")}</span>
+            </div>
+            <div class="rubric-dim-grid">
+              <div class="rubric-dim-item"><span class="rubric-dim-label">FUNCTIONAL</span><span class="rubric-dim-val">${b.functional ? b.functional.score : 0}/${b.functional ? b.functional.max : 60}</span></div>
+              <div class="rubric-dim-item"><span class="rubric-dim-label">SECURITY</span><span class="rubric-dim-val">${b.security ? b.security.score : 0}/${b.security ? b.security.max : 15}</span></div>
+              <div class="rubric-dim-item"><span class="rubric-dim-label">ROBUSTNESS</span><span class="rubric-dim-val">${b.robustness ? b.robustness.score : 0}/${b.robustness ? b.robustness.max : 10}</span></div>
+              <div class="rubric-dim-item"><span class="rubric-dim-label">EFFICIENCY</span><span class="rubric-dim-val">${b.efficiency ? b.efficiency.score : 0}/${b.efficiency ? b.efficiency.max : 10}</span></div>
+              <div class="rubric-dim-item"><span class="rubric-dim-label">QUALITY</span><span class="rubric-dim-val">${b.maintainability ? b.maintainability.score : 0}/${b.maintainability ? b.maintainability.max : 5}</span></div>
+            </div>
+          </div>
+        `;
+      }
       let firstFailFound = false;
 
       results.forEach((r) => {

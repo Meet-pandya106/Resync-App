@@ -181,7 +181,7 @@ app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
   res.setHeader(
     "Access-Control-Allow-Headers",
-    "Content-Type, Authorization, x-conversation-id, apikey, Accept"
+    "Content-Type, Authorization, x-conversation-id, apikey, Accept, Bypass-Tunnel-Reminder, X-Resync-Client"
   );
   res.setHeader("Access-Control-Max-Age", "86400");
 
@@ -194,7 +194,7 @@ app.use((req, res, next) => {
     "default-src 'self' https://uelikouhbyiflbohnyrv.supabase.co; " +
       "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://*.razorpay.com; " +
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-      "font-src 'self' https://fonts.gstatic.com; " +
+      "font-src 'self' https://fonts.gstatic.com data:; " +
       "img-src 'self' data: https:; " +
       "frame-src https://api.razorpay.com https://checkout.razorpay.com https://*.razorpay.com; " +
       "connect-src 'self' http://localhost:* http://127.0.0.1:* https://api.razorpay.com https://*.razorpay.com https://lumberjack.razorpay.com https://uelikouhbyiflbohnyrv.supabase.co;"

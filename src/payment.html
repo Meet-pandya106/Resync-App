@@ -749,7 +749,8 @@
     let activeUser = null;
     ResyncAuth.getValidSession().then(async session => {
       if (!session || !session.user) {
-        location.href = 'login.html?redirect=' + encodeURIComponent('payment.html');
+        const returnTarget = 'payment.html' + (window.location.search || '');
+        location.href = 'login.html?redirect=' + encodeURIComponent(returnTarget);
         return;
       }
       activeUser = session.user;
@@ -922,7 +923,8 @@
         if (typeof showNotification === 'function') {
           showNotification('warning', 'Authentication required. Redirecting to login...');
         }
-        location.href = 'login.html?redirect=payment.html';
+        const returnTarget = 'payment.html' + (window.location.search || '');
+        location.href = 'login.html?redirect=' + encodeURIComponent(returnTarget);
         return;
       }
 

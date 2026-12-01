@@ -16,10 +16,10 @@ class AdminApiClient {
       try {
         this.port = await window.resync.getServerPort();
       } catch {
-        this.port = 4000;
+        this.port = Number(window.location?.port) || 3000;
       }
     } else {
-      this.port = 4000;
+      this.port = Number(window.location?.port) || 3000;
     }
     return this.port;
   }
@@ -40,6 +40,10 @@ class AdminApiClient {
           return this.baseOrigin;
         }
       } catch {}
+    }
+    if (window.location && (window.location.protocol === "http:" || window.location.protocol === "https:")) {
+      this.baseOrigin = window.location.origin;
+      return this.baseOrigin;
     }
     const port = await this.getPort();
     this.baseOrigin = `http://localhost:${port || 3000}`;
