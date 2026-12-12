@@ -453,6 +453,8 @@
     ::-webkit-scrollbar-corner { background: var(--black, #0a0a0a); }
     * { scrollbar-width: thin; scrollbar-color: var(--yellow-dim, #8a7d10) var(--black, #0a0a0a); }
   </style>
+    <script src="vendor/lucide/lucide.min.js"></script>
+    <script src="js/lucide-icons.js"></script>
   </head>
   <body>
     <div class="scanline"></div>
@@ -471,7 +473,6 @@
 
         <div class="auth-tabs">
           <button class="auth-tab active" data-tab="credentials">Email Access</button>
-          <button class="auth-tab" data-tab="operator">Operator ID</button>
           <button class="auth-tab" data-tab="oauth">OAuth Gateway</button>
         </div>
 
@@ -579,34 +580,7 @@
             </div>
           </div>
 
-          <!-- PANE 2: OPERATOR DIRECT (INSTANT/GUEST) -->
-          <div class="tab-pane" id="pane-operator">
-            <div class="eyebrow">[ INSTANT TERMINAL CLEARANCE ]</div>
-            <h2>Operator Access<span class="cursor-blink"></span></h2>
-            <p class="panel-sub">
-              Access the Re-Sync simulation immediately with local workspace state and terminal persistence.
-            </p>
-
-            <form id="operatorForm">
-              <div class="form-group">
-                <label>Operator Codename / Call-Sign</label>
-                <input
-                  type="text"
-                  id="operatorCodename"
-                  class="form-control"
-                  placeholder="Meet-pandya106"
-                  value="Meet-pandya106"
-                  required
-                />
-              </div>
-
-              <button type="submit" class="btn-submit" id="operatorSubmitBtn">
-                Launch Workspace
-              </button>
-            </form>
-          </div>
-
-          <!-- PANE 3: OAUTH -->
+          <!-- PANE 2: OAUTH -->
           <div class="tab-pane" id="pane-oauth">
             <div class="eyebrow">[ IDENTITY PROVIDER ]</div>
             <h2>Single Sign-On<span class="cursor-blink"></span></h2>
@@ -745,6 +719,7 @@
             toggleModeBtn.textContent = 'Log In Here';
             if (authEmailLabel) authEmailLabel.textContent = 'Email Address';
             if (authEmailInput) authEmailInput.placeholder = 'operator@resync.dev';
+            if (forgotPasswordLink) forgotPasswordLink.style.display = 'none';
           } else {
             authFormTitle.innerHTML = 'Operator Login<span class="cursor-blink"></span>';
             authFormSub.textContent = 'Enter your registered operator credentials to synchronize your progress.';
@@ -754,6 +729,7 @@
             toggleModeBtn.textContent = 'Register Clearance';
             if (authEmailLabel) authEmailLabel.textContent = 'Email Address or Username';
             if (authEmailInput) authEmailInput.placeholder = 'operator@resync.dev or meet.pandya106';
+            if (forgotPasswordLink) forgotPasswordLink.style.display = '';
           }
         });
 
@@ -780,8 +756,7 @@
                   toggleModeBtn.click();
                 }
               } else {
-                // If remote supabase registration errors, offer instant operator sign in
-                setStatus("error", "[ERROR] " + res.error + " (You can also use the 'Operator ID' tab)", false);
+                setStatus("error", "[ERROR] " + res.error, false);
               }
             });
           } else {
@@ -897,24 +872,6 @@
             });
           });
         }
-
-        // Operator Direct Form
-        const operatorForm = document.getElementById("operatorForm");
-        operatorForm.addEventListener("submit", function (e) {
-          e.preventDefault();
-          const codename = document.getElementById("operatorCodename").value;
-          setStatus("pending", "Establishing local operator uplink...", true);
-          ResyncAuth.signInAsOperator(codename).then(function (res) {
-            if (res && res.ok) {
-              setStatus("ok", "[OK] Operator clearance confirmed — entering system...", false);
-              setTimeout(function () {
-                window.location.href = redirectTarget;
-              }, 600);
-            } else {
-              setStatus("error", "[ERROR] " + ((res && res.error) || "Operator mode is disabled. Use Email Access or OAuth Gateway."), false);
-            }
-          });
-        });
 
         // OAuth
         const githubBtn = document.getElementById("githubBtn");

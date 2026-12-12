@@ -713,6 +713,8 @@
         color: #eee;
       }
     </style>
+    <script src="vendor/lucide/lucide.min.js"></script>
+    <script src="js/lucide-icons.js"></script>
   </head>
   <body>
     <!-- STATE 1: INITIAL LOADING -->
@@ -821,7 +823,7 @@
       <header class="admin-topbar">
         <div class="topbar-left">
           <div class="admin-context-pill">
-            <span>&#9888;</span> ADMIN CONTEXT
+            <i data-lucide="shield-alert"></i> ADMIN CONTEXT
           </div>
           <div class="app-brand">RE-SYNC // OPS CONSOLE</div>
         </div>
@@ -832,7 +834,7 @@
             <span class="role-tag" id="topbar-operator-role">ADMIN // AAL2</span>
           </div>
           <button id="topbar-refresh" class="btn btn-secondary btn-sm" title="Refresh Current View">
-            &#8635; REFRESH
+            <i data-lucide="refresh-cw"></i> REFRESH
           </button>
           <a href="menu.html" class="btn-exit-admin" title="Exit Admin Console">
             &larr; RETURN TO RE-SYNC
@@ -847,72 +849,72 @@
           <ul class="sidebar-nav">
             <li>
               <a href="#/overview" class="nav-link" data-route="overview">
-                <span class="nav-icon">&#9638;</span> Overview
+                <span class="nav-icon"><i data-lucide="layout-grid"></i></span> Overview
               </a>
             </li>
             <li>
               <a href="#/users" class="nav-link" data-route="users">
-                <span class="nav-icon">&#9787;</span> Operator Accounts
+                <span class="nav-icon"><i data-lucide="users"></i></span> Operator Accounts
               </a>
             </li>
             <li>
               <a href="#/challenges" class="nav-link" data-route="challenges">
-                <span class="nav-icon">&#9874;</span> Challenge Catalog
+                <span class="nav-icon"><i data-lucide="folder-code"></i></span> Challenge Catalog
               </a>
             </li>
             <li>
               <a href="#/submissions" class="nav-link" data-route="submissions">
-                <span class="nav-icon">&#9745;</span> Submissions & Eval
+                <span class="nav-icon"><i data-lucide="check-square"></i></span> Submissions & Eval
               </a>
             </li>
             <li>
               <a href="#/runner" class="nav-link" data-route="runner">
-                <span class="nav-icon">&#9881;</span> Runner & Sandbox Ops
+                <span class="nav-icon"><i data-lucide="cpu"></i></span> Runner & Sandbox Ops
               </a>
             </li>
             <li>
               <a href="#/system" class="nav-link" data-route="system">
-                <span class="nav-icon">&#9889;</span> System & Config
+                <span class="nav-icon"><i data-lucide="zap"></i></span> System & Config
               </a>
             </li>
             <li>
               <a href="#/audit" class="nav-link" data-route="audit">
-                <span class="nav-icon">&#9776;</span> Audit Ledger
+                <span class="nav-icon"><i data-lucide="scroll-text"></i></span> Audit Ledger
               </a>
             </li>
             <li>
               <a href="#/payments" class="nav-link" data-route="payments">
-                <span class="nav-icon">&#36;</span> Payments & Orders
+                <span class="nav-icon"><i data-lucide="credit-card"></i></span> Payments & Orders
               </a>
             </li>
             <li>
               <a href="#/ai" class="nav-link" data-route="ai">
-                <span class="nav-icon">&#9670;</span> AI Advisor Diagnostics
+                <span class="nav-icon"><i data-lucide="bot"></i></span> AI Advisor Diagnostics
               </a>
             </li>
             <li>
               <a href="#/settings" class="nav-link" data-route="settings">
-                <span class="nav-icon">&#9879;</span> Product & Themes
+                <span class="nav-icon"><i data-lucide="palette"></i></span> Product & Themes
               </a>
             </li>
             <li>
               <a href="#/approvals" class="nav-link" data-route="approvals">
-                <span class="nav-icon">&#9744;</span> Dual Approvals
+                <span class="nav-icon"><i data-lucide="shield-check"></i></span> Dual Approvals
               </a>
             </li>
             <li>
               <a href="#/incidents" class="nav-link" data-route="incidents">
-                <span class="nav-icon">&#9888;</span> Incidents & Alerts
+                <span class="nav-icon"><i data-lucide="alert-triangle"></i></span> Incidents & Alerts
               </a>
             </li>
             <li>
               <a href="#/email" class="nav-link" data-route="email">
-                <span class="nav-icon">&#9993;</span> Email Outbox
+                <span class="nav-icon"><i data-lucide="mail"></i></span> Email Outbox
               </a>
             </li>
             <li>
               <a href="#/entitlements" class="nav-link" data-route="entitlements">
-                <span class="nav-icon">&#9733;</span> Entitlement Audit
+                <span class="nav-icon"><i data-lucide="award"></i></span> Entitlement Audit
               </a>
             </li>
           </ul>

@@ -306,6 +306,8 @@
         .terminal-body { padding: 20px 18px; max-height: 260px; }
       }
     </style>
+    <script src="vendor/lucide/lucide.min.js"></script>
+    <script src="js/lucide-icons.js"></script>
   </head>
   <body>
     <div class="scanline"></div>
@@ -402,7 +404,7 @@
             granted.className = "terminal-output-line grant-anim";
             granted.innerHTML = `
               <span class="ok">[OK]</span>
-              <span class="granted">✦ SYNTAX ACCEPTED ✦</span>
+              <span class="granted"><i data-lucide="sparkles"></i> SYNTAX ACCEPTED <i data-lucide="sparkles"></i></span>
               — routing to system...
             `;
             terminalOutput.appendChild(granted);
@@ -425,7 +427,7 @@
             denied.className = "terminal-output-line deny-anim";
             denied.innerHTML = `
               <span class="error">[ERROR]</span>
-              <span class="denied">✧ ACCESS DENIED ✧</span>
+              <span class="denied"><i data-lucide="x-circle"></i> ACCESS DENIED <i data-lucide="x-circle"></i></span>
               — incorrect syntax or command.
             `;
             terminalOutput.appendChild(denied);
@@ -434,7 +436,7 @@
             hint.className = "terminal-output-line";
             hint.style.color = "#8a7d10";
             hint.style.fontSize = "0.8rem";
-            hint.innerHTML = `&nbsp;&nbsp;ℹ Try: <span style="color: var(--yellow);">print("Grant Access");</span>`;
+            hint.innerHTML = `&nbsp;&nbsp;<i data-lucide="info"></i> Try: <span style="color: var(--yellow);">print("Grant Access");</span>`;
             terminalOutput.appendChild(hint);
 
             scrollToBottom();

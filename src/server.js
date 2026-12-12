@@ -2081,17 +2081,32 @@ app.post("/api/client/ai-diagnose", apiRateLimiter, requireAuth, async (req, res
       detected_threats: threats.slice(0, 5),
     };
 
-    const apiKey = process.env.OPENROUTER_API_KEY;
-    const candidateModels = [
-      process.env.OPENROUTER_MODEL,
-      "nvidia/nemotron-3.5-lightning:free",
-      "cohere/north-mini-code:free",
-      "liquid/lfm-2.5-2.6b:free",
-      "dots-studio/dots-3-note-preview:free",
-    ].filter(Boolean);
+    const sarvamKey = process.env.SARVAM_API_KEY;
+    const hasSarvam = !!(
+      sarvamKey &&
+      !sarvamKey.includes("YOUR_") &&
+      process.env.NODE_ENV !== "test"
+    );
+    const openRouterKey = process.env.OPENROUTER_API_KEY;
+    const hasOpenRouter = !!(
+      openRouterKey &&
+      openRouterKey !== "YOUR_OPENROUTER_API_KEY_HERE" &&
+      !openRouterKey.includes("YOUR_") &&
+      (openRouterKey !== "REPLACED_WITH_SARVAM_AI" || process.env.NODE_ENV === "test")
+    );
+
+    const candidateModels = hasSarvam
+      ? [process.env.SARVAM_MODEL || "sarvam-105b"]
+      : [
+          process.env.OPENROUTER_MODEL,
+          "nvidia/nemotron-3.5-lightning:free",
+          "cohere/north-mini-code:free",
+          "liquid/lfm-2.5-2.6b:free",
+          "dots-studio/dots-3-note-preview:free",
+        ].filter(Boolean);
 
     // If API key is present and configured, attempt upstream AI models with failover
-    if (apiKey && apiKey !== "YOUR_OPENROUTER_API_KEY_HERE" && !apiKey.includes("YOUR_")) {
+    if (hasSarvam || hasOpenRouter) {
       const systemPrompt = `You are the Re-Sync Autonomous Security & Code Diagnostic Advisor.
 Your objective is to provide elite, Socratic, security-conscious debugging assistance to an operator working on an interconnected software system node.
 Guidelines:
@@ -2111,14 +2126,24 @@ Guidelines:
           const controller = new AbortController();
           const timeout = setTimeout(() => controller.abort(), 12000);
 
-          const openRouterRes = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          const upstreamUrl = hasSarvam
+            ? "https://api.sarvam.ai/v1/chat/completions"
+            : "https://openrouter.ai/api/v1/chat/completions";
+          const upstreamHeaders = hasSarvam
+            ? {
+                "api-subscription-key": sarvamKey,
+                "Content-Type": "application/json",
+              }
+            : {
+                Authorization: `Bearer ${openRouterKey}`,
+                "Content-Type": "application/json",
+                "HTTP-Referer": "https://github.com/resync/resync-app",
+                "X-Title": "Re-Sync Secure Coding Simulator",
+              };
+
+          const openRouterRes = await fetch(upstreamUrl, {
             method: "POST",
-            headers: {
-              Authorization: `Bearer ${apiKey}`,
-              "Content-Type": "application/json",
-              "HTTP-Referer": "https://github.com/resync/resync-app",
-              "X-Title": "Re-Sync Secure Coding Simulator",
-            },
+            headers: upstreamHeaders,
             body: JSON.stringify({
               model,
               messages: [
@@ -2129,7 +2154,7 @@ Guidelines:
                 },
               ],
               temperature: 0.2,
-              response_format: { type: "json_object" },
+              ...(hasSarvam ? {} : { response_format: { type: "json_object" } }),
             }),
             signal: controller.signal,
           });
@@ -2521,8 +2546,6 @@ app.post("/api/client/ai-chat", apiRateLimiter, requireAuth, async (req, res) =>
           : []);
 
     const aiAdvisor = new AIAdvisorService({
-      apiKey: process.env.OPENROUTER_API_KEY,
-      model: process.env.OPENROUTER_MODEL || DEFAULT_FREE_MODEL,
       timeoutMs: 8000,
     });
 

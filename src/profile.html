@@ -837,6 +837,8 @@
       ::-webkit-scrollbar-corner { background: var(--black); }
       * { scrollbar-width: thin; scrollbar-color: var(--yellow-dim) var(--black); }
     </style>
+    <script src="vendor/lucide/lucide.min.js"></script>
+    <script src="js/lucide-icons.js"></script>
   </head>
   <body>
     <div class="scanline"></div>
@@ -855,7 +857,7 @@
         <a href="community.html">Community</a>
         <a href="docs.html">Docs</a>
         <a href="about.html">About</a>
-        <a href="upgrade.html" class="upgrade">Upgrade ★</a>
+        <a href="upgrade.html" class="upgrade">Upgrade <i data-lucide="star"></i></a>
       </nav>
     </header>
 
@@ -874,7 +876,7 @@
           </div>
         </div>
         <a href="admin.html" id="top-admin-btn" style="display: none; background: var(--magenta, #ff2e6c); color: #fff; text-decoration: none; font-family: 'Share Tech Mono', monospace; font-size: 0.82rem; font-weight: bold; padding: 10px 22px; border-radius: 3px; border: 1px solid #ff5285; box-shadow: 0 0 20px rgba(255,46,108,0.5); text-transform: uppercase; align-items: center; gap: 8px;">
-          <span>&#9888;</span> ENTER ADMIN PANEL &#8250;
+          <span><i data-lucide="shield-alert"></i></span> ENTER ADMIN PANEL &#8250;
         </a>
       </div>
 
@@ -889,7 +891,7 @@
           <button class="tab-btn" data-tab="usage">Usage Statistics</button>
           <button class="tab-btn danger-tab" data-tab="danger">Danger Zone</button>
           <a href="admin.html" id="tab-admin-link" style="display: none; text-decoration: none; padding: 12px 14px; margin-top: 14px; font-family: 'Share Tech Mono', monospace; font-size: 0.82rem; font-weight: bold; background: rgba(255,46,108,0.18); border: 1px solid var(--magenta, #ff2e6c); color: #fff; border-radius: 4px; text-align: center; box-shadow: 0 0 15px rgba(255,46,108,0.35);">
-            ⚡ ADMIN PANEL &#8250;
+            <i data-lucide="zap"></i> ADMIN PANEL &#8250;
           </a>
         </div>
 
@@ -909,7 +911,7 @@
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                 <div>
                   <div style="color: var(--magenta, #ff2e6c); font-weight: 700; letter-spacing: 0.1em; font-family: 'Share Tech Mono', monospace; font-size: 0.9rem; display: flex; align-items: center; gap: 8px;">
-                    <span>&#9888;</span> OPERATOR PRIVILEGES VERIFIED // ADMIN CONSOLE
+                    <span><i data-lucide="shield-alert"></i></span> OPERATOR PRIVILEGES VERIFIED // ADMIN CONSOLE
                   </div>
                   <div style="font-size: 0.82rem; color: #e6dfb8; margin-top: 4px;">
                     Access system telemetry, user management, challenge evaluation, and audit logs.
@@ -973,7 +975,7 @@
                 <div id="pendingPlanChangeBox" style="display: none; margin-top: 10px; padding: 12px; background: rgba(40, 240, 216, 0.08); border: 1px dashed var(--cyan); border-radius: 3px;">
                   <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                     <div>
-                      <div class="mono" style="font-size: 0.75rem; color: var(--cyan); font-weight: bold;">⚡ PENDING SCHEDULED PLAN CHANGE</div>
+                      <div class="mono" style="font-size: 0.75rem; color: var(--cyan); font-weight: bold;"><i data-lucide="zap"></i> PENDING SCHEDULED PLAN CHANGE</div>
                       <div id="pendingPlanChangeText" style="font-size: 0.8rem; color: #ddd; margin-top: 3px;">
                         Scheduled to change at next billing cycle.
                       </div>
@@ -1081,7 +1083,7 @@
                     </div>
                     <div id="mfaSecretDisplay" style="padding: 10px 14px; background: #000; border: 1px solid var(--line); color: var(--cyan); word-break: break-all; font-size: 1rem; font-family: 'Consolas', 'Courier New', monospace; letter-spacing: 0.12em; user-select: all; font-weight: bold;">—</div>
                     <div style="margin-top: 6px; font-size: 0.73rem; color: #d8c267; font-family: 'Share Tech Mono', monospace; line-height: 1.4;">
-                      ℹ Scan QR code with Google Authenticator, or click &quot;Copy Key&quot; above to paste without manual typing errors.
+                      <i data-lucide="info"></i> Scan QR code with Google Authenticator, or click &quot;Copy Key&quot; above to paste without manual typing errors.
                     </div>
                   </div>
 
@@ -2315,7 +2317,7 @@
                       <td style="padding: 8px; color: var(--yellow-soft);">${escapeText(sub.node_id || sub.scenario_id || "Node")}</td>
                       <td style="padding: 8px; text-transform: uppercase;">${escapeText(sub.language || "code")}</td>
                       <td style="padding: 8px; color: ${isPass ? "var(--green)" : "var(--magenta)"}; font-weight: bold;">
-                        ${isPass ? "✓ SYNCED" : "✖ FAILED"}
+                        ${isPass ? (window.ResyncIcons ? window.ResyncIcons.html("check") + " SYNCED" : "SYNCED") : (window.ResyncIcons ? window.ResyncIcons.html("x") + " FAILED" : "FAILED")}
                       </td>
                       <td style="padding: 8px; color: #888;">${new Date(sub.created_at).toLocaleDateString()}</td>
                     </tr>
@@ -2413,11 +2415,11 @@
                 subStatusBadge.style.color = "var(--green, #00ff66)";
                 subStatusBadge.style.borderColor = "var(--green, #00ff66)";
               } else if (sub.status === "cancel_scheduled") {
-                subStatusBadge.textContent = "⚠ RENEWAL CANCELLED";
+                if (window.ResyncIcons) { window.ResyncIcons.setWithIcon(subStatusBadge, "alert-triangle", "RENEWAL CANCELLED"); } else { subStatusBadge.textContent = "RENEWAL CANCELLED"; }
                 subStatusBadge.style.color = "var(--magenta, #ff2e6c)";
                 subStatusBadge.style.borderColor = "var(--magenta, #ff2e6c)";
               } else if (sub.status === "pending") {
-                subStatusBadge.textContent = "⚡ PAYMENT RETRY";
+                if (window.ResyncIcons) { window.ResyncIcons.setWithIcon(subStatusBadge, "zap", "PAYMENT RETRY"); } else { subStatusBadge.textContent = "PAYMENT RETRY"; }
                 subStatusBadge.style.color = "var(--yellow, #ffb700)";
                 subStatusBadge.style.borderColor = "var(--yellow, #ffb700)";
               } else {

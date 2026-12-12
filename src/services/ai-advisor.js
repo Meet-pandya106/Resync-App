@@ -43,15 +43,56 @@ const MAX_CODE_CHARS = 4000;
 
 class AIAdvisorService {
   constructor(options = {}) {
-    this.apiKey = options.apiKey !== undefined ? options.apiKey : (process.env.OPENROUTER_API_KEY || "");
-    this.model = options.model || process.env.OPENROUTER_MODEL || DEFAULT_FREE_MODEL;
+    const explicitApiKey = options.apiKey !== undefined;
+    this.sarvamApiKey = options.sarvamApiKey !== undefined
+      ? options.sarvamApiKey
+      : (explicitApiKey ? "" : (process.env.SARVAM_API_KEY || ""));
+    const hasSarvam = !!(
+      this.sarvamApiKey &&
+      !this.sarvamApiKey.includes("YOUR_") &&
+      this.sarvamApiKey !== "REPLACED_WITH_SARVAM_AI"
+    );
+    this.provider = options.provider || (hasSarvam ? "sarvam" : "openrouter");
+    this.apiKey = explicitApiKey
+      ? options.apiKey
+      : (this.provider === "sarvam" ? this.sarvamApiKey : (process.env.OPENROUTER_API_KEY || ""));
+    this.model = options.model || (this.provider === "sarvam"
+      ? (process.env.SARVAM_MODEL || "sarvam-105b")
+      : (process.env.OPENROUTER_MODEL || DEFAULT_FREE_MODEL));
     this.timeoutMs = options.timeoutMs || 15000;
+  }
+
+  /**
+   * Returns upstream chat completions endpoint and auth headers for active provider.
+   */
+  getUpstreamConfig(title) {
+    if (this.provider === "sarvam") {
+      return {
+        url: "https://api.sarvam.ai/v1/chat/completions",
+        headers: {
+          "api-subscription-key": this.apiKey,
+          "Content-Type": "application/json",
+        },
+      };
+    }
+    return {
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      headers: {
+        Authorization: `Bearer ${this.apiKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://github.com/resync/resync-app",
+        "X-Title": title,
+      },
+    };
   }
 
   /**
    * Validates that the target model is explicitly allowlisted as zero-cost.
    */
   assertZeroCostModel(modelName) {
+    if (this.provider === "sarvam" && ["sarvam-105b", "sarvam-105b-conversations"].includes(modelName)) {
+      return true;
+    }
     if (!APPROVED_FREE_MODELS.includes(modelName)) {
       throw new Error(
         `[FINANCIAL GUARD] Non-free model '${modelName}' rejected. Only allowlisted ':free' models are permitted: ${APPROVED_FREE_MODELS.join(", ")}`
@@ -117,14 +158,10 @@ Provide structured Socratic diagnosis in valid JSON format.`;
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
 
     try {
-      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      const upstream = this.getUpstreamConfig("Re-Sync Secure Coding Simulator ($0 Budget Edition)");
+      const response = await fetch(upstream.url, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${this.apiKey}`,
-          "Content-Type": "application/json",
-          "HTTP-Referer": "https://github.com/resync/resync-app",
-          "X-Title": "Re-Sync Secure Coding Simulator ($0 Budget Edition)",
-        },
+        headers: upstream.headers,
         body: JSON.stringify({
           model: selectedModel,
           messages: [
@@ -132,7 +169,7 @@ Provide structured Socratic diagnosis in valid JSON format.`;
             { role: "user", content: userPrompt },
           ],
           temperature: 0.2,
-          response_format: { type: "json_object" },
+          ...(this.provider === "openrouter" ? { response_format: { type: "json_object" } } : {}),
         }),
         signal: controller.signal,
       });
@@ -293,14 +330,10 @@ Provide structured Socratic diagnosis in valid JSON format.`;
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
 
     try {
-      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      const upstream = this.getUpstreamConfig("Re-Sync Architect Chatbot ($0 Budget Edition)");
+      const response = await fetch(upstream.url, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${this.apiKey}`,
-          "Content-Type": "application/json",
-          "HTTP-Referer": "https://github.com/resync/resync-app",
-          "X-Title": "Re-Sync Architect Chatbot ($0 Budget Edition)",
-        },
+        headers: upstream.headers,
         body: JSON.stringify({
           model: selectedModel,
           messages,

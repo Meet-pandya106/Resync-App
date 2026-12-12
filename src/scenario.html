@@ -1765,16 +1765,14 @@
       .ai-hints-list li {
         color: var(--yellow-soft);
         margin-bottom: 6px;
-        padding-left: 18px;
-        position: relative;
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
         line-height: 1.4;
       }
-      .ai-hints-list li::before {
-        content: "💡";
-        position: absolute;
-        left: 0;
-        top: 0;
-        font-size: 0.75rem;
+      .ai-hints-list li svg {
+        margin-top: 2px;
+        color: var(--yellow);
       }
       .ai-stale-banner {
         padding: 5px 10px;
@@ -2076,6 +2074,8 @@
       ::-webkit-scrollbar-corner { background: var(--black); }
       * { scrollbar-width: thin; scrollbar-color: var(--yellow-dim) var(--black); }
     </style>
+    <script src="vendor/lucide/lucide.min.js"></script>
+    <script src="js/lucide-icons.js"></script>
   </head>
   <body>
     <header>
@@ -2089,7 +2089,7 @@
           <span>SYNC:</span> <strong id="syncPercentText" style="color: var(--yellow);">0%</strong>
         </div>
         <div class="progress-track" id="progressTrack"></div>
-        <button class="exit-btn" id="serverConfigBtn" style="border-color: rgba(244, 217, 0, 0.4); color: #ffe873; margin-right: 6px; font-size: 11px; padding: 4px 10px;" title="Configure Backend Host URL" onclick="if(window.ResyncApi&&window.ResyncApi.showBackendConfigNotice){window.ResyncApi.showBackendConfigNotice();}">⚡ Server</button>
+        <button class="exit-btn" id="serverConfigBtn" style="border-color: rgba(244, 217, 0, 0.4); color: #ffe873; margin-right: 6px; font-size: 11px; padding: 4px 10px;" title="Configure Backend Host URL" onclick="if(window.ResyncApi&&window.ResyncApi.showBackendConfigNotice){window.ResyncApi.showBackendConfigNotice();}"><i data-lucide="zap"></i> Server</button>
         <button class="exit-btn" id="exitBtn">Exit Scenario</button>
       </div>
     </header>
@@ -2107,7 +2107,7 @@
         <div class="zoom-controls">
           <button class="zoom-btn" id="zoomIn" title="Zoom In">+</button>
           <button class="zoom-btn" id="zoomOut" title="Zoom Out">−</button>
-          <button class="zoom-btn" id="zoomReset" title="Reset View">⤢</button>
+          <button class="zoom-btn" id="zoomReset" title="Reset View"><i data-lucide="maximize-2"></i></button>
         </div>
       </div>
 
@@ -2135,7 +2135,7 @@
                 <button class="layout-pill mono active" data-width="65vw" title="Balanced Focus (65%)">65%</button>
                 <button class="layout-pill mono" data-width="85vw" title="Expanded Editor (85%)">85%</button>
               </div>
-              <button class="editor-close" id="editorClose" title="Close Editor">✕</button>
+              <button class="editor-close" id="editorClose" title="Close Editor"><i data-lucide="x"></i></button>
             </div>
           </div>
 
@@ -2143,12 +2143,12 @@
           <div class="cyber-hud-strip" id="cyberHudStrip">
             <div class="hud-pill-group">
               <button class="hud-pill-btn mono" id="briefingPillBtn" title="Toggle Briefing drawer">
-                <span class="hud-pill-icon">ℹ</span>
+                <span class="hud-pill-icon"><i data-lucide="info"></i></span>
                 <span>BRIEFING</span>
                 <span class="hud-pill-arrow">▾</span>
               </button>
               <button class="hud-pill-btn mono" id="scannerPillBtn" title="Toggle Vulnerability Scanner findings">
-                <span class="hud-pill-icon" style="color: var(--cyan);">🛡</span>
+                <span class="hud-pill-icon" style="color: var(--cyan);"><i data-lucide="shield"></i></span>
                 <span id="hudStripRiskLabel">SCANNER: 0% RISK</span>
                 <span class="hud-pill-arrow">▾</span>
               </button>
@@ -2179,7 +2179,7 @@
               <div class="exploit-bar-fill" id="exploitBarFill"></div>
             </div>
             <div class="threat-list" id="threatList">
-              <div class="threat-item secure">✦ Code security scanner initialized. Ready for analysis.</div>
+              <div class="threat-item secure"><i data-lucide="sparkles"></i> Code security scanner initialized. Ready for analysis.</div>
             </div>
           </div>
 
@@ -2208,13 +2208,13 @@
             <div class="dock-toolbar">
               <div class="dock-tabs" id="dockTabs">
                 <button class="dock-tab active" id="tabTests" data-view="tests" title="Validation Test Results">
-                  <span class="tab-icon">✓</span> TEST RESULTS <span class="tab-count mono" id="tabTestCount">0</span>
+                  <span class="tab-icon"><i data-lucide="check"></i></span> TEST RESULTS <span class="tab-count mono" id="tabTestCount">0</span>
                 </button>
                 <button class="dock-tab" id="tabAi" data-view="ai" title="AI Security &amp; Socratic Diagnostic Advisor">
-                  <span class="tab-icon cyan">✦</span> AI ADVISOR <span class="tab-status-dot" id="tabAiDot"></span>
+                  <span class="tab-icon cyan"><i data-lucide="sparkles"></i></span> AI ADVISOR <span class="tab-status-dot" id="tabAiDot"></span>
                 </button>
                 <button class="dock-tab" id="tabChat" data-view="chat" style="display: none;" title="Architect Conversational Chatbot">
-                  <span class="tab-icon" style="color: #b388ff;">⚡</span> ARCHITECT CHAT <span class="tab-status-dot" id="tabChatDot" style="background: #b388ff; box-shadow: 0 0 6px #b388ff;"></span>
+                  <span class="tab-icon" style="color: #b388ff;"><i data-lucide="zap"></i></span> ARCHITECT CHAT <span class="tab-status-dot" id="tabChatDot" style="background: #b388ff; box-shadow: 0 0 6px #b388ff;"></span>
                 </button>
               </div>
               <div class="dock-meta mono">
@@ -2228,13 +2228,13 @@
               <div class="dock-column val-panel" id="valPanel">
                 <div class="dock-col-header">
                   <div class="dock-col-title mono">
-                    <span class="col-icon">⚙</span> VALIDATION RESULTS
+                    <span class="col-icon"><i data-lucide="settings"></i></span> VALIDATION RESULTS
                   </div>
                   <div class="val-summary-badge mono" id="valSummaryBadge">NOT RUN</div>
                 </div>
                 <div class="dock-col-scroll" id="valList">
                   <div class="empty-dock-state mono" id="valEmptyState">
-                    <span class="empty-icon">▶</span> Click <strong>RUN &amp; VALIDATE</strong> to execute behavioral assertions against this node.
+                    <span class="empty-icon"><i data-lucide="play"></i></span> Click <strong>RUN &amp; VALIDATE</strong> to execute behavioral assertions against this node.
                   </div>
                 </div>
               </div>
@@ -2243,14 +2243,14 @@
               <div class="dock-column ai-panel" id="aiDiagPanel">
                 <div class="dock-col-header">
                   <div class="dock-col-title mono">
-                    <span class="col-icon cyan">✦</span> AI SECURITY &amp; CODE ADVISOR
+                    <span class="col-icon cyan"><i data-lucide="sparkles"></i></span> AI SECURITY &amp; CODE ADVISOR
                   </div>
                   <div class="ai-status-pill mono" id="aiStatusPill">ZERO-COST SOCRATIC</div>
                 </div>
                 <div class="dock-col-scroll" id="aiDiagBody">
                   <div class="empty-ai-state mono" id="aiEmptyState">
-                    <span class="ai-empty-symbol">✦</span>
-                    <p>No diagnostic requested yet. Run validation to identify failed invariants, then click <strong>✦ AI DIAGNOSTIC</strong> for Socratic guidance &amp; threat analysis.</p>
+                    <span class="ai-empty-symbol"><i data-lucide="sparkles"></i></span>
+                    <p>No diagnostic requested yet. Run validation to identify failed invariants, then click <strong><i data-lucide="sparkles"></i> AI DIAGNOSTIC</strong> for Socratic guidance &amp; threat analysis.</p>
                   </div>
                 </div>
               </div>
@@ -2259,7 +2259,7 @@
               <div class="dock-column chat-panel" id="chatPanel">
                 <div class="dock-col-header">
                   <div class="dock-col-title mono">
-                    <span class="col-icon" style="color: #b388ff;">⚡</span> ARCHITECT CONTEXTUAL CHATBOT
+                    <span class="col-icon" style="color: #b388ff;"><i data-lucide="zap"></i></span> ARCHITECT CONTEXTUAL CHATBOT
                   </div>
                   <div style="display: flex; align-items: center; gap: 8px;">
                     <div class="ai-status-pill mono" style="color: #b388ff; border-color: rgba(179, 136, 255, 0.4); background: rgba(179, 136, 255, 0.08);" id="chatClearancePill">
@@ -2275,7 +2275,7 @@
                 </div>
                 <div class="chat-messages-container" id="chatMessagesContainer">
                   <div class="chat-empty-banner" id="chatEmptyBanner">
-                    <div style="font-size: 1.4rem; color: #b388ff; margin-bottom: 6px;">⚡</div>
+                    <div style="font-size: 1.4rem; color: #b388ff; margin-bottom: 6px;"><i data-lucide="zap"></i></div>
                     <div style="font-weight: 700; color: #fff; margin-bottom: 4px;">ARCHITECT REASONING COACH &amp; ENGINEERING MENTOR</div>
                     <div style="font-size: 0.76rem; color: #a1a1aa; max-width: 520px; margin: 0 auto;">
                       Logical reasoning, architectural invariants, edge cases, and dependency analysis. Zero direct solutions.
@@ -2304,8 +2304,8 @@
 
           <div class="editor-footer">
             <button class="run-btn" id="runBtn">Run &amp; Validate</button>
-            <button class="ai-assist-btn" id="aiAssistBtn" style="display: none;" title="Request AI Diagnostic Analysis">✦ AI DIAGNOSTIC</button>
-            <button class="chat-toggle-btn mono" id="chatToggleBtn" style="display: none; background: rgba(179, 136, 255, 0.12); border: 1px solid #b388ff; color: #b388ff; padding: 7px 14px; font-size: 0.78rem; cursor: pointer; border-radius: 2px; letter-spacing: 0.08em; transition: all 0.2s;" title="Open Architect AI Chatbot">⚡ ARCHITECT CHAT</button>
+            <button class="ai-assist-btn" id="aiAssistBtn" style="display: none;" title="Request AI Diagnostic Analysis"><i data-lucide="sparkles"></i> AI DIAGNOSTIC</button>
+            <button class="chat-toggle-btn mono" id="chatToggleBtn" style="display: none; background: rgba(179, 136, 255, 0.12); border: 1px solid #b388ff; color: #b388ff; padding: 7px 14px; font-size: 0.78rem; cursor: pointer; border-radius: 2px; letter-spacing: 0.08em; transition: all 0.2s;" title="Open Architect AI Chatbot"><i data-lucide="zap"></i> ARCHITECT CHAT</button>
             <button class="reset-btn" id="resetBtn">Reset</button>
             <div class="result-tag" id="resultTag"></div>
           </div>

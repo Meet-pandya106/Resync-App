@@ -38,7 +38,8 @@
       <text x="30" y="164" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="11">return True, "SYNCHRONIZED"</text>
 
       <rect x="14" y="305" width="130" height="34" rx="3" fill="#f4d900" />
-      <text x="28" y="327" fill="#000000" font-family="'Orbitron', sans-serif" font-size="10" font-weight="bold">RUN TESTS ▶</text>
+      <text x="26" y="327" fill="#000000" font-family="'Orbitron', sans-serif" font-size="10" font-weight="bold">RUN TESTS</text>
+      <polygon points="118,317 118,327 127,322" fill="none" stroke="#000000" stroke-width="1.8" stroke-linejoin="round" />
     </g>
 
     <!-- Split Right: Test Execution Results -->
@@ -49,7 +50,8 @@
       <!-- Test 1 -->
       <g transform="translate(15, 40)">
         <rect width="290" height="60" rx="4" fill="#132418" stroke="#8bff9a" stroke-width="1" />
-        <text x="10" y="20" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="11">✓ TEST 1: Valid Normal Payload</text>
+        <path d="M9 16.5 L12.5 20 L19.5 13" fill="none" stroke="#8bff9a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        <text x="26" y="20" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="11">TEST 1: Valid Normal Payload</text>
         <text x="10" y="36" fill="#8a7d10" font-family="'Share Tech Mono', monospace" font-size="9">Input: {"id": "X01", "ts": 170000}</text>
         <text x="10" y="50" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="9">Expected: (True, "SYNCHRONIZED") → MATCH</text>
       </g>
@@ -57,7 +59,8 @@
       <!-- Test 2 -->
       <g transform="translate(15, 110)">
         <rect width="290" height="60" rx="4" fill="#132418" stroke="#8bff9a" stroke-width="1" />
-        <text x="10" y="20" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="11">✓ TEST 2: Expired Timestamp Reject</text>
+        <path d="M9 16.5 L12.5 20 L19.5 13" fill="none" stroke="#8bff9a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        <text x="26" y="20" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="11">TEST 2: Expired Timestamp Reject</text>
         <text x="10" y="36" fill="#8a7d10" font-family="'Share Tech Mono', monospace" font-size="9">Input: {"id": "X02", "ts": 160000}</text>
         <text x="10" y="50" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="9">Expected: (False, "EXPIRED") → MATCH</text>
       </g>
@@ -65,7 +68,8 @@
       <!-- Test 3 -->
       <g transform="translate(15, 180)">
         <rect width="290" height="60" rx="4" fill="#132418" stroke="#8bff9a" stroke-width="1" />
-        <text x="10" y="20" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="11">✓ TEST 3: Edge Case / Malformed Schema</text>
+        <path d="M9 16.5 L12.5 20 L19.5 13" fill="none" stroke="#8bff9a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        <text x="26" y="20" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="11">TEST 3: Edge Case / Malformed Schema</text>
         <text x="10" y="36" fill="#8a7d10" font-family="'Share Tech Mono', monospace" font-size="9">Input: "corrupted_string"</text>
         <text x="10" y="50" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="9">Expected: (False, "INVALID_SCHEMA") → MATCH</text>
       </g>
@@ -73,13 +77,15 @@
       <!-- Test 4 -->
       <g transform="translate(15, 250)">
         <rect width="290" height="60" rx="4" fill="#132418" stroke="#8bff9a" stroke-width="1" />
-        <text x="10" y="20" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="11">✓ TEST 4: Boundary Threshold (ts = 300s)</text>
+        <path d="M9 16.5 L12.5 20 L19.5 13" fill="none" stroke="#8bff9a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        <text x="26" y="20" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="11">TEST 4: Boundary Threshold (ts = 300s)</text>
         <text x="10" y="36" fill="#8a7d10" font-family="'Share Tech Mono', monospace" font-size="9">Input: {"id": "X04", "ts": 169700}</text>
         <text x="10" y="50" fill="#8bff9a" font-family="'Share Tech Mono', monospace" font-size="9">Expected: (True, "SYNCHRONIZED") → MATCH</text>
       </g>
 
       <!-- All Synced Banner -->
-      <text x="15" y="335" fill="#8bff9a" font-family="'Orbitron', sans-serif" font-size="11" font-weight="bold">✦ NODE VERIFIED &amp; SYNCHRONIZED ✦</text>
+      <path d="M16 330 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 M20 330 l2 2 l4 -4" fill="none" stroke="#8bff9a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+      <text x="36" y="335" fill="#8bff9a" font-family="'Orbitron', sans-serif" font-size="11" font-weight="bold">NODE VERIFIED &amp; SYNCHRONIZED</text>
     </g>
   </g>
 </svg>

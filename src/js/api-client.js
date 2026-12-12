@@ -179,7 +179,7 @@
       <div id="resync-backend-status-msg" style="display:none;font-size:12px;margin-bottom:10px;padding:6px 10px;border-radius:4px;font-family:'Share Tech Mono',monospace;"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <button id="resync-backend-connect-btn" style="background:rgba(244,217,0,0.2);border:1px solid #f4d900;color:#f4d900;padding:6px 14px;font-size:12px;cursor:pointer;border-radius:3px;font-weight:700;letter-spacing:0.05em;">
-          ⚡ CONNECT BACKEND
+          <i data-lucide="zap"></i> CONNECT BACKEND
         </button>
         ${currentUrl && !currentUrl.includes('127.0.0.1') ? `
         <button id="resync-backend-reset-btn" style="background:none;border:1px solid #ff4d6d;color:#ff4d6d;padding:6px 10px;font-size:12px;cursor:pointer;border-radius:3px;font-weight:600;">
@@ -252,7 +252,7 @@
           statusMsg.style.display = "block";
           statusMsg.style.background = "rgba(244, 217, 0, 0.1)";
           statusMsg.style.color = "#ffe873";
-          statusMsg.innerHTML = "⏳ Testing connection to /health...";
+          statusMsg.innerHTML = '<i data-lucide="loader"></i> Testing connection to /health...';
         }
 
         connectBtn.disabled = true;
@@ -272,7 +272,7 @@
             await setCustomBackendUrl(targetUrl);
             statusMsg.style.background = "rgba(40, 240, 216, 0.15)";
             statusMsg.style.color = "#28f0d8";
-            statusMsg.innerHTML = "✅ Connected to backend successfully!";
+            statusMsg.innerHTML = '<i data-lucide="check-circle-2"></i> Connected to backend successfully!';
             setTimeout(closeHandler, 800);
           } else {
             throw new Error(`Server returned HTTP ${res.status}`);
@@ -280,13 +280,13 @@
         } catch (err) {
           statusMsg.style.background = "rgba(255, 180, 50, 0.15)";
           statusMsg.style.color = "#ffb432";
-          statusMsg.innerHTML = `⚠️ Notice: Ping /health failed (${err.message || 'Timeout'}).<br><a id="resync-save-anyway-link" style="color:#28f0d8;text-decoration:underline;cursor:pointer;display:inline-block;margin-top:4px;">Save URL anyway</a>`;
+          statusMsg.innerHTML = `<i data-lucide="alert-triangle"></i> Notice: Ping /health failed (${err.message || 'Timeout'}).<br><a id="resync-save-anyway-link" style="color:#28f0d8;text-decoration:underline;cursor:pointer;display:inline-block;margin-top:4px;">Save URL anyway</a>`;
           
           const saveAnyway = document.getElementById("resync-save-anyway-link");
           if (saveAnyway) {
             saveAnyway.onclick = async () => {
               await setCustomBackendUrl(targetUrl);
-              statusMsg.innerHTML = "✅ Saved custom backend URL.";
+              statusMsg.innerHTML = '<i data-lucide="check-circle-2"></i> Saved custom backend URL.';
               setTimeout(closeHandler, 600);
             };
           }

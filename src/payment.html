@@ -19,6 +19,8 @@
   <script src="js/notify.js"></script>
   <script src="js/api-client.js"></script>
     <script src="js/theme-manager.js"></script>
+  <script src="vendor/lucide/lucide.min.js"></script>
+  <script src="js/lucide-icons.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -511,7 +513,7 @@
       <a href="community.html">Community</a>
       <a href="docs.html">Docs</a>
       <a href="about.html">About</a>
-      <a href="upgrade.html" class="upgrade active">Upgrade ★</a>
+      <a href="upgrade.html" class="upgrade active">Upgrade <i data-lucide="star"></i></a>
     </nav>
     <a href="profile.html" class="operator">
       <img src="assets/images/default-avatar.svg" alt="Avatar" id="paymentAvatar" />
@@ -613,7 +615,7 @@
         </div>
 
         <div id="testModeAlert" style="margin-bottom: 16px; padding: 10px 14px; background: rgba(40, 240, 216, 0.08); border: 1px solid rgba(40, 240, 216, 0.3); font-family: 'Share Tech Mono', monospace; font-size: 0.78rem; color: var(--cyan);">
-          ⚡ TEST MODE ACTIVE — No real money is charged. Live payment gateway settings disabled.
+          <i data-lucide="zap"></i> TEST MODE ACTIVE — No real money is charged. Live payment gateway settings disabled.
         </div>
 
         <button class="confirm-btn" id="confirmBtn" style="background:#0284c7; border-color:#0284c7;">
@@ -702,7 +704,7 @@
       </div>
 
       <div class="gw-footer">
-        🔒 Razorpay Secure Checkout
+        <i data-lucide="lock"></i> Razorpay Secure Checkout
       </div>
     </div>
   </div>

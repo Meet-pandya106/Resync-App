@@ -45,4 +45,8 @@ md project files/
 # Hyperframes video render cache & artifacts
 .hyperframes/
 
+# Database row dumps containing auth/customer records (keep schema.sql only)
+Database_Submission/data.sql
+
+
 

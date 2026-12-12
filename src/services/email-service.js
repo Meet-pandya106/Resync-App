@@ -23,6 +23,18 @@ function escapeHtml(str) {
     .replace(/'/g, "&#039;");
 }
 
+function encodeMimeHeader(str) {
+  const s = String(str ?? "");
+  return /[^\x20-\x7E]/.test(s)
+    ? `=?UTF-8?B?${Buffer.from(s, "utf8").toString("base64")}?=`
+    : s;
+}
+
+function toBase64MimeBody(str) {
+  const b64 = Buffer.from(String(str ?? ""), "utf8").toString("base64");
+  return b64.match(/.{1,76}/g)?.join("\r\n") || "";
+}
+
 /**
  * Pure Node.js TLS SMTP Sender (Zero external npm dependencies)
  * Supports Gmail App Password (smtp.gmail.com:465) and any standard TLS SMTP server.
@@ -47,7 +59,7 @@ function sendNativeSmtp({ host, port = 465, user, pass, from, to, subject, html,
     const rawMessage = [
       `From: ${from}`,
       `To: ${to}`,
-      `Subject: ${subject}`,
+      `Subject: ${encodeMimeHeader(subject)}`,
       `Date: ${new Date().toUTCString()}`,
       `Message-ID: <${Date.now()}.${crypto.randomBytes(4).toString("hex")}@${host}>`,
       `MIME-Version: 1.0`,
@@ -55,15 +67,15 @@ function sendNativeSmtp({ host, port = 465, user, pass, from, to, subject, html,
       ``,
       `--${boundary}`,
       `Content-Type: text/plain; charset=UTF-8`,
-      `Content-Transfer-Encoding: 7bit`,
+      `Content-Transfer-Encoding: base64`,
       ``,
-      text || "",
+      toBase64MimeBody(text),
       ``,
       `--${boundary}`,
       `Content-Type: text/html; charset=UTF-8`,
-      `Content-Transfer-Encoding: 7bit`,
+      `Content-Transfer-Encoding: base64`,
       ``,
-      html || "",
+      toBase64MimeBody(html),
       ``,
       `--${boundary}--`,
       `.`,
@@ -72,6 +84,7 @@ function sendNativeSmtp({ host, port = 465, user, pass, from, to, subject, html,
 
     socket.on("data", (data) => {
       buffer += data;
+      if (!buffer.endsWith("\r\n")) return;
       const lines = buffer.split("\r\n").filter(Boolean);
       const lastLine = lines[lines.length - 1] || "";
       const code = parseInt(lastLine.substring(0, 3), 10);
@@ -648,6 +661,175 @@ You can retry your upgrade anytime at your convenience in the Re-Sync console.
     });
   }
 
+  hasValidSmtpConfig() {
+    const user = process.env.SMTP_USER;
+    const pass = process.env.SMTP_PASS;
+    return Boolean(user && pass && !user.includes("YOUR_") && !pass.includes("YOUR_") && !pass.includes("your_"));
+  }
+
+  hasValidApiConfig() {
+    const apiUrl = process.env.EMAIL_API_URL;
+    const apiKey = process.env.EMAIL_API_KEY;
+    return Boolean(apiUrl && apiKey && !apiKey.includes("YOUR_"));
+  }
+
+  async deliverViaSmtp({ to, subject, text, html }) {
+    try {
+      const host = process.env.SMTP_HOST || "smtp.gmail.com";
+      const port = Number(process.env.SMTP_PORT || 465);
+      const user = process.env.SMTP_USER;
+      const pass = process.env.SMTP_PASS;
+
+      if (this.hasValidSmtpConfig()) {
+        const res = await sendNativeSmtp({
+          host,
+          port,
+          user,
+          pass,
+          from: this.fromAddress,
+          to,
+          subject,
+          html,
+          text,
+        });
+        console.log(`[EMAIL SMTP] Successfully dispatched '${subject}' to <${to}> via SMTP (${host})`);
+        return res;
+      }
+
+      console.warn("[EMAIL SMTP] SMTP credentials not configured (SMTP_USER / SMTP_PASS).");
+      return {
+        success: false,
+        provider: "smtp",
+        error: "SMTP credentials (SMTP_USER / SMTP_PASS) are not configured.",
+      };
+    } catch (err) {
+      console.error("[EMAIL SMTP DISPATCH ERROR]:", err.message);
+      return {
+        success: false,
+        provider: "smtp",
+        error: err.message,
+      };
+    }
+  }
+
+  async deliverViaApi({ to, subject, text, html }) {
+    try {
+      const apiUrl = process.env.EMAIL_API_URL;
+      const apiKey = process.env.EMAIL_API_KEY;
+
+      if (!this.hasValidApiConfig()) {
+        console.warn("[EMAIL SERVICE] External provider configured but credentials are unset or placeholder.");
+        return {
+          success: false,
+          provider: "api",
+          error: "Email provider credentials are not configured.",
+        };
+      }
+
+      const postEmail = (fromAddr, targetTo, msgSubject, msgText, msgHtml) =>
+        fetch(apiUrl, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from: fromAddr,
+            to: [targetTo],
+            subject: msgSubject,
+            text: msgText,
+            html: msgHtml,
+          }),
+        });
+
+      let activeFrom = this.fromAddress;
+      let res = await postEmail(activeFrom, to, subject, text, html);
+      let errText = res.ok ? "" : await res.text();
+
+      // If EMAIL_FROM uses an unverified personal domain (e.g. gmail.com / resync.app) on Resend,
+      // automatically retry using Resend's onboarding sender address.
+      if (
+        !res.ok &&
+        apiUrl.includes("resend.com") &&
+        (res.status === 403 || res.status === 422) &&
+        /domain is not verified|not authorized/i.test(errText) &&
+        !activeFrom.includes("onboarding@resend.dev")
+      ) {
+        activeFrom = "Re-Sync Notifications <onboarding@resend.dev>";
+        console.warn(`[EMAIL SERVICE] Configured EMAIL_FROM domain is not verified on Resend. Retrying with <onboarding@resend.dev>.`);
+        res = await postEmail(activeFrom, to, subject, text, html);
+        errText = res.ok ? "" : await res.text();
+      }
+
+      if (!res.ok) {
+        // Detect Resend free-tier testing limitation on onboarding@resend.dev domain
+        const isResendSandboxRestriction =
+          res.status === 403 &&
+          (errText.includes("testing emails to your own email address") ||
+            errText.includes("resend.com/domains"));
+
+        if (isResendSandboxRestriction) {
+          const match = errText.match(/\(([^)]+@[^)]+)\)/);
+          const fallbackRecipient = match
+            ? match[1]
+            : process.env.RESYNC_DEV_TEST_EMAIL || "meet.pandya106@gmail.com";
+
+          console.warn(
+            `[EMAIL SERVICE] Resend sandbox restriction: destination <${to}> not allowed on free onboarding domain. Rerouting test dispatch to verified account owner <${fallbackRecipient}>.`
+          );
+
+          const sandboxNoticeHtml = `
+<div style="background-color: #1e1b4b; border: 1px solid #6366f1; border-radius: 6px; padding: 14px 18px; margin: 0 0 20px 0; font-family: ui-monospace, monospace; font-size: 12px; color: #c7d2fe; line-height: 1.5;">
+  <strong style="color: #a5b4fc; text-transform: uppercase;">[RESEND TEST SANDBOX NOTICE]</strong><br>
+  Under Resend's free evaluation domain (<code>onboarding@resend.dev</code>), external delivery is restricted to the verified account owner (<code>${escapeHtml(fallbackRecipient)}</code>).<br>
+  Original intended recipient: <strong style="color: #ffffff;">${escapeHtml(to)}</strong>
+</div>`;
+
+          const sandboxNoticeText = `[RESEND TEST SANDBOX NOTICE: Delivered to verified developer ${fallbackRecipient} because destination ${to} is restricted on free tier domain onboarding@resend.dev]\n\n`;
+
+          const fallbackRes = await postEmail(
+            activeFrom,
+            fallbackRecipient,
+            `[TEST FOR ${to}] ${subject}`,
+            sandboxNoticeText + text,
+            sandboxNoticeHtml + html
+          );
+
+          if (fallbackRes.ok) {
+            const fallbackData = await fallbackRes.json();
+            console.log(
+              `[EMAIL SERVICE] Successfully delivered sandbox test email to <${fallbackRecipient}> (Resend ID: ${fallbackData.id})`
+            );
+            return {
+              success: true,
+              provider: "api",
+              messageId: fallbackData.id || "resend_sandbox_delivered",
+              sandboxForwarded: true,
+              forwardedTo: fallbackRecipient,
+              originalRecipient: to,
+            };
+          } else {
+            const fallbackErr = await fallbackRes.text();
+            throw new Error(`Email API fallback returned HTTP ${fallbackRes.status}: ${fallbackErr.slice(0, 100)}`);
+          }
+        }
+
+        throw new Error(`Email API returned HTTP ${res.status}: ${errText.slice(0, 140)}`);
+      }
+
+      const resData = await res.json();
+      console.log(`[EMAIL SERVICE] Successfully dispatched '${subject}' to <${to}> via API (Message ID: ${resData.id})`);
+      return { success: true, provider: "api", messageId: resData.id || "api_sent" };
+    } catch (err) {
+      console.error("[EMAIL SERVICE DISPATCH ERROR]:", err.message);
+      return {
+        success: false,
+        provider: "api",
+        error: err.message,
+      };
+    }
+  }
+
   /**
    * Internal delivery handler according to provider configuration
    */
@@ -687,149 +869,41 @@ You can retry your upgrade anytime at your convenience in the Re-Sync console.
       };
     }
 
-    // SMTP DELIVERY (e.g. Gmail App Password, Brevo SMTP, standard TLS SMTP)
+    // SMTP DELIVERY with automatic failover to configured HTTP Email API (e.g. Resend)
     if (this.provider === "smtp") {
-      try {
-        const host = process.env.SMTP_HOST || "smtp.gmail.com";
-        const port = Number(process.env.SMTP_PORT || 465);
-        const user = process.env.SMTP_USER;
-        const pass = process.env.SMTP_PASS;
+      const smtpRes = await this.deliverViaSmtp({ to, subject, text, html });
+      if (smtpRes.success) return smtpRes;
 
-        if (user && pass && !pass.includes("YOUR_")) {
-          const res = await sendNativeSmtp({
-            host,
-            port,
-            user,
-            pass,
-            from: this.fromAddress,
-            to,
-            subject,
-            html,
-            text,
-          });
-          console.log(`[EMAIL SMTP] Successfully dispatched '${subject}' to <${to}> via SMTP (${host})`);
-          return res;
+      if (this.hasValidApiConfig()) {
+        console.warn(`[EMAIL SERVICE] SMTP delivery failed (${smtpRes.error}); failing over to HTTP Email API.`);
+        const apiRes = await this.deliverViaApi({ to, subject, text, html });
+        if (apiRes.success) {
+          return { ...apiRes, fallbackFrom: "smtp" };
         }
-
-        console.warn("[EMAIL SMTP] SMTP credentials not configured (SMTP_USER / SMTP_PASS).");
         return {
           success: false,
-          provider: "smtp",
-          error: "SMTP credentials (SMTP_USER / SMTP_PASS) are not configured.",
-        };
-      } catch (err) {
-        console.error("[EMAIL SMTP DISPATCH ERROR]:", err.message);
-        return {
-          success: false,
-          provider: "smtp",
-          error: err.message,
+          provider: "smtp+api",
+          error: `SMTP (${smtpRes.error}) & API fallback (${apiRes.error})`,
         };
       }
+
+      return smtpRes;
     }
 
-    // HTTP API delivery for staging/production (e.g. Resend, SendGrid)
+    // HTTP API delivery (e.g. Resend, SendGrid) with optional SMTP failover
     if (this.provider === "api") {
-      try {
-        // If an HTTP transactional email API (e.g. Resend, SendGrid) endpoint is configured
-        const apiUrl = process.env.EMAIL_API_URL;
-        const apiKey = process.env.EMAIL_API_KEY;
+      const apiRes = await this.deliverViaApi({ to, subject, text, html });
+      if (apiRes.success) return apiRes;
 
-        if (apiUrl && apiKey && !apiKey.includes("YOUR_")) {
-          const res = await fetch(apiUrl, {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${apiKey}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              from: this.fromAddress,
-              to: [to],
-              subject,
-              text,
-              html,
-            }),
-          });
-
-          if (!res.ok) {
-            const errText = await res.text();
-
-            // Detect Resend free-tier testing limitation on onboarding@resend.dev domain:
-            // "You can only send testing emails to your own email address (meet.pandya106@gmail.com)..."
-            const isResendSandboxRestriction = res.status === 403 && (
-              errText.includes("testing emails to your own email address") ||
-              errText.includes("resend.com/domains")
-            );
-
-            if (isResendSandboxRestriction) {
-              const match = errText.match(/\(([^)]+@[^)]+)\)/);
-              const fallbackRecipient = match ? match[1] : (process.env.RESYNC_DEV_TEST_EMAIL || "meet.pandya106@gmail.com");
-
-              console.warn(`[EMAIL SERVICE] Resend sandbox restriction: destination <${to}> not allowed on free onboarding domain. Rerouting test dispatch to verified account owner <${fallbackRecipient}>.`);
-
-              const sandboxNoticeHtml = `
-<div style="background-color: #1e1b4b; border: 1px solid #6366f1; border-radius: 6px; padding: 14px 18px; margin: 0 0 20px 0; font-family: ui-monospace, monospace; font-size: 12px; color: #c7d2fe; line-height: 1.5;">
-  <strong style="color: #a5b4fc; text-transform: uppercase;">[RESEND TEST SANDBOX NOTICE]</strong><br>
-  Under Resend's free evaluation domain (<code>onboarding@resend.dev</code>), external delivery is restricted to the verified account owner (<code>${escapeHtml(fallbackRecipient)}</code>).<br>
-  Original intended recipient: <strong style="color: #ffffff;">${escapeHtml(to)}</strong>
-</div>`;
-
-              const sandboxNoticeText = `[RESEND TEST SANDBOX NOTICE: Delivered to verified developer ${fallbackRecipient} because destination ${to} is restricted on free tier domain onboarding@resend.dev]\n\n`;
-
-              const fallbackRes = await fetch(apiUrl, {
-                method: "POST",
-                headers: {
-                  Authorization: `Bearer ${apiKey}`,
-                  "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                  from: this.fromAddress,
-                  to: [fallbackRecipient],
-                  subject: `[TEST FOR ${to}] ${subject}`,
-                  text: sandboxNoticeText + text,
-                  html: sandboxNoticeHtml + html,
-                }),
-              });
-
-              if (fallbackRes.ok) {
-                const fallbackData = await fallbackRes.json();
-                console.log(`[EMAIL SERVICE] Successfully delivered sandbox test email to <${fallbackRecipient}> (Resend ID: ${fallbackData.id})`);
-                return {
-                  success: true,
-                  provider: "api",
-                  messageId: fallbackData.id || "resend_sandbox_delivered",
-                  sandboxForwarded: true,
-                  forwardedTo: fallbackRecipient,
-                  originalRecipient: to,
-                };
-              } else {
-                const fallbackErr = await fallbackRes.text();
-                throw new Error(`Email API fallback returned HTTP ${fallbackRes.status}: ${fallbackErr.slice(0, 100)}`);
-              }
-            }
-
-            throw new Error(`Email API returned HTTP ${res.status}: ${errText.slice(0, 100)}`);
-          }
-
-          const resData = await res.json();
-          console.log(`[EMAIL SERVICE] Successfully dispatched '${subject}' to <${to}> via API (Message ID: ${resData.id})`);
-          return { success: true, provider: "api", messageId: resData.id || "api_sent" };
+      if (this.hasValidSmtpConfig()) {
+        console.warn(`[EMAIL SERVICE] HTTP API delivery failed (${apiRes.error}); failing over to SMTP.`);
+        const smtpRes = await this.deliverViaSmtp({ to, subject, text, html });
+        if (smtpRes.success) {
+          return { ...smtpRes, fallbackFrom: "api" };
         }
-
-        // If credentials are missing or template values detected
-        console.warn("[EMAIL SERVICE] External provider configured but credentials are unset or placeholder. Failing gracefully to sink.");
-        return {
-          success: false,
-          provider: this.provider,
-          error: "Email provider credentials are not configured.",
-        };
-      } catch (err) {
-        console.error("[EMAIL SERVICE DISPATCH ERROR]:", err.message);
-        return {
-          success: false,
-          provider: this.provider,
-          error: err.message,
-        };
       }
+
+      return apiRes;
     }
 
     return {

@@ -831,7 +831,9 @@ header {
       ::-webkit-scrollbar-corner { background: var(--black); }
       * { scrollbar-width: thin; scrollbar-color: var(--yellow-dim) var(--black); }
     </style>
-  </head>
+  <script src="vendor/lucide/lucide.min.js"></script>
+  <script src="js/lucide-icons.js"></script>
+</head>
   <body>
     <div class="scanline"></div>
 
@@ -853,12 +855,12 @@ header {
         <a href="about.html">ABOUT</a>
         <a href="admin.html" id="admin-nav-link" style="display: none; color: var(--magenta, #ff2e6c); font-weight: bold;">ADMIN</a>
         <a href="upgrade.html" class="upgrade-link">
-            UPGRADE <span>★</span>
+            UPGRADE <i data-lucide="star"></i>
         </a>
     </nav>
 
     <div class="header-right">
-        <button class="logout-btn" style="margin-right:12px; border-color: rgba(244, 217, 0, 0.4); color: #ffe873; cursor:pointer;" title="Configure Backend Host URL" onclick="if(window.ResyncApi&&window.ResyncApi.showBackendConfigNotice){window.ResyncApi.showBackendConfigNotice();}">⚡ Server</button>
+        <button class="logout-btn" style="margin-right:12px; border-color: rgba(244, 217, 0, 0.4); color: #ffe873; cursor:pointer;" title="Configure Backend Host URL" onclick="if(window.ResyncApi&&window.ResyncApi.showBackendConfigNotice){window.ResyncApi.showBackendConfigNotice();}"><i data-lucide="zap"></i> Server</button>
         <a href="profile.html" class="operator-tag mono" id="operatorLink">
             <img
                 id="operatorAvatar"

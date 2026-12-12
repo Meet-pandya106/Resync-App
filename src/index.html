@@ -1102,6 +1102,8 @@
         }
       }
     </style>
+    <script src="vendor/lucide/lucide.min.js"></script>
+    <script src="js/lucide-icons.js"></script>
   </head>
   <body>
     <div class="scanline"></div>
@@ -1116,7 +1118,7 @@
           <li><a href="community.html">Community</a></li>
           <li><a href="docs.html">Docs</a></li>
           <li><a href="about.html">About</a></li>
-          <li><a href="upgrade.html" style="color: var(--yellow);">Upgrade ★</a></li>
+          <li><a href="upgrade.html" style="color: var(--yellow);">Upgrade <i data-lucide="star"></i></a></li>
         </ul>
       </nav>
       <a href="init.html" class="nav-cta">ENTER MATRIX</a>
@@ -1134,7 +1136,7 @@
           </p>
           <div class="hero-actions">
             <a href="init.html" class="btn-primary">Initialize Console</a>
-            <a href="upgrade.html" class="btn-upgrade-hero">Upgrade Clearance ★</a>
+            <a href="upgrade.html" class="btn-upgrade-hero">Upgrade Clearance <i data-lucide="star"></i></a>
             <a href="#features" class="btn-ghost">View Modules</a>
           </div>
           <div class="hero-meta">
@@ -1420,7 +1422,7 @@
       </div>
 
       <div style="text-align: center; margin-top: 48px;">
-        <a href="upgrade.html" class="btn-primary" style="display: inline-block;">VIEW COMPLETE TIER MATRIX &amp; UPGRADE ★</a>
+        <a href="upgrade.html" class="btn-primary" style="display: inline-block;">VIEW COMPLETE TIER MATRIX &amp; UPGRADE <i data-lucide="star"></i></a>
       </div>
     </section>
 
@@ -1531,7 +1533,7 @@
           success.className = "terminal-output-line grant-anim";
           success.innerHTML = `
                             <span class="ok">[OK]</span>
-                            <span class="granted">✦ SESSION RESTORED ✦</span>
+                            <span class="granted"><i data-lucide="sparkles"></i> SESSION RESTORED <i data-lucide="sparkles"></i></span>
                         `;
           terminalOutput.appendChild(success);
 
@@ -1545,7 +1547,7 @@
           status.className = "terminal-output-line";
           status.style.color = "#8a7d10";
           status.style.marginTop = "6px";
-          status.innerHTML = `&nbsp;&nbsp;⏺ <span style="color: var(--yellow);">Session</span> :: active &nbsp;|&nbsp; clearance :: <span class="granted">GRANTED</span>`;
+          status.innerHTML = `&nbsp;&nbsp;<i data-lucide="circle" style="color: var(--green); width: 0.75em; height: 0.75em;"></i> <span style="color: var(--yellow);">Session</span> :: active &nbsp;|&nbsp; clearance :: <span class="granted">GRANTED</span>`;
           terminalOutput.appendChild(status);
 
           promptLine.style.display = "none";
@@ -1599,7 +1601,7 @@
               redirecting.className = "terminal-output-line grant-anim";
               redirecting.innerHTML = `
                                 <span class="ok">[OK]</span>
-                                <span class="granted">✦ SYNTAX ACCEPTED ✦</span>
+                                <span class="granted"><i data-lucide="sparkles"></i> SYNTAX ACCEPTED <i data-lucide="sparkles"></i></span>
                                 — redirecting to authentication gateway...
                             `;
               terminalOutput.appendChild(redirecting);
@@ -1618,7 +1620,7 @@
               denied.className = "terminal-output-line deny-anim";
               denied.innerHTML = `
                                 <span class="error">[ERROR]</span>
-                                <span class="denied">✧ ACCESS DENIED ✧</span>
+                                <span class="denied"><i data-lucide="x-circle"></i> ACCESS DENIED <i data-lucide="x-circle"></i></span>
                                 — incorrect syntax or command.
                             `;
               terminalOutput.appendChild(denied);
@@ -1627,7 +1629,7 @@
               hint.className = "terminal-output-line";
               hint.style.color = "#8a7d10";
               hint.style.fontSize = "0.8rem";
-              hint.innerHTML = `&nbsp;&nbsp;ℹ Try: <span style="color: var(--yellow);">print("Grant Access");</span>`;
+              hint.innerHTML = `&nbsp;&nbsp;<i data-lucide="info"></i> Try: <span style="color: var(--yellow);">print("Grant Access");</span>`;
               terminalOutput.appendChild(hint);
 
               scrollToBottom();

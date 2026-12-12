@@ -38,7 +38,8 @@ describe("FINAL MASTER DIRECTIVE VERIFICATION SUITE", () => {
       expect(indexHtml).toContain("Free Operator");
       expect(indexHtml).toContain("Verified Specialist");
       expect(indexHtml).toContain("Architect Master");
-      expect(indexHtml).toContain("VIEW COMPLETE TIER MATRIX &amp; UPGRADE ★");
+      expect(indexHtml).toContain("VIEW COMPLETE TIER MATRIX &amp; UPGRADE");
+      expect(indexHtml).toContain('data-lucide="star"');
     });
   });
 

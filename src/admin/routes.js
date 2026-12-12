@@ -29,6 +29,7 @@ const {
 const catalogLoader = require("../challenges/catalog-loader");
 const { CHALLENGES: LEGACY_CHALLENGES } = require("../evaluator/challenge-registry");
 const { THEMES } = require("../js/theme-manager");
+const { emailService } = require("../services/email-service");
 
 function createAdminRouter(supabaseAdmin) {
   const router = express.Router();
@@ -2351,6 +2352,45 @@ function createAdminRouter(supabaseAdmin) {
         },
         isMutation: true,
       });
+
+      // Trigger background re-dispatch for stored outbox payloads outside test suites
+      if (
+        process.env.NODE_ENV !== "test" &&
+        emailRec.recipient_email &&
+        emailRec.payload &&
+        (emailRec.payload.text || emailRec.payload.html)
+      ) {
+        emailService
+          .deliver({
+            to: emailRec.recipient_email,
+            subject: emailRec.subject || `[Re-Sync] Notification: ${emailRec.email_type}`,
+            text: emailRec.payload.text || "",
+            html: emailRec.payload.html || "",
+            idempotencyKey: `${emailRec.idempotency_key || id}:retry:${nextAttempts}`,
+            emailType: emailRec.email_type,
+            outboxId: id,
+          })
+          .then(async (dispatchResult) => {
+            const errorMsg =
+              dispatchResult.error ||
+              (dispatchResult.sandboxForwarded
+                ? `Sandbox forwarded to <${dispatchResult.forwardedTo}> (Originally <${dispatchResult.originalRecipient}>)`
+                : null);
+            await supabaseAdmin
+              .from("email_outbox")
+              .update({
+                status: dispatchResult.success ? "sent" : "failed",
+                last_attempt_at: new Date().toISOString(),
+                sent_at: dispatchResult.success ? new Date().toISOString() : null,
+                error_message: errorMsg,
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", id);
+          })
+          .catch((retryErr) => {
+            console.warn("[EMAIL OUTBOX RETRY ERROR]:", retryErr.message);
+          });
+      }
 
       res.json({
         ok: true,

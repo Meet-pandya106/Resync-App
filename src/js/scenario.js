@@ -449,23 +449,23 @@
 
       const el = document.createElement("div");
       let cls = "node";
-      let stateBadgeText = "🔒 LOCKED";
+      let stateBadgeText = (window.ResyncIcons ? window.ResyncIcons.html("lock") + " " : "") + "LOCKED";
 
       if (state === "SYNCED") {
         cls += " completed synced";
-        stateBadgeText = "✓ SOLVED";
+        stateBadgeText = (window.ResyncIcons ? window.ResyncIcons.html("check") + " " : "") + "SOLVED";
       } else if (state === "FAILED") {
         cls += " failed";
-        stateBadgeText = "✗ FAILED";
+        stateBadgeText = (window.ResyncIcons ? window.ResyncIcons.html("x") + " " : "") + "FAILED";
       } else if (state === "UNSYNC") {
         cls += " unsync failed";
-        stateBadgeText = "⚠ UNSYNC";
+        stateBadgeText = (window.ResyncIcons ? window.ResyncIcons.html("alert-triangle") + " " : "") + "UNSYNC";
       } else if (state === "READY") {
         cls += " ready unlocked";
-        stateBadgeText = "🔓 UNLOCKED";
+        stateBadgeText = (window.ResyncIcons ? window.ResyncIcons.html("unlock") + " " : "") + "UNLOCKED";
       } else {
         cls += " locked";
-        stateBadgeText = "🔒 LOCKED";
+        stateBadgeText = (window.ResyncIcons ? window.ResyncIcons.html("lock") + " " : "") + "LOCKED";
       }
 
       if (activeNodeId === node.id) cls += " active-node";
@@ -511,7 +511,7 @@
           const parentNames = (node.dependencies || [])
             .map((depId) => nodeMap[depId]?.name || depId)
             .join(", ");
-          showToast(`🔒 ACCESS DENIED — Solve parent [${parentNames || "prerequisite nodes"}] first!`, "error");
+          showToast(`ACCESS DENIED — Solve parent [${parentNames || "prerequisite nodes"}] first!`, "error", "lock");
           return;
         }
         if (state === "UNSYNC") {
@@ -827,7 +827,7 @@
 
     // Render Threat Warnings
     if (threats.length === 0) {
-      threatList.innerHTML = `<div class="threat-item secure">✦ Hardened code verified. Zero active vulnerability patterns detected.</div>`;
+      threatList.innerHTML = `<div class="threat-item secure">${window.ResyncIcons ? window.ResyncIcons.html("sparkles") + " " : ""}Hardened code verified. Zero active vulnerability patterns detected.</div>`;
     } else {
       threatList.innerHTML = threats
         .map(
@@ -850,7 +850,7 @@
     if (hasAiAnalysis && aiDiagBody && !aiDiagBody.querySelector(".ai-stale-banner")) {
       const banner = document.createElement("div");
       banner.className = "ai-stale-banner mono";
-      banner.innerHTML = `<span>⚠</span> [STALE: CODE MODIFIED SINCE LAST ANALYSIS]`;
+      banner.innerHTML = `<span>${window.ResyncIcons ? window.ResyncIcons.html("alert-triangle") : "!"}</span> [STALE: CODE MODIFIED SINCE LAST ANALYSIS]`;
       aiDiagBody.insertBefore(banner, aiDiagBody.firstChild);
     }
   }
@@ -1043,15 +1043,15 @@
     if (valList) {
       valList.innerHTML = `
         <div class="empty-dock-state mono" id="valEmptyState">
-          <span class="empty-icon">▶</span> Click <strong>RUN &amp; VALIDATE</strong> to execute behavioral assertions against this node.
+          <span class="empty-icon"><i data-lucide="play"></i></span> Click <strong>RUN &amp; VALIDATE</strong> to execute behavioral assertions against this node.
         </div>
       `;
     }
     if (aiDiagBody) {
       aiDiagBody.innerHTML = `
         <div class="empty-ai-state mono" id="aiEmptyState">
-          <span class="ai-empty-symbol">✦</span>
-          <p>No diagnostic requested yet. Run validation to identify failed invariants, then click <strong>✦ AI DIAGNOSTIC</strong> for Socratic guidance &amp; threat analysis.</p>
+          <span class="ai-empty-symbol"><i data-lucide="sparkles"></i></span>
+          <p>No diagnostic requested yet. Run validation to identify failed invariants, then click <strong><i data-lucide="sparkles"></i> AI DIAGNOSTIC</strong> for Socratic guidance &amp; threat analysis.</p>
         </div>
       `;
     }
@@ -1160,7 +1160,7 @@
       if (msg.role === "user") {
         meta.textContent = `OPERATOR · ${msg.timestamp || ""}`;
       } else {
-        meta.innerHTML = `<span>⚡</span> ARCHITECT AI · ${msg.timestamp || ""}`;
+        meta.innerHTML = `<span><i data-lucide="zap"></i></span> ARCHITECT AI · ${msg.timestamp || ""}`;
       }
 
       const body = document.createElement("div");
@@ -1206,9 +1206,9 @@
     loadingBubble.className = "chat-bubble assistant mono";
     loadingBubble.id = "chatLoadingBubble";
     loadingBubble.innerHTML = `
-      <div class="chat-bubble-meta mono" style="color: #b388ff;">⚡ ARCHITECT AI · EVALUATING CONTEXT</div>
+      <div class="chat-bubble-meta mono" style="color: #b388ff;"><i data-lucide="zap"></i> ARCHITECT AI · EVALUATING CONTEXT</div>
       <div style="display: flex; align-items: center; gap: 8px;">
-        <span style="display: inline-block;">✦</span>
+        <span style="display: inline-flex; align-items: center;"><i data-lucide="sparkles"></i></span>
         <span>Analyzing challenge architecture, invariants, and implementation context...</span>
       </div>
     `;
@@ -1577,7 +1577,7 @@
         return `
           <div class="node-tab${isActive ? " active" : ""}${isLocked ? " locked" : ""}" data-node-id="${n.id}" title="${isLocked ? "Locked — solve prerequisite modules first" : escapeHtml(displayFile)}">
             <span class="node-tab-status ${statusCls}"></span>
-            <span>${escapeHtml(displayFile)}${isLocked ? " 🔒" : ""}</span>
+            <span>${escapeHtml(displayFile)}${isLocked ? ' <i data-lucide="lock"></i>' : ""}</span>
             <span class="node-tab-role ${roleCls}">${roleLabel}</span>
           </div>
         `;
@@ -1599,7 +1599,7 @@
           const parentNames = (targetNode.dependencies || [])
             .map((depId) => nodeMap[depId]?.name || depId)
             .join(", ");
-          showToast(`🔒 ACCESS DENIED — Module [${targetNode.name}] is locked! Solve [${parentNames || "prerequisite modules"}] first.`, "error");
+          showToast(`ACCESS DENIED — Module [${targetNode.name}] is locked! Solve [${parentNames || "prerequisite modules"}] first.`, "error", "lock");
           return;
         }
 
@@ -1623,7 +1623,7 @@
       const parentNames = (node.dependencies || [])
         .map((depId) => nodeMap[depId]?.name || depId)
         .join(", ");
-      showToast(`🔒 ACCESS DENIED — Module [${node.name}] is locked! Solve [${parentNames || "prerequisite modules"}] first.`, "error");
+      showToast(`ACCESS DENIED — Module [${node.name}] is locked! Solve [${parentNames || "prerequisite modules"}] first.`, "error", "lock");
       return;
     }
 
@@ -1657,11 +1657,11 @@
       renderTestResults(cachedEval.testResults, cachedEval.passedAll, cachedEval.evalData);
       if (cachedEval.passedAll) {
         resultTag.className = "result-tag ok";
-        resultTag.textContent = "✓ BEHAVIOR SYNCHRONIZED";
+        if (window.ResyncIcons) { window.ResyncIcons.setWithIcon(resultTag, "check", "BEHAVIOR SYNCHRONIZED"); } else { resultTag.textContent = "BEHAVIOR SYNCHRONIZED"; }
         if (aiAssistBtn) aiAssistBtn.style.display = "none";
       } else {
         resultTag.className = "result-tag error";
-        resultTag.textContent = "✗ VERIFICATION FAILED";
+        if (window.ResyncIcons) { window.ResyncIcons.setWithIcon(resultTag, "x", "VERIFICATION FAILED"); } else { resultTag.textContent = "VERIFICATION FAILED"; }
         if (aiAssistBtn) aiAssistBtn.style.display = "inline-block";
       }
     } else {
@@ -1871,7 +1871,7 @@
         renderNodeTabs();
 
         resultTag.className = "result-tag ok";
-        resultTag.textContent = "✓ BEHAVIOR SYNCHRONIZED";
+        if (window.ResyncIcons) { window.ResyncIcons.setWithIcon(resultTag, "check", "BEHAVIOR SYNCHRONIZED"); } else { resultTag.textContent = "BEHAVIOR SYNCHRONIZED"; }
 
         playSuccessTone();
 
@@ -1890,7 +1890,7 @@
           if (allCompleted) {
             showGameFinishScreen();
           } else {
-            showToast(`⚡ NODE RESTORED: ${currentNode.name} solved! Downstream nodes unlocked.`, "ok");
+            showToast(`NODE RESTORED: ${currentNode.name} solved! Downstream nodes unlocked.`, "ok", "zap");
           }
         }, 600);
       } else {
@@ -1911,7 +1911,7 @@
         renderNodeTabs();
 
         resultTag.className = "result-tag error";
-        resultTag.textContent = "✗ VERIFICATION FAILED";
+        if (window.ResyncIcons) { window.ResyncIcons.setWithIcon(resultTag, "x", "VERIFICATION FAILED"); } else { resultTag.textContent = "VERIFICATION FAILED"; }
         playDenyTone();
 
         // Propagate failure to all downstream descendants
@@ -1992,7 +1992,7 @@
     }
 
     resultTag.className = "result-tag error";
-    resultTag.textContent = "⚠ EVALUATOR UNAVAILABLE";
+    if (window.ResyncIcons) { window.ResyncIcons.setWithIcon(resultTag, "alert-triangle", "EVALUATOR UNAVAILABLE"); } else { resultTag.textContent = "EVALUATOR UNAVAILABLE"; }
     showToast("Evaluation service unavailable. Submission was not evaluated.", "error");
   }
 
@@ -2052,7 +2052,7 @@
       consoleOut.innerHTML = `
         <div class="test-case-row fail">
           <div class="test-case-header">
-            <span class="fail-text">✗ EXECUTION RUNTIME ERROR</span>
+            <span class="fail-text"><i data-lucide="x"></i> EXECUTION RUNTIME ERROR</span>
           </div>
           <div class="test-case-detail" style="color: var(--magenta);">${escapeHtml(err)}</div>
         </div>
@@ -2060,7 +2060,7 @@
     }
 
     resultTag.className = "result-tag error";
-    resultTag.textContent = "✗ RUNTIME ERROR";
+    if (window.ResyncIcons) { window.ResyncIcons.setWithIcon(resultTag, "x", "RUNTIME ERROR"); } else { resultTag.textContent = "RUNTIME ERROR"; }
   }
 
   function formatTestVal(val, isActual) {
@@ -2089,7 +2089,7 @@
     }
     if (tabTestCount) {
       if (passedAll) {
-        tabTestCount.textContent = "✓";
+        if (window.ResyncIcons) { tabTestCount.innerHTML = window.ResyncIcons.html("check"); window.ResyncIcons.render(tabTestCount); } else { tabTestCount.textContent = "OK"; }
         tabTestCount.className = "tab-count mono all-pass";
       } else {
         tabTestCount.textContent = String(failedCount);
@@ -2206,7 +2206,7 @@
           <div class="test-case-row ${r.passed ? "pass" : "fail"}">
             <div class="test-case-header">
               <span>TEST ${r.index}: ${escapeHtml(r.name)}</span>
-              <span class="${r.passed ? "pass-text" : "fail-text"}">${r.passed ? "✓ PASSED" : "✗ FAILED"} (${r.duration}ms)</span>
+              <span class="${r.passed ? "pass-text" : "fail-text"}">${r.passed ? '<i data-lucide="check"></i> PASSED' : '<i data-lucide="x"></i> FAILED'} (${r.duration}ms)</span>
             </div>
             <div class="test-case-detail">
               Input: ${escapeHtml(formatTestVal(r.inputs))} | Expected: ${escapeHtml(formatTestVal(r.expected))} | Actual: ${escapeHtml(formatTestVal(r.actual, true))}
@@ -2225,7 +2225,7 @@
     aiAssistBtn.addEventListener("click", async function () {
       if (!lastFailureContext || !currentNode) return;
       aiAssistBtn.disabled = true;
-      aiAssistBtn.textContent = "✦ ANALYZING...";
+      if (window.ResyncIcons) { window.ResyncIcons.setWithIcon(aiAssistBtn, "sparkles", "ANALYZING..."); } else { aiAssistBtn.textContent = "ANALYZING..."; }
 
       if (tabAiDot) tabAiDot.classList.add("active");
       setDockView("ai");
@@ -2284,7 +2284,7 @@
         if (analysis.summary) {
           html += `
             <div class="ai-diag-card ai-card-summary">
-              <div class="ai-section-title">✦ SUMMARY</div>
+              <div class="ai-section-title"><i data-lucide="sparkles"></i> SUMMARY</div>
               <p>${escapeHtml(analysis.summary)}</p>
             </div>
           `;
@@ -2292,7 +2292,7 @@
         if (analysis.diagnosis) {
           html += `
             <div class="ai-diag-card ai-card-diagnosis">
-              <div class="ai-section-title">⚙ ROOT CAUSE ANALYSIS</div>
+              <div class="ai-section-title"><i data-lucide="settings"></i> ROOT CAUSE ANALYSIS</div>
               <p>${escapeHtml(analysis.diagnosis)}</p>
             </div>
           `;
@@ -2300,7 +2300,7 @@
         if (analysis.threat_analysis) {
           html += `
             <div class="ai-diag-card ai-card-threat">
-              <div class="ai-section-title">⚠ SECURITY THREAT EVALUATION</div>
+              <div class="ai-section-title"><i data-lucide="alert-triangle"></i> SECURITY THREAT EVALUATION</div>
               <p>${escapeHtml(analysis.threat_analysis)}</p>
             </div>
           `;
@@ -2308,9 +2308,9 @@
         if (analysis.socratic_hints && analysis.socratic_hints.length > 0) {
           html += `
             <div class="ai-diag-card ai-card-hints">
-              <div class="ai-section-title">💡 SOCRATIC GUIDANCE</div>
+              <div class="ai-section-title"><i data-lucide="lightbulb"></i> SOCRATIC GUIDANCE</div>
               <ul class="ai-hints-list">
-                ${analysis.socratic_hints.map((h) => `<li>${escapeHtml(h)}</li>`).join("")}
+                ${analysis.socratic_hints.map((h) => `<li><i data-lucide="lightbulb"></i> ${escapeHtml(h)}</li>`).join("")}
               </ul>
             </div>
           `;
@@ -2326,13 +2326,13 @@
           const diagBox = document.createElement("div");
           diagBox.className = "ai-diag-box";
           diagBox.innerHTML = `
-            <div class="ai-diag-title"><span>✦</span> AI SECURITY &amp; CODE ADVISOR</div>
+            <div class="ai-diag-title"><span><i data-lucide="sparkles"></i></span> AI SECURITY &amp; CODE ADVISOR</div>
             <div class="ai-diag-summary"><strong>SUMMARY:</strong> ${escapeHtml(analysis.summary || "")}</div>
             <div class="ai-diag-breakdown"><strong>ROOT CAUSE:</strong> ${escapeHtml(analysis.diagnosis || "")}</div>
             ${analysis.threat_analysis ? `<div class="ai-diag-threat"><strong>SECURITY RISK:</strong> ${escapeHtml(analysis.threat_analysis)}</div>` : ""}
             <div style="color: var(--cyan); font-weight: bold; margin-top: 6px;">SOCRATIC GUIDANCE:</div>
             <ul class="ai-hints-list">
-              ${(analysis.socratic_hints || []).map((h) => `<li>${escapeHtml(h)}</li>`).join("")}
+              ${(analysis.socratic_hints || []).map((h) => `<li><i data-lucide="lightbulb"></i> ${escapeHtml(h)}</li>`).join("")}
             </ul>
           `;
           const oldBox = consoleOut.querySelector(".ai-diag-box");
@@ -2359,7 +2359,7 @@
         }
       } finally {
         aiAssistBtn.disabled = false;
-        aiAssistBtn.textContent = "✦ AI DIAGNOSTIC";
+        if (window.ResyncIcons) { window.ResyncIcons.setWithIcon(aiAssistBtn, "sparkles", "AI DIAGNOSTIC"); } else { aiAssistBtn.textContent = "AI DIAGNOSTIC"; }
       }
     });
   }
@@ -2367,8 +2367,12 @@
   // ---------------- Toast Notifications ----------------
 
   let toastTimer = null;
-  function showToast(text, type) {
-    toast.textContent = text;
+  function showToast(text, type, iconName) {
+    if (iconName && window.ResyncIcons) {
+      window.ResyncIcons.setWithIcon(toast, iconName, text);
+    } else {
+      toast.textContent = text;
+    }
     toast.style.borderColor = type === "error" ? "var(--magenta)" : "var(--green)";
     toast.style.color = type === "error" ? "var(--magenta)" : "var(--green)";
     toast.className = "toast show";
